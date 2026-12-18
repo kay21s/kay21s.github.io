@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>计算机系统基础（一学期）· 深度交互式学习平台总门户 | CS:APP Interactive Courseware</title>
+
+  <!-- Tailwind CSS CDN (Must load BEFORE tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#eff6ff',
+                100: '#dbeafe',
+                200: '#bfdbfe',
+                300: '#93c5fd',
+                400: '#60a5fa',
+                500: '#3b82f6',
+                600: '#2563eb',
+                700: '#1d4ed8',
+                800: '#1e40af',
+                900: '#1e3a8a'
+              }
+            },
+            fontFamily: {
+              sans: ['-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', '"Segoe UI"', 'Roboto', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', '"Courier New"', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- KaTeX CDN for Mathematical & Quantitative System Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Highlight.js CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    code:not(pre code) {
+      font-family: "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      padding: 0.14rem 0.4rem;
+      border-radius: 0.375rem;
+      background-color: rgba(59, 130, 246, 0.1);
+      color: #1d4ed8;
+      font-weight: 500;
+    }
+    .dark code:not(pre code) {
+      background-color: rgba(96, 165, 250, 0.16);
+      color: #93c5fd;
+    }
+    .toc-active {
+      background-color: rgba(37, 99, 235, 0.12);
+      color: #2563eb;
+      border-left-color: #2563eb !important;
+      font-weight: 600;
+    }
+    .dark .toc-active {
+      background-color: rgba(96, 165, 250, 0.16);
+      color: #60a5fa;
+      border-left-color: #60a5fa !important;
+    }
+    .img-zoom-card {
+      cursor: zoom-in;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .img-zoom-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.22);
+    }
+    .lecture-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .lecture-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px -12px rgba(37, 99, 235, 0.18);
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-brand-500 selection:text-white">
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <button id="sidebarToggleBtn" type="button" aria-label="切换目录侧边栏" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300 border border-brand-200 dark:border-brand-700/60">
+          ICS · CS:APP 3e 全课程总门户
+        </span>
+        <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate max-w-[230px] sm:max-w-md md:max-w-2xl">
+          计算机系统基础（一学期）<span class="hidden md:inline font-normal text-slate-500 dark:text-slate-400">交互式学习导航中心 (18 讲全集)</span>
+        </h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Global 18-Lecture Mastery Pill -->
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-medium">
+        <span class="text-slate-500 dark:text-slate-400">全课程进度</span>
+        <span id="headerProgressText" class="font-bold text-brand-600 dark:text-brand-400">0 / 18 讲</span>
+      </div>
+
+      <a href="#sec-directory" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 shadow-xs transition">
+        浏览 18 讲课件
+      </a>
+
+      <!-- Light/Dark Theme Switcher -->
+      <button id="themeToggleBtn" type="button" aria-label="切换亮色或暗色主题" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+        <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+        </svg>
+        <svg class="w-5 h-5 block dark:hidden text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Layout Wrapper -->
+  <div class="max-w-[1440px] mx-auto flex relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- Left Collapsible Sidebar (Page TOC + Direct 18-Lecture Quick Tree & Mastery Tracker) -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 w-76 sm:w-80 h-[calc(100vh-4rem)] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 overflow-y-auto transition-all duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+      <div class="p-4 space-y-5">
+
+        <!-- Global Course Mastery Tracker Card -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">全学期掌握进度</span>
+            <span id="sidebarPercentText" class="text-xs font-bold text-brand-600 dark:text-brand-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="sidebarProgressBar" class="h-full bg-gradient-to-r from-brand-500 via-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="sidebarCountDetail">已完成 0 / 18 讲 (0 / 1018 页)</span>
+            <button id="resetAllMasteryBtn" type="button" class="text-rose-500 hover:underline">重置记录</button>
+          </div>
+        </div>
+
+        <!-- Portal Section Navigation -->
+        <nav aria-label="首页导览目录" class="space-y-1 text-sm">
+          <div class="px-2 py-1 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">总门户导览</div>
+          <a href="#sec-overview" data-toc-link="sec-overview" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">1. 课程总体说明与设计哲学</a>
+          <a href="#sec-architecture-map" data-toc-link="sec-architecture-map" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">2. 七层全栈系统动态漫游器 ★</a>
+          <a href="#sec-modules-matrix" data-toc-link="sec-modules-matrix" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">3. 七大知识模块与核心公式</a>
+          <a href="#sec-quant-lab" data-toc-link="sec-quant-lab" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">4. 延迟鸿沟与 Amdahl 定律实验室 ★</a>
+          <a href="#sec-directory" data-toc-link="sec-directory" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition font-semibold">5. 18 讲交互式课件矩阵与学习路线</a>
+          <a href="#sec-gallery" data-toc-link="sec-gallery" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">6. 课件经典原图精选画廊</a>
+          <a href="#sec-synthesis-quiz" data-toc-link="sec-synthesis-quiz" class="block py-1.5 pl-3 pr-2 border-l-2 border-transparent hover:text-brand-600 dark:hover:text-brand-400 transition">7. 跨章节融会贯通综合测验 (10 题)</a>
+        </nav>
+
+        <!-- Collapsible Direct Jump Tree for All 18 Lectures -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between px-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">18 讲直达目录树</span>
+            <button id="toggleSidebarTreeBtn" type="button" class="text-[11px] text-brand-600 dark:text-brand-400 hover:underline">展开/折叠全部</button>
+          </div>
+          <div id="sidebarLectureTree" class="space-y-1.5 text-xs">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- Course Meta Footer -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500 space-y-1">
+          <div>课程体系：计算机系统基础（一学期）</div>
+          <div>参考经典：CS:APP 3e (CMU 15-213)</div>
+          <div>本地运行：单文件零构建依赖 · 离线可用</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-8 space-y-14">
+<!-- AUTHOR_ATTRIBUTION_TOP -->
+      <div class="!mt-0 mb-6 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <span class="text-xs text-slate-500 dark:text-slate-400">《计算机系统基础（一学期）》交互式学习总门户</span>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- HERO BANNER                                                           -->
+      <!-- ===================================================================== -->
+      <section class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-indigo-950 text-white p-6 sm:p-10 shadow-xl border border-slate-800">
+        <div class="max-w-4xl space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-medium">
+            <span class="px-2.5 py-1 rounded-md bg-white/15 backdrop-blur-xs">Computer Systems: A Programmer's Perspective (3rd Edition)</span>
+            <span class="px-2.5 py-1 rounded-md bg-brand-500/30 border border-brand-400/40 text-brand-200">一学期完整课程体系</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-200">离线直开 · 零构建依赖 HTML5</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+            计算机系统基础（一学期）<br />
+            <span class="text-brand-300 text-lg sm:text-2xl font-semibold">从比特编码、机器指令、流水线硬件到链接与异常控制流的全栈交互学习库</span>
+          </h2>
+
+          <p class="text-sm sm:text-base text-slate-200/90 leading-relaxed max-w-3xl">
+            本学习平台基于课程全部 <strong>18 份原始课件（1,018 页 PPT）</strong> 深度构建。每一讲均为独立的交互式数字教材，融合了<strong>完整无遗漏的理论体系与公式推导</strong>、<strong>原生 Canvas/SVG 动态硬件与内存模拟器</strong>、<strong>高清原始配图灯箱</strong>以及<strong>随堂小测与综合通关测验</strong>，帮助你站在“程序员视角”真正看透代码在计算机底层运行的每一个瞬间。
+          </p>
+
+          <!-- Key Course Metrics -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-2xl sm:text-3xl font-extrabold text-white">18 <span class="text-sm font-semibold text-brand-300">讲</span></div>
+              <div class="text-xs text-slate-300 mt-0.5">覆盖 Ch.2 – Ch.8 七大核心模块</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-300">1,018 <span class="text-sm font-semibold">页</span></div>
+              <div class="text-xs text-slate-300 mt-0.5">逐页无遗漏还原 PPT 知识点与表格</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-2xl sm:text-3xl font-extrabold text-amber-300">56+ <span class="text-sm font-semibold">个</span></div>
+              <div class="text-xs text-slate-300 mt-0.5">原生 SVG / Canvas 可交互模拟器</div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+              <div class="text-2xl sm:text-3xl font-extrabold text-purple-300">220+ <span class="text-sm font-semibold">题</span></div>
+              <div class="text-xs text-slate-300 mt-0.5">多维随堂小测与综合通关测验</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="#sec-directory" class="px-5 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-400 text-white font-bold text-sm shadow-lg transition">
+              立即进入 18 讲课程矩阵 →
+            </a>
+            <a href="2.1-bits-ints-part1.html" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition">
+              从第 1 讲 (2.1 Bits &amp; Ints) 开始学习
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 1: OVERALL COURSE EXPLANATION & PHILOSOPHY                    -->
+      <!-- ===================================================================== -->
+      <section id="sec-overview" class="scroll-mt-20 space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 01 · Course Philosophy</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">1. 课程总体说明：为什么要以“程序员视角”学习计算机系统？</h2>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+            传统的计算机专业课程往往将<strong>数字逻辑、计算机组成原理、编译原理、操作系统</strong>割裂成彼此孤立的“黑盒”：讲硬件的只谈门电路如何搭建，讲软件的只把机器当作抽象的 C 语言虚拟机。而《计算机系统基础（一学期）》（对应 CMU 经典核心课 <strong>CS:APP / 15-213</strong>）的灵魂在于<strong>“程序员视角（A Programmer's Perspective）”</strong>——它不要求你去手工流片造一颗商用 CPU，而是系统回答一个顶尖软件工程师每天都会面对的四大终极问题：
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/25 border border-blue-200/80 dark:border-blue-800/60 space-y-1.5">
+              <div class="text-xs font-bold text-blue-700 dark:text-blue-300">追问一 · 规避隐蔽的数值与内存 Bug（第 2、3 章）</div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">为什么看似无懈可击的 C 算式会溢出、死循环甚至被黑客夺取控制权？</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                理解补码不对称性（\(\text{TMin} = -\text{TMax}-1\)）、有符号到无符号的隐式转换陷阱、IEEE 754 浮点舍入与结合律失效，以及运行时栈帧（Stack Frame）上局部变量与返回地址的毗邻关系，才能从根源上杜绝算术漏洞与栈缓冲区溢出攻击。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-800/60 space-y-1.5">
+              <div class="text-xs font-bold text-indigo-700 dark:text-indigo-300">追问二 · 看懂编译器与硬件协同机制（第 3、4、5 章）</div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">高级 C 代码如何变成 x86-64 指令，又如何在流水线 CPU 中高速并发执行？</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                通过亲手用 HCL 硬件控制语言构建 Y86-64 顺序（SEQ）与流水线（PIPE）处理器，你会彻底明白为什么分支预测失败代价高昂（从而理解 `cmov` 条件传送的价值），以及为什么内存别名（Memory Aliasing）会捆住编译器的手脚，需要程序员通过循环展开与多路累积打破数据依赖链（降低 CPE）。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5">
+              <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">追问三 · 驾驭跨越数量级的存储层次（第 6 章）</div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">为什么算法时间复杂度同为 \(O(N^3)\) 的矩阵乘法，仅调换循环顺序性能相差数十倍？</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                CPU 运算速度与 DRAM 主存访问速度之间横亘着巨大的“存储墙”。掌握 SRAM/DRAM/SSD 物理特性、组相联 Cache 的 `(Tag, Set, Offset)` 映射机制与“存储山（Memory Mountain）”，就能利用<strong>空间局部性（步长为 1）</strong>与<strong>时间局部性（分块 Blocking）</strong>榨干硬件带宽。
+              </p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 space-y-1.5">
+              <div class="text-xs font-bold text-amber-800 dark:text-amber-300">追问四 · 贯通工具链与操作系统内核边界（第 7、8 章）</div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">多个 `.o` 目标文件如何链接成 ELF 程序？进程与信号又是如何跨越软硬件边界的？</h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                拆解符号解析、重定位与动态库 PLT/GOT 延迟绑定，不再畏惧任何 `ld` 链接报错；深入异常控制流（ECF），掌握硬件异常表、`fork`/`execve`/`waitpid` 进程生命周期以及内核 `pending & ~blocked` 信号并发同步与 `sigsuspend` 竞态消除。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 2: INTERACTIVE SVG FULL-STACK SYSTEM STEPPER                  -->
+      <!-- ===================================================================== -->
+      <section id="sec-architecture-map" class="scroll-mt-20 space-y-5">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 02 · Interactive System Map</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">2. 全栈动态图解：一行 C 代码穿越计算机系统七层的完整生命周期</h2>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-900/70 border-2 border-brand-200 dark:border-brand-900/60 shadow-md space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-600 text-white">
+                首页动态图解 1 / 2 · 内联 SVG 全栈架构漫游器
+              </span>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">点击图谱中的任意系统模块（或使用步骤播放），查看各章节在整台计算机中的精确坐标</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="stackPrevBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 transition">◀ 上一层</button>
+              <button id="stackNextBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">下一层 ▶</button>
+              <button id="stackAutoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">▶ 自动巡礼</button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 overflow-x-auto">
+            <svg id="fullStackSvg" viewBox="0 0 920 270" class="w-full min-w-[740px] h-auto select-none"></svg>
+          </div>
+
+          <div id="stackStageCard" class="p-4 sm:p-5 rounded-xl bg-brand-50/80 dark:bg-slate-800/90 border border-brand-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3: 7 MODULES SYNTHESIS TABLE & CORE EQUATIONS                 -->
+      <!-- ===================================================================== -->
+      <section id="sec-modules-matrix" class="scroll-mt-20 space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 03 · Syllabus &amp; Core Formulas</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">3. 全学期七大模块知识脉络与核心定量公式总表</h2>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-100/80 dark:bg-slate-800/60 text-xs uppercase text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th class="px-4 py-3.5">模块 / 教材章号</th>
+                  <th class="px-4 py-3.5">包含课件（点击直达）</th>
+                  <th class="px-4 py-3.5">页数</th>
+                  <th class="px-4 py-3.5">核心概念与机制闭环</th>
+                  <th class="px-4 py-3.5">代表性数学 / 定量关系</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tr>
+                  <td class="px-4 py-3 font-bold text-blue-700 dark:text-blue-300">Module I<br /><span class="text-xs font-normal text-slate-500">Ch.2 信息的表示和处理</span></td>
+                  <td class="px-4 py-3 space-y-1 font-mono text-xs">
+                    <div><a href="2.1-bits-ints-part1.html" class="text-brand-600 dark:text-brand-400 hover:underline">2.1-bits-ints-part1</a></div>
+                    <div><a href="2.2-bits-ints-part2.html" class="text-brand-600 dark:text-brand-400 hover:underline">2.2-bits-ints-part2</a></div>
+                    <div><a href="2.3-float.html" class="text-brand-600 dark:text-brand-400 hover:underline">2.3-float</a></div>
+                  </td>
+                  <td class="px-4 py-3 font-mono">153 页</td>
+                  <td class="px-4 py-3">位运算、无符号与补码编码、扩展与截断、模加乘溢出、偏置右移除法、大小端字节序、IEEE 754 规格化/非规格化/特殊值与向偶数舍入。</td>
+                  <td class="px-4 py-3">
+                    \(B2T_w(\vec{x}) = -x_{w-1}2^{w-1} + \sum_{i=0}^{w-2}x_i 2^i\)<br />
+                    \(V = (-1)^s \cdot M \cdot 2^E\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-indigo-700 dark:text-indigo-300">Module II<br /><span class="text-xs font-normal text-slate-500">Ch.3 程序的机器级表示</span></td>
+                  <td class="px-4 py-3 space-y-1 font-mono text-xs">
+                    <div><a href="3.1-machine-basics.html" class="text-brand-600 dark:text-brand-400 hover:underline">3.1-machine-basics</a></div>
+                    <div><a href="3.2-machine-control.html" class="text-brand-600 dark:text-brand-400 hover:underline">3.2-machine-control</a></div>
+                    <div><a href="3.3-machine-procedures.html" class="text-brand-600 dark:text-brand-400 hover:underline">3.3-machine-procedures</a></div>
+                    <div><a href="3.4-machine-data.html" class="text-brand-600 dark:text-brand-400 hover:underline">3.4-machine-data</a></div>
+                    <div><a href="3.5-machine-advanced-new.html" class="text-brand-600 dark:text-brand-400 hover:underline">3.5-machine-advanced-new</a></div>
+                  </td>
+                  <td class="px-4 py-3 font-mono">316 页</td>
+                  <td class="px-4 py-3">x86-64 16 组寄存器、寻址与 <code>leaq</code>、条件码 <code>CF/ZF/SF/OF</code>、分支/循环/<code>cmov</code>/跳转表、System V 栈帧与寄存器保存契约、数组/<code>struct</code>对齐/<code>union</code>、栈溢出攻击与 Canary/NX/ASLR 防御。</td>
+                  <td class="px-4 py-3">
+                    \(\text{EA} = R_b + S \cdot R_i + D,\; S \in \{1,2,4,8\}\)<br />
+                    \(\&A[i][j] = x_A + L(C \cdot i + j)\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-purple-700 dark:text-purple-300">Module III<br /><span class="text-xs font-normal text-slate-500">Ch.4 处理器体系结构</span></td>
+                  <td class="px-4 py-3 space-y-1 font-mono text-xs">
+                    <div><a href="4.1-ISA.html" class="text-brand-600 dark:text-brand-400 hover:underline">4.1-ISA</a></div>
+                    <div><a href="4.2-logic.html" class="text-brand-600 dark:text-brand-400 hover:underline">4.2-logic</a></div>
+                    <div><a href="4.3-sequential.html" class="text-brand-600 dark:text-brand-400 hover:underline">4.3-sequential</a></div>
+                    <div><a href="4.4-pipeline-intro.html" class="text-brand-600 dark:text-brand-400 hover:underline">4.4-pipeline-intro</a></div>
+                  </td>
+                  <td class="px-4 py-3 font-mono">146 页</td>
+                  <td class="px-4 py-3">Y86-64 指令集编码、组合逻辑与 HCL 硬件控制语言、时钟寄存器与双端口存储器、SEQ 六阶段单周期数据通路、流水线化吞吐量与寄存器锁存开销权衡。</td>
+                  <td class="px-4 py-3">
+                    \(\text{Throughput} = \frac{1}{(T_{\text{comb}}/k) + T_{\text{reg}}}\)<br />
+                    \(\text{Latency} = k \cdot \left(\frac{T_{\text{comb}}}{k} + T_{\text{reg}}\right)\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-amber-700 dark:text-amber-300">Module IV<br /><span class="text-xs font-normal text-slate-500">Ch.5 优化程序性能</span></td>
+                  <td class="px-4 py-3 font-mono text-xs">
+                    <a href="5-Code%20Optimization.html" class="text-brand-600 dark:text-brand-400 hover:underline">5-Code Optimization</a>
+                  </td>
+                  <td class="px-4 py-3 font-mono">41 页</td>
+                  <td class="px-4 py-3">编译器优化能力的边界（内存别名与函数副作用）、每元素周期数 CPE、代码移动与强度削减、超标量乱序 CPU 功能单元延迟/发射界限、\(k \times m\) 循环展开与重结合变换。</td>
+                  <td class="px-4 py-3">
+                    \(T = \text{CPE} \cdot n + T_0\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-emerald-700 dark:text-emerald-300">Module V<br /><span class="text-xs font-normal text-slate-500">Ch.6 存储器层次结构</span></td>
+                  <td class="px-4 py-3 space-y-1 font-mono text-xs">
+                    <div><a href="6.1-memory-hierarchy.html" class="text-brand-600 dark:text-brand-400 hover:underline">6.1-memory-hierarchy</a></div>
+                    <div><a href="6.2-cache-memories.html" class="text-brand-600 dark:text-brand-400 hover:underline">6.2-cache-memories</a></div>
+                  </td>
+                  <td class="px-4 py-3 font-mono">147 页</td>
+                  <td class="px-4 py-3">SRAM/DRAM/磁盘几何与访问时间/SSD 闪存翻译层、时空局部性、直接映射/组相联/全相联 Cache 读写与写回策略、存储山（Memory Mountain）、矩阵乘法循环重排与分块（Blocking）。</td>
+                  <td class="px-4 py-3">
+                    \(C = S \times E \times B = 2^{s+b}\cdot E\)<br />
+                    \(\text{AMAT} = T_{\text{hit}} + \text{MR} \cdot T_{\text{miss}}\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-cyan-700 dark:text-cyan-300">Module VI<br /><span class="text-xs font-normal text-slate-500">Ch.7 链接 (Linking)</span></td>
+                  <td class="px-4 py-3 font-mono text-xs">
+                    <a href="7-Linking.html" class="text-brand-600 dark:text-brand-400 hover:underline">7-Linking</a>
+                  </td>
+                  <td class="px-4 py-3 font-mono">69 页</td>
+                  <td class="px-4 py-3">ELF 可重定位/可执行目标文件格式、全局/外部/局部符号、强弱符号解析三大规则、静态库 `.a` 按序解析、PC 相对与绝对地址重定位算法、位置无关代码 PIC 与 PLT/GOT 延迟绑定、库打桩。</td>
+                  <td class="px-4 py-3">
+                    \(*\text{refptr} = \text{ADDR}(s) + r.\text{addend} - \text{refaddr}\)
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-rose-700 dark:text-rose-300">Module VII<br /><span class="text-xs font-normal text-slate-500">Ch.8 异常控制流 (ECF)</span></td>
+                  <td class="px-4 py-3 space-y-1 font-mono text-xs">
+                    <div><a href="8.1-ECF-process.html" class="text-brand-600 dark:text-brand-400 hover:underline">8.1-ECF-process</a></div>
+                    <div><a href="8.2-ECF-signals.html" class="text-brand-600 dark:text-brand-400 hover:underline">8.2-ECF-signals</a></div>
+                  </td>
+                  <td class="px-4 py-3 font-mono">146 页</td>
+                  <td class="px-4 py-3">异步中断与同步异常（陷阱/故障/终止）、内核模式与上下文切换、进程抽象与逻辑控制流、`fork`/`waitpid`/`execve`、Shell 作业与信号投递、`pending & ~blocked`、信号不排队合并、异步信号安全与 `sigsuspend`。</td>
+                  <td class="px-4 py-3">
+                    \(\text{Deliverable} = \texttt{pending} \;\&\; \sim\texttt{blocked}\)
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Inline Mini-Quiz 1 -->
+        <details class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <span>⚡ 随堂小测 1（即时检验：七大模块边界与核心定量关系）</span>
+            <span class="text-xs font-normal text-brand-600 dark:text-brand-400">▼ 展开自测</span>
+          </summary>
+          <div class="p-5 border-t border-slate-200 dark:border-slate-800 space-y-4" data-mini-quiz="mq1"></div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 4: INTERACTIVE CANVAS QUANTITATIVE LAB                        -->
+      <!-- ===================================================================== -->
+      <section id="sec-quant-lab" class="scroll-mt-20 space-y-5">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 04 · Quantitative System Intuition</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">4. 贯穿全课的两大定量法则：存储延迟鸿沟与 Amdahl 加速定律实验室</h2>
+        </div>
+
+        <div class="p-5 sm:p-6 rounded-2xl bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-900/70 border-2 border-indigo-200 dark:border-indigo-900/60 shadow-md space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white">
+                首页动态图解 2 / 2 · HTML5 Canvas 定量交互实验室
+              </span>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">理解为什么编译器绞尽脑汁用寄存器（Ch.3/5）、硬件拼命做 Cache（Ch.6）、OS 谨慎做上下文切换（Ch.8）</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="quantTabLatency" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-xs transition">
+                视图 A：系统延迟 7 个数量级对数尺度
+              </button>
+              <button id="quantTabAmdahl" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+                视图 B：Amdahl 定律加速比曲线
+              </button>
+            </div>
+          </div>
+
+          <!-- Canvas Container -->
+          <div class="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
+            <canvas id="quantCanvas" width="880" height="310" class="w-full h-[270px] sm:h-[310px] block"></canvas>
+          </div>
+
+          <!-- Controls for View A (Latency Human-Scale Analogy) -->
+          <div id="latencyControls" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3.5 rounded-xl bg-indigo-50/70 dark:bg-slate-800/90 border border-indigo-200/70 dark:border-slate-700 text-xs sm:text-sm">
+            <label class="flex items-center gap-3 font-semibold text-slate-700 dark:text-slate-200 shrink-0">
+              <span>探查层级节点：</span>
+              <input id="latencySlider" type="range" min="0" max="6" value="3" class="w-44 accent-indigo-600 cursor-pointer" />
+            </label>
+            <div id="latencyExplainText" class="flex-1 text-slate-700 dark:text-slate-200"></div>
+          </div>
+
+          <!-- Controls for View B (Amdahl's Law Sliders) -->
+          <div id="amdahlControls" class="hidden grid grid-cols-1 md:grid-cols-12 gap-4 items-center p-3.5 rounded-xl bg-indigo-50/70 dark:bg-slate-800/90 border border-indigo-200/70 dark:border-slate-700 text-xs sm:text-sm">
+            <label class="md:col-span-4 flex flex-col gap-1">
+              <span class="font-semibold">可优化部分耗时占比 \(\alpha\)：<strong id="amdahlAlphaVal" class="text-indigo-600 dark:text-indigo-400">0.80 (80%)</strong></span>
+              <input id="amdahlAlphaSlider" type="range" min="10" max="98" value="80" class="w-full accent-indigo-600 cursor-pointer" />
+            </label>
+            <label class="md:col-span-4 flex flex-col gap-1">
+              <span class="font-semibold">该部分局部加速倍数 \(k\)：<strong id="amdahlKVal" class="text-emerald-600 dark:text-emerald-400">4x</strong></span>
+              <input id="amdahlKSlider" type="range" min="1" max="32" value="4" class="w-full accent-emerald-600 cursor-pointer" />
+            </label>
+            <div id="amdahlResultBox" class="md:col-span-4 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs space-y-1">
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Mini-Quiz 2 -->
+        <details class="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <span>⚡ 随堂小测 2（即时检验：Amdahl 定律与存储层次数量级直觉）</span>
+            <span class="text-xs font-normal text-brand-600 dark:text-brand-400">▼ 展开自测</span>
+          </summary>
+          <div class="p-5 border-t border-slate-200 dark:border-slate-800 space-y-4" data-mini-quiz="mq2"></div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 5: 18 INTERACTIVE LECTURES DIRECTORY, PATHS & LIVE SEARCH     -->
+      <!-- ===================================================================== -->
+      <section id="sec-directory" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 05 · Interactive Courseware Portal</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">5. 全部 18 讲交互式学习网页总目录与智能检索</h2>
+          </div>
+          <div id="directoryStatBadge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
+            正在展示 18 / 18 讲
+          </div>
+        </div>
+
+        <!-- Recommended Learning Paths Selector -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">🧭 推荐主题学习路线（点击一键筛选对应课件序列）</span>
+            <span id="activePathHint" class="text-xs text-brand-600 dark:text-brand-400 font-medium">当前：全学期标准 18 讲完整序列</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button type="button" data-path-mode="all" class="path-btn text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/60 dark:bg-brand-950/30 transition">
+              <div class="text-xs font-bold text-brand-700 dark:text-brand-300">① 标准学期全集路线 (18 讲)</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">按 2.1 → 8.2 循序渐进掌握全部 1,018 页课件</div>
+            </button>
+            <button type="button" data-path-mode="security" class="path-btn text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 bg-slate-50/60 dark:bg-slate-800/40 transition">
+              <div class="text-xs font-bold text-rose-700 dark:text-rose-300">② C 底层逆向与安全专题 (8 讲)</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">补码陷阱 + x86-64 汇编栈帧 + 缓冲区溢出 + ELF 链接</div>
+            </button>
+            <button type="button" data-path-mode="perf" class="path-btn text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 bg-slate-50/60 dark:bg-slate-800/40 transition">
+              <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">③ 硬件微架构与极致性能 (7 讲)</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Y86 逻辑与流水线 + 循环展开 CPE + 存储山与 Cache 分块</div>
+            </button>
+            <button type="button" data-path-mode="exam" class="path-btn text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 bg-slate-50/60 dark:bg-slate-800/40 transition">
+              <div class="text-xs font-bold text-amber-700 dark:text-amber-300">④ 期末高频核心必刷路线 (9 讲)</div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">聚焦补码/IEEE754/栈帧/流水线/Cache映射/重定位/进程信号</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Chapter Filter Bar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div class="relative flex-1 max-w-md">
+            <input id="lectureSearchInput" type="search" placeholder="搜索知识点、指令或模拟器（如：IEEE 754、栈帧、流水线、Cache、GOT、信号...）" class="w-full pl-9 pr-4 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-brand-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path stroke-linecap="round" d="M21 21l-4.35-4.35"></path>
+            </svg>
+          </div>
+
+          <div id="chapterFilterBar" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" data-ch-filter="all" class="ch-pill px-2.5 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition">全部 (18)</button>
+            <button type="button" data-ch-filter="2" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.2 数据 (3)</button>
+            <button type="button" data-ch-filter="3" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.3 汇编 (5)</button>
+            <button type="button" data-ch-filter="4" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.4 处理器 (4)</button>
+            <button type="button" data-ch-filter="5" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.5 优化 (1)</button>
+            <button type="button" data-ch-filter="6" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.6 存储 (2)</button>
+            <button type="button" data-ch-filter="7" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.7 链接 (1)</button>
+            <button type="button" data-ch-filter="8" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">Ch.8 ECF (2)</button>
+            <button type="button" data-ch-filter="unmastered" class="ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition">待学习</button>
+          </div>
+        </div>
+
+        <!-- Empty Filter State -->
+        <div id="directoryEmptyMsg" class="hidden p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+          <div class="text-base font-bold text-slate-800 dark:text-slate-200">未找到匹配的交互课件</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">请尝试清空搜索词或切换回“全部 (18)”筛选标签。</p>
+        </div>
+
+        <!-- 18 Lecture Cards Grid -->
+        <div id="lectureCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <!-- Dynamically rendered by JS -->
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 6: ICONIC ORIGINAL PPT FIGURES GALLERY (WITH LIGHTBOX)        -->
+      <!-- ===================================================================== -->
+      <section id="sec-gallery" class="scroll-mt-20 space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 06 · Original PPT Artwork Showcase</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">6. 课程四大支柱经典原图精选（点击可高清放大检视）</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Figure 1 -->
+          <figure class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Lecture 3.1 · 物理芯片晶圆</span>
+              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 p-2 h-44 flex items-center justify-center img-zoom-card"
+                   data-lightbox-src="assets/3.1-machine-basics/slide_05_img_1.png"
+                   data-lightbox-caption="Lecture 3.1 (Slide 05) 原图：四核 Intel Core i7 处理器晶圆显微解剖图（Die Shot）——清晰展示 4 个物理核心（Core 0~3）、片上集成三通道 DDR3 内存控制器、QPI 高速互连以及全核共享的 Shared L3 Cache。">
+                <img src="assets/3.1-machine-basics/slide_05_img_1.png" alt="Intel Core i7 Die Shot" class="max-h-40 w-auto object-contain" />
+              </div>
+            </div>
+            <figcaption class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <div class="font-bold text-slate-900 dark:text-white">四核 Core i7 硅片版图解剖</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">连接第 3 章微架构演进与第 6 章多核片上 L1/L2/Shared L3 缓存层次的真实物理载体。</p>
+              <a href="3.1-machine-basics.html" class="inline-block text-brand-600 dark:text-brand-400 font-semibold hover:underline">前往 3.1 深入学习 →</a>
+            </figcaption>
+          </figure>
+
+          <!-- Figure 2 -->
+          <figure class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 3.1 · ISA 软硬件契约</span>
+              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white p-2 h-44 flex items-center justify-center img-zoom-card"
+                   data-lightbox-src="assets/3.1-machine-basics/slide_12_img_2.png"
+                   data-lightbox-caption="Lecture 3.1 (Slide 12/14) 原图：汇编程序员视角下的计算机系统抽象模型。左侧 CPU 暴露 PC（%rip）、寄存器堆与条件码 CC；右侧虚拟内存呈现为存放 Code、Data 与 Stack 的单一字节寻址数组。">
+                <img src="assets/3.1-machine-basics/slide_12_img_2.png" alt="Assembly Programmer CPU and Memory View" class="max-h-40 w-auto object-contain" />
+              </div>
+            </div>
+            <figcaption class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <div class="font-bold text-slate-900 dark:text-white">ISA 程序员可见状态模型</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">奠定整个第 3 章机器级编程与第 4 章 Y86-64 处理器设计的软硬件分界契约。</p>
+              <a href="3.3-machine-procedures.html" class="inline-block text-brand-600 dark:text-brand-400 font-semibold hover:underline">前往 3.3 过程与栈帧 →</a>
+            </figcaption>
+          </figure>
+
+          <!-- Figure 3 -->
+          <figure class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300">Lecture 4.3 · CPU 硬件数据通路</span>
+              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white p-2 h-44 flex items-center justify-center img-zoom-card"
+                   data-lightbox-src="assets/4.3-sequential/slide_39_img_1.png"
+                   data-lightbox-caption="Lecture 4.3 (Slide 39) 原图：Y86-64 SEQ 顺序处理器完整六阶段硬件数据通路（自底向上：Fetch 取指 → Decode 译码读寄存器 → Execute ALU 执行与置条件码 → Memory 数据访存 → Write back 写回 → PC 更新）。">
+                <img src="assets/4.3-sequential/slide_39_img_1.png" alt="Y86-64 SEQ Hardware Datapath" class="max-h-40 w-auto object-contain" />
+              </div>
+            </div>
+            <figcaption class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <div class="font-bold text-slate-900 dark:text-white">Y86-64 SEQ 六阶段完整通路</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">将二进制指令字节转化为门电路与寄存器文件硬件信号流的微架构蓝图。</p>
+              <a href="4.3-sequential.html" class="inline-block text-brand-600 dark:text-brand-400 font-semibold hover:underline">前往 4.3 单步追踪 →</a>
+            </figcaption>
+          </figure>
+
+          <!-- Figure 4 -->
+          <figure class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Lecture 6.2 · 高速缓存组织</span>
+              <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white p-2 h-44 flex items-center justify-center img-zoom-card"
+                   data-lightbox-src="assets/6.2-cache-memories/slide_41_img_2.png"
+                   data-lightbox-caption="Lecture 6.2 (Slide 41) 原图：通用组相联高速缓存（Set-Associative Cache）三维参数结构图——包含 S = 2^s 个组（Set），每组 E = 2^e 行（Line），每行含 1 位有效位 v、标记位 tag 以及 B = 2^b 字节数据块，总数据容量 C = S × E × B。">
+                <img src="assets/6.2-cache-memories/slide_41_img_2.png" alt="Cache Organization (S, E, B)" class="max-h-40 w-auto object-contain" />
+              </div>
+            </div>
+            <figcaption class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+              <div class="font-bold text-slate-900 dark:text-white">组相联 Cache \((S, E, B)\) 架构</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">解释地址划分 `[Tag | Set | Offset]`、冲突不命中与矩阵分块优化的核心硬件模型。</p>
+              <a href="6.2-cache-memories.html" class="inline-block text-brand-600 dark:text-brand-400 font-semibold hover:underline">前往 6.2 缓存模拟器 →</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 7: CROSS-CHAPTER SYNTHESIS FINAL QUIZ (10 QUESTIONS)          -->
+      <!-- ===================================================================== -->
+      <section id="sec-synthesis-quiz" class="scroll-mt-20 space-y-6 pb-16">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">Section 07 · Cross-Chapter Capstone Exam</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">7. 全课程跨章节融会贯通综合测验（10 道期末级串联题）</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            不同于单讲内部测验，本套题专门考察<strong>跨章节联动推理能力</strong>（如：Ch.2 无符号转换 × Ch.3 栈溢出、Ch.4 流水线 × Ch.5 CPE 优化、Ch.3 机器码 × Ch.7 ELF 重定位、Ch.6 局部性 × Ch.8 进程信号）。
+          </p>
+        </div>
+
+        <!-- Sticky Scoreboard -->
+        <div class="sticky top-16 z-20 p-4 rounded-xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-4 text-sm">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">已作答：</span>
+              <strong id="quizAnsweredCount" class="text-slate-900 dark:text-white">0 / 10</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">综合得分：</span>
+              <strong id="quizScoreText" class="text-emerald-600 dark:text-emerald-400 text-base">0 / 10</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">待攻克错题：</span>
+              <strong id="quizWrongCount" class="text-rose-600 dark:text-rose-400">0</strong>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="filterWrongBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              仅看错题
+            </button>
+            <button id="resetQuizBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800 transition">
+              重置测验
+            </button>
+          </div>
+        </div>
+
+        <div id="finalQuizEmptyMsg" class="hidden p-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-center text-sm text-emerald-800 dark:text-emerald-300">
+          🎉 当前没有错题记录！点击右上角“显示全部题目”可继续浏览全部跨章节综合题。
+        </div>
+
+        <div id="finalQuizContainer" class="space-y-5"></div>
+      </section>
+
+    <!-- AUTHOR_ATTRIBUTION_BOTTOM -->
+      <div class="pt-6 pb-10 mt-8 border-t border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        
+      </div>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8">
+    <div class="relative max-w-5xl w-full flex flex-col items-center">
+      <button id="lightboxCloseBtn" type="button" aria-label="关闭大图预览" class="self-end mb-3 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+        ✕ 关闭预览 (ESC)
+      </button>
+      <div class="bg-white rounded-xl p-2 sm:p-4 max-h-[76vh] overflow-auto shadow-2xl">
+        <img id="lightboxImg" src="assets/3.1-machine-basics/slide_05_img_1.png" alt="PPT 原图高清放大预览" class="max-h-[70vh] w-auto object-contain mx-auto" />
+      </div>
+      <p id="lightboxCaption" class="mt-3 text-xs sm:text-sm text-slate-200 text-center max-w-3xl leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INLINE PORTAL APPLICATION LOGIC                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Safe localStorage helpers (zero console errors under file:// protocol)
+      function safeGetStorage(key, fallback) {
+        try {
+          var v = window.localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 1. Complete Metadata for All 18 Interactive HTML5 Courseware Pages
+      // =========================================================================
+      var LECTURES = [
+        {
+          id: '2.1',
+          chapter: '2',
+          chapterName: 'Ch.2 信息的表示和处理',
+          color: 'blue',
+          href: '2.1-bits-ints-part1.html',
+          titleCn: '位、字节与整数（一）：编码与类型转换',
+          titleEn: 'Bits, Bytes, and Integers – Part 1',
+          slides: 49,
+          images: 4,
+          labsCount: 3,
+          sizeKb: 208,
+          paths: ['all', 'security'],
+          summary: '覆盖二进制/十六进制表示、位级布尔代数与掩码操作、逻辑运算 vs 位运算、无符号数与补码（Two\'s Complement）数学定义、有符号/无符号强制转换陷阱以及零扩展与符号扩展。',
+          labs: ['位级布尔与掩码运算台', '无符号/补码权重解码器', '符号扩展与截断模拟器'],
+          tags: ['二进制', '十六进制', '位运算', '补码', 'TMin', 'TMax', '符号扩展', '类型转换']
+        },
+        {
+          id: '2.2',
+          chapter: '2',
+          chapterName: 'Ch.2 信息的表示和处理',
+          color: 'blue',
+          href: '2.2-bits-ints-part2.html',
+          titleCn: '位、字节与整数（二）：整数算术与内存字节序',
+          titleEn: 'Bits, Bytes, and Integers – Part 2',
+          slides: 50,
+          images: 4,
+          labsCount: 3,
+          sizeKb: 241,
+          paths: ['all', 'security', 'exam'],
+          summary: '深入模 2^w 无符号加法与补码正负溢出判定、截断乘法与移位优化、负整数算术右移偏置（Biasing）向零舍入推导、无符号倒序死循环漏洞、大小端（Big/Little Endian）与 show_bytes 内存检视。',
+          labs: ['阿贝尔群模加与补码溢出器', '负数右移偏置(Biasing)动画', '大小端多字节内存透视台'],
+          tags: ['溢出', '模运算', '乘法', '算术右移', '偏置', '小端序', '大端序', 'show_bytes', 'size_t']
+        },
+        {
+          id: '2.3',
+          chapter: '2',
+          chapterName: 'Ch.2 信息的表示和处理',
+          color: 'blue',
+          href: '2.3-float.html',
+          titleCn: '浮点数：IEEE 754 标准、舍入与浮点运算',
+          titleEn: 'Floating Point (IEEE 754)',
+          slides: 54,
+          images: 7,
+          labsCount: 3,
+          sizeKb: 238,
+          paths: ['all', 'exam'],
+          summary: '从二进制小数局限出发，系统剖析 IEEE 754 规格化数、非规格化数（渐进下溢）与无穷/NaN 三态编码，Tiny 8-bit 浮点非均匀数轴分布、GRS 保护/舍入/粘滞位向偶数舍入及浮点加乘结合律失效。',
+          labs: ['IEEE 754 8/32位实时编解码器', '浮点非均匀数轴显微缩放图', 'GRS 向偶数舍入与对阶流水线'],
+          tags: ['IEEE 754', '浮点数', '规格化', '非规格化', 'NaN', 'Bias', '向偶数舍入', 'GRS', 'float', 'double']
+        },
+        {
+          id: '3.1',
+          chapter: '3',
+          chapterName: 'Ch.3 程序的机器级表示',
+          color: 'indigo',
+          href: '3.1-machine-basics.html',
+          titleCn: '机器级编程（一）：基础、寄存器与寻址',
+          titleEn: 'Machine-Level Programming I: Basics',
+          slides: 57,
+          images: 5,
+          labsCount: 4,
+          sizeKb: 225,
+          paths: ['all', 'security', 'exam'],
+          summary: '梳理 Intel x86 45 年演进与 ISA/微架构分界，详解 16 组 64 位通用寄存器（含 32 位写入高 32 位自动清零铁律）、AT&T 数据传送 mov 族、完整寻址 D(Rb,Ri,S)、leaq 算术优化及 objdump/gdb 反汇编。',
+          labs: ['x86 45年演进对数图谱', '64位寄存器位宽与零扩展实验', 'swap 总线动画与 D(Rb,Ri,S) 寻址器', 'sumstore 14B 机器码字节透视镜'],
+          tags: ['x86-64', 'AT&T', '寄存器', 'movq', 'leaq', '寻址模式', '反汇编', 'objdump', 'gdb']
+        },
+        {
+          id: '3.2',
+          chapter: '3',
+          chapterName: 'Ch.3 程序的机器级表示',
+          color: 'indigo',
+          href: '3.2-machine-control.html',
+          titleCn: '机器级编程（二）：控制流、循环与跳转表',
+          titleEn: 'Machine-Level Programming II: Control',
+          slides: 58,
+          images: 0,
+          labsCount: 3,
+          sizeKb: 228,
+          paths: ['all', 'security'],
+          summary: '透视四大条件码 CF/ZF/SF/OF、cmpq 与 testq 只置标志不改目的寄存器特性、setX 字节设置、jX 条件跳转、do-while/while/for 编译翻译模板、cmov 条件传送规避分支预测惩罚及 switch 间接跳转表。',
+          labs: ['CF/ZF/SF/OF 条件码实时探针', '分支预测惩罚 vs cmov 模拟器', 'switch 跳转表内存寻址追踪器'],
+          tags: ['条件码', 'CF', 'ZF', 'SF', 'OF', 'cmpq', 'testq', 'cmov', '分支预测', '循环', 'switch', '跳转表']
+        },
+        {
+          id: '3.3',
+          chapter: '3',
+          chapterName: 'Ch.3 程序的机器级表示',
+          color: 'indigo',
+          href: '3.3-machine-procedures.html',
+          titleCn: '机器级编程（三）：过程调用与运行时栈帧',
+          titleEn: 'Machine-Level Programming III: Procedures',
+          slides: 87,
+          images: 2,
+          labsCount: 3,
+          sizeKb: 230,
+          paths: ['all', 'security', 'exam'],
+          summary: '拆解 System V AMD64 ABI：call/ret 与 %rsp/%rip 动态协同、6 个寄存器传参与第 7+ 参数栈传递、Caller-saved 与 Callee-saved 寄存器保存契约、栈上局部数组/取址分配与递归函数独立栈帧回溯。',
+          labs: ['call/ret 栈指针与 PC 步进器', '多参数跨栈帧布局构建器', '递归 pcount_r 栈帧压弹动画'],
+          tags: ['栈帧', '过程调用', 'call', 'ret', '%rsp', '%rdi', 'Caller-saved', 'Callee-saved', '递归', 'ABI']
+        },
+        {
+          id: '3.4',
+          chapter: '3',
+          chapterName: 'Ch.3 程序的机器级表示',
+          color: 'indigo',
+          href: '3.4-machine-data.html',
+          titleCn: '机器级编程（四）：数组、结构体对齐与浮点汇编',
+          titleEn: 'Machine-Level Programming IV: Data',
+          slides: 58,
+          images: 11,
+          labsCount: 3,
+          sizeKb: 209,
+          paths: ['all', 'security'],
+          summary: '对比行优先嵌套二维数组 A[i][j] 与多级指针数组 univ[i][j] 的内存拓扑与访存次数差异，详解 struct 成员对齐与尾部填充优化法则（重排字段省空间）以及 AVX2/YMM 浮点寄存器传参与 ucomisd 比较。',
+          labs: ['嵌套数组 vs 多级指针数组寻址器', 'struct 字节对齐与重排填充优化器', 'AVX 浮点寄存器与 ucomisd 实验台'],
+          tags: ['数组', '二维数组', '多级指针', 'struct', '字节对齐', 'padding', 'AVX', 'xmm', '浮点数汇编']
+        },
+        {
+          id: '3.5',
+          chapter: '3',
+          chapterName: 'Ch.3 程序的机器级表示',
+          color: 'indigo',
+          href: '3.5-machine-advanced-new.html',
+          titleCn: '机器级编程（五）：内存布局、联合体与缓冲区溢出攻防',
+          titleEn: 'Machine-Level Programming V: Advanced Topics',
+          slides: 56,
+          images: 4,
+          labsCount: 3,
+          sizeKb: 193,
+          paths: ['all', 'security', 'exam'],
+          summary: '全景呈现 x86-64 Linux 虚拟内存分段（Stack/Heap/Data/Text）、union 类型双关位级视图，深度还原 gets 栈缓冲区溢出篡改返回地址、代码注入、ROP 面向返回编程攻击链及 ASLR + NX + Stack Canary 三重防御。',
+          labs: ['Linux x86-64 虚拟内存布局地图', 'union 浮点/整数双关位检视器', '栈溢出攻击、ROP Gadget 与 Canary 防御沙盒'],
+          tags: ['虚拟内存', 'union', '缓冲区溢出', 'gets', 'Canary', 'ASLR', 'NX', 'ROP', '安全攻防']
+        },
+        {
+          id: '4.1',
+          chapter: '4',
+          chapterName: 'Ch.4 处理器体系结构',
+          color: 'purple',
+          href: '4.1-ISA.html',
+          titleCn: '处理器体系结构（一）：Y86-64 指令集架构',
+          titleEn: 'Processor Architecture I: Y86-64 ISA',
+          slides: 38,
+          images: 0,
+          labsCount: 3,
+          sizeKb: 264,
+          paths: ['all', 'perf'],
+          summary: '从教学兼工程视角设计 Y86-64 ISA：15 个寄存器、3 个条件码 ZF/SF/OF、4 种状态码 Stat（AOK/HLT/ADR/INS）、1~10 字节规整指令编码、RISC vs CISC 核心特征对比及 pushq/popq %rsp 边界语义实验。',
+          labs: ['Y86-64 指令 1~10B 实时汇编编码器', 'RISC vs CISC 多维架构雷达对比', 'pushq/popq %rsp 压弹边界步进器'],
+          tags: ['Y86-64', 'ISA', '指令编码', 'RISC', 'CISC', 'Stat', 'icode', 'ifun', 'rrmovq']
+        },
+        {
+          id: '4.2',
+          chapter: '4',
+          chapterName: 'Ch.4 处理器体系结构',
+          color: 'purple',
+          href: '4.2-logic.html',
+          titleCn: '处理器体系结构（二）：逻辑设计与硬件控制语言 HCL',
+          titleEn: 'Processor Architecture II: Logic Design & HCL',
+          slides: 28,
+          images: 3,
+          labsCount: 3,
+          sizeKb: 233,
+          paths: ['all', 'perf'],
+          summary: '打通从 CMOS 逻辑门（AND/OR/NOT/XOR）到字级组合电路的桥梁：HCL 情况表达式与多路复用器 MUX、四功能 ALU 算术逻辑单元、时钟上升沿触发状态寄存器，以及多端口寄存器文件与随机访问存储器读写时序。',
+          labs: ['逻辑门与字级相等比较电路仿真', 'HCL 情况表达式 MUX 信号路由台', '时钟边沿寄存器与寄存器文件读写时序器'],
+          tags: ['数字逻辑', 'HCL', '多路复用器', 'MUX', 'ALU', '组合逻辑', '时序逻辑', '时钟寄存器']
+        },
+        {
+          id: '4.3',
+          chapter: '4',
+          chapterName: 'Ch.4 处理器体系结构',
+          color: 'purple',
+          href: '4.3-sequential.html',
+          titleCn: '处理器体系结构（三）：Y86-64 SEQ 顺序处理器实现',
+          titleEn: 'Processor Architecture III: Sequential Implementation',
+          slides: 65,
+          images: 1,
+          labsCount: 3,
+          sizeKb: 204,
+          paths: ['all', 'perf', 'exam'],
+          summary: '将每条 Y86-64 指令拆解为 Fetch → Decode → Execute → Memory → Write Back → PC Update 六大标准阶段，遵循“绝不为了完成一条指令而回读由该指令更新的状态”铁律，构建完整 SEQ 数据通路与 HCL 控制块并揭示单周期频率瓶颈。',
+          labs: ['SEQ 六阶段完整数据通路单步仿真器', '全指令集六阶段信号映射矩阵查询器', '时钟上升沿边沿触发与关键路径延迟分析'],
+          tags: ['SEQ', '顺序处理器', '数据通路', '取指', '译码', '写回', 'valP', 'valE', 'valM', '关键路径']
+        },
+        {
+          id: '4.4',
+          chapter: '4',
+          chapterName: 'Ch.4 处理器体系结构',
+          color: 'purple',
+          href: '4.4-pipeline-intro.html',
+          titleCn: '处理器体系结构（四）：流水线通用原理导论',
+          titleEn: 'Processor Architecture IV: Pipelining Principles',
+          slides: 15,
+          images: 3,
+          labsCount: 3,
+          sizeKb: 229,
+          paths: ['all', 'perf', 'exam'],
+          summary: '通过插入流水线寄存器切分组合逻辑，深入定量分析吞吐量（GIPS）与单指令延迟（Latency）的权衡公式，揭示流水线寄存器锁存延迟与各阶段负载不均对深流水线加速比的边际递减限制。',
+          labs: ['流水线级数 k 吞吐量/延迟定量计算器', '三级流水线指令重叠时空图动画', '不等长阶段切分木桶效应模拟器'],
+          tags: ['流水线', 'Pipeline', '吞吐量', 'GIPS', '延迟', 'Latency', '流水线寄存器', '时钟频率']
+        },
+        {
+          id: '5',
+          chapter: '5',
+          chapterName: 'Ch.5 优化程序性能',
+          color: 'amber',
+          href: '5-Code%20Optimization.html',
+          titleCn: '优化程序性能：从消除低效到指令级并行 ILP',
+          titleEn: 'Optimizing Program Performance',
+          slides: 41,
+          images: 0,
+          labsCount: 3,
+          sizeKb: 201,
+          paths: ['all', 'perf'],
+          summary: '剖析编译器优化的两大盲区（内存别名 Memory Aliasing 与函数调用副作用），追踪合并运算 vec 案例如何通过循环不变量外提、消除边界检查、k×1 循环展开、k×k 多路并行累积与 2×1a 重结合变换将 CPE 从 22+ 压至逼近硬件吞吐量极限！',
+          labs: ['内存别名阻碍编译器优化沙盒', '合并案例 CPE 演进阶梯与依赖图分析', 'k×m 循环展开与重结合超标量发射模拟器'],
+          tags: ['代码优化', 'CPE', '内存别名', '代码移动', '循环展开', '指令级并行', 'ILP', '关键路径', '重结合']
+        },
+        {
+          id: '6.1',
+          chapter: '6',
+          chapterName: 'Ch.6 存储器层次结构',
+          color: 'emerald',
+          href: '6.1-memory-hierarchy.html',
+          titleCn: '存储器层次结构：存储介质物理原理与局部性',
+          titleEn: 'The Memory Hierarchy',
+          slides: 72,
+          images: 2,
+          labsCount: 4,
+          sizeKb: 239,
+          paths: ['all', 'perf'],
+          summary: '横跨 SRAM 双稳态六管单元、DRAM 电容二维矩阵刷新、总线事务、机械磁盘旋转寻道访问时间公式（T_seek + T_rotation + T_transfer）、SSD 闪存块擦写与 FTL 磨损均衡，建立时空局部性步长评估体系与七层存储金字塔（冷/容量/冲突三类不命中）。',
+          labs: ['DRAM 二维超单元与总线读写模拟', '磁盘几何寻道/旋转延迟动态计算器', '二维数组步长(Stride)空间局部性扫描仪', '多级存储金字塔与三类 Miss 探针'],
+          tags: ['SRAM', 'DRAM', '磁盘', 'SSD', '时间局部性', '空间局部性', '步长', '存储层次', '冷不命中']
+        },
+        {
+          id: '6.2',
+          chapter: '6',
+          chapterName: 'Ch.6 存储器层次结构',
+          color: 'emerald',
+          href: '6.2-cache-memories.html',
+          titleCn: '高速缓存存储器：Cache 映射机制、存储山与分块',
+          titleEn: 'Cache Memories',
+          slides: 75,
+          images: 15,
+          labsCount: 3,
+          sizeKb: 247,
+          paths: ['all', 'perf', 'exam'],
+          summary: '彻底攻克 (S, E, B, m) 高速缓存组织：直接映射冲突抖动、E 路组相联 LRU 替换、写命中（直写/写回）与写不命中（写分配/非写分配），解读 Core i7 三级缓存参数与“存储山”三维带宽曲面，实战矩阵乘法 ijk→kij 循环重排与分块（Blocking）。',
+          labs: ['(S,E,B) 地址位拆解与缓存命中/抖动模拟器', '存储山 (Working Set × Stride) 带宽探索台', '矩阵乘法 ijk/jik/kij 与 Blocking 分块动画'],
+          tags: ['Cache', '高速缓存', '直接映射', '组相联', 'LRU', '写回', '写分配', '存储山', '矩阵乘法', '分块', 'Blocking']
+        },
+        {
+          id: '7',
+          chapter: '7',
+          chapterName: 'Ch.7 链接 (Linking)',
+          color: 'cyan',
+          href: '7-Linking.html',
+          titleCn: '链接：ELF 目标文件、符号解析、重定位与动态库',
+          titleEn: 'Linking (Static & Dynamic)',
+          slides: 69,
+          images: 0,
+          labsCount: 3,
+          sizeKb: 238,
+          paths: ['all', 'security', 'exam'],
+          summary: '拆解 ELF 可重定位目标文件（.text/.data/.bss/.symtab/.rela.text），推演强弱符号解析三大法则与静态库 .a 命令行按序扫描算法，手算 PC 相对与绝对重定位条目，动画演示共享库 .so 位置无关代码（PIC）的 PLT/GOT 延迟绑定及编译时/链接时/运行时库打桩。',
+          labs: ['ELF 节头部表与符号表透视镜', '强弱符号冲突与静态库扫描顺序沙盒', 'PC 相对重定位手算器与 PLT/GOT 延迟绑定动画'],
+          tags: ['链接', 'ELF', '符号解析', '强弱符号', '重定位', '静态库', '动态链接', 'PIC', 'PLT', 'GOT', '库打桩']
+        },
+        {
+          id: '8.1',
+          chapter: '8',
+          chapterName: 'Ch.8 异常控制流 (ECF)',
+          color: 'rose',
+          href: '8.1-ECF-process.html',
+          titleCn: '异常控制流（一）：硬件异常与操作系统进程控制',
+          titleEn: 'Exceptional Control Flow: Exceptions & Processes',
+          slides: 71,
+          images: 11,
+          labsCount: 3,
+          sizeKb: 230,
+          paths: ['all', 'exam'],
+          summary: '建立从底层硬件到 OS 的控制流桥梁：异步中断与同步异常（系统调用陷阱 Trap、缺页故障 Fault、终止 Abort），剖析内核态切换、私有地址空间与并发逻辑流，精讲 fork“调用一次返回两次”进程图拓扑、僵尸进程回收 waitpid 与程序加载替换 execve。',
+          labs: ['异常表寻址与四类 ECF 状态跳转器', 'fork 进程树生成与并发拓扑排序验证台', 'waitpid 僵尸回收与 execve 栈映像布局模拟'],
+          tags: ['异常控制流', 'ECF', '中断', '系统调用', '缺页故障', '进程', '上下文切换', 'fork', 'waitpid', 'execve', '僵尸进程']
+        },
+        {
+          id: '8.2',
+          chapter: '8',
+          chapterName: 'Ch.8 异常控制流 (ECF)',
+          color: 'rose',
+          href: '8.2-ECF-signals.html',
+          titleCn: '异常控制流（二）：Shell 信号机制、并发安全与非本地跳转',
+          titleEn: 'Exceptional Control Flow: Signals & Nonlocal Jumps',
+          slides: 75,
+          images: 0,
+          labsCount: 3,
+          sizeKb: 221,
+          paths: ['all', 'exam'],
+          summary: '攻克进程级异常控制流——信号（Signals）：进程组与前后台作业、kill/alarm 发送与内核态返回前检查 pending & ~blocked 投递机制、同种信号不排队合并铁律（必须 while 循环 waitpid！）、异步信号安全函数准则（G0~G5）、sigprocmask 消除 addjob/deletejob 竞态、sigsuspend 原子休眠及 setjmp/longjmp。',
+          labs: ['pending & ~blocked 位向量信号投递模拟器', 'SIGCHLD 不排队合并与 while 回收僵尸沙盒', '父子进程 addjob/deletejob 竞态与 sigprocmask 消除器'],
+          tags: ['信号', 'Signal', 'SIGINT', 'SIGCHLD', 'pending', 'blocked', 'sigprocmask', 'sigsuspend', '异步信号安全', '竞态条件', 'setjmp']
+        }
+      ];
+
+      // =========================================================================
+      // 2. Theme Toggle, Sidebar Drawer & Scroll-Spy
+      // =========================================================================
+      var htmlEl = document.documentElement;
+      var savedTheme = safeGetStorage('ics_portal_theme', '');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        htmlEl.classList.add('dark');
+      }
+
+      function isDark() {
+        return htmlEl.classList.contains('dark');
+      }
+
+      var redrawCallbacks = [];
+      document.getElementById('themeToggleBtn').addEventListener('click', function () {
+        htmlEl.classList.toggle('dark');
+        safeSetStorage('ics_portal_theme', isDark() ? 'dark' : 'light');
+        for (var i = 0; i < redrawCallbacks.length; i++) {
+          redrawCallbacks[i]();
+        }
+      });
+
+      var sidebar = document.getElementById('sidebar');
+      var backdrop = document.getElementById('sidebarBackdrop');
+      var desktopCollapsed = false;
+
+      document.getElementById('sidebarToggleBtn').addEventListener('click', function () {
+        if (window.innerWidth < 1024) {
+          var isHidden = sidebar.classList.contains('-translate-x-full');
+          sidebar.classList.toggle('-translate-x-full', !isHidden);
+          backdrop.classList.toggle('hidden', !isHidden);
+        } else {
+          desktopCollapsed = !desktopCollapsed;
+          sidebar.classList.toggle('lg:hidden', desktopCollapsed);
+          setTimeout(function () {
+            for (var i = 0; i < redrawCallbacks.length; i++) redrawCallbacks[i]();
+          }, 60);
+        }
+      });
+
+      backdrop.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      });
+
+      var sectionIds = [
+        'sec-overview',
+        'sec-architecture-map',
+        'sec-modules-matrix',
+        'sec-quant-lab',
+        'sec-directory',
+        'sec-gallery',
+        'sec-synthesis-quiz'
+      ];
+      window.addEventListener('scroll', function () {
+        var pos = window.scrollY + 130;
+        var cur = sectionIds[0];
+        for (var i = 0; i < sectionIds.length; i++) {
+          var el = document.getElementById(sectionIds[i]);
+          if (el && el.offsetTop <= pos) cur = sectionIds[i];
+        }
+        var links = document.querySelectorAll('[data-toc-link]');
+        for (var j = 0; j < links.length; j++) {
+          links[j].classList.toggle('toc-active', links[j].getAttribute('data-toc-link') === cur);
+        }
+      }, { passive: true });
+
+      // Lightbox Modal
+      var lightboxModal = document.getElementById('lightboxModal');
+      var lightboxImg = document.getElementById('lightboxImg');
+      var lightboxCaption = document.getElementById('lightboxCaption');
+
+      document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('[data-lightbox-src]');
+        if (trigger) {
+          lightboxImg.src = trigger.getAttribute('data-lightbox-src');
+          lightboxCaption.textContent = trigger.getAttribute('data-lightbox-caption') || '';
+          lightboxModal.classList.remove('hidden');
+        }
+      });
+
+      function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+      }
+      document.getElementById('lightboxCloseBtn').addEventListener('click', closeLightbox);
+      lightboxModal.addEventListener('click', function (e) {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      // =========================================================================
+      // 3. Global 18-Lecture Mastery Progress & Collapsible Sidebar Tree
+      // =========================================================================
+      var masteryMap = {};
+      try {
+        var parsedM = JSON.parse(safeGetStorage('ics_portal_mastery_v1', '{}'));
+        if (parsedM && typeof parsedM === 'object') masteryMap = parsedM;
+      } catch (e) {}
+
+      var chapterOpenMap = { '2': true, '3': true, '4': false, '5': false, '6': false, '7': false, '8': false };
+      var allTreeExpanded = false;
+
+      function renderSidebarTree() {
+        var groups = [
+          { ch: '2', title: 'Ch.2 信息的表示和处理 (3)' },
+          { ch: '3', title: 'Ch.3 程序的机器级表示 (5)' },
+          { ch: '4', title: 'Ch.4 处理器体系结构 (4)' },
+          { ch: '5', title: 'Ch.5 优化程序性能 (1)' },
+          { ch: '6', title: 'Ch.6 存储器层次结构 (2)' },
+          { ch: '7', title: 'Ch.7 链接 Linking (1)' },
+          { ch: '8', title: 'Ch.8 异常控制流 ECF (2)' }
+        ];
+
+        var html = '';
+        for (var g = 0; g < groups.length; g++) {
+          var grp = groups[g];
+          var isOpen = !!chapterOpenMap[grp.ch];
+          var items = LECTURES.filter(function (l) { return l.chapter === grp.ch; });
+          var doneInGrp = items.filter(function (l) { return !!masteryMap[l.id]; }).length;
+
+          html += '<div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">';
+          html += '<button type="button" data-toggle-ch="' + grp.ch + '" class="w-full px-2.5 py-1.5 bg-slate-50/80 dark:bg-slate-800/50 flex items-center justify-between text-left font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">';
+          html += '<span class="truncate">' + (isOpen ? '▾ ' : '▸ ') + grp.title + '</span>';
+          html += '<span class="text-[10px] font-mono px-1.5 py-0.2 rounded ' + (doneInGrp === items.length ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'text-slate-400') + '">' + doneInGrp + '/' + items.length + '</span>';
+          html += '</button>';
+
+          if (isOpen) {
+            html += '<div class="p-1.5 space-y-1 bg-white dark:bg-slate-900">';
+            for (var k = 0; k < items.length; k++) {
+              var lec = items[k];
+              var done = !!masteryMap[lec.id];
+              html += '<div class="flex items-center justify-between gap-1.5 px-1.5 py-1 rounded hover:bg-slate-50 dark:hover:bg-slate-800/70">';
+              html += '<a href="' + lec.href + '" class="flex-1 truncate hover:text-brand-600 dark:hover:text-brand-400 ' + (done ? 'text-emerald-700 dark:text-emerald-400 font-medium' : 'text-slate-600 dark:text-slate-300') + '" title="' + lec.id + ' ' + lec.titleCn + '">';
+              html += '<span class="font-mono font-bold mr-1">' + lec.id + '</span>' + lec.titleCn.replace(/^[^：]+：/, '');
+              html += '</a>';
+              html += '<input type="checkbox" data-lec-check="' + lec.id + '" ' + (done ? 'checked' : '') + ' title="标记 ' + lec.id + ' 已学完" class="w-3.5 h-3.5 rounded text-brand-600 cursor-pointer shrink-0" />';
+              html += '</div>';
+            }
+            html += '</div>';
+          }
+          html += '</div>';
+        }
+        document.getElementById('sidebarLectureTree').innerHTML = html;
+      }
+
+      function syncGlobalMastery() {
+        var doneLectures = 0;
+        var doneSlides = 0;
+        var totalSlides = 0;
+        for (var i = 0; i < LECTURES.length; i++) {
+          totalSlides += LECTURES[i].slides;
+          if (masteryMap[LECTURES[i].id]) {
+            doneLectures++;
+            doneSlides += LECTURES[i].slides;
+          }
+        }
+        var pct = Math.round((doneLectures / LECTURES.length) * 100);
+        document.getElementById('headerProgressText').textContent = doneLectures + ' / 18 讲';
+        document.getElementById('sidebarPercentText').textContent = pct + '%';
+        document.getElementById('sidebarProgressBar').style.width = pct + '%';
+        document.getElementById('sidebarCountDetail').textContent = '已完成 ' + doneLectures + ' / 18 讲 (' + doneSlides + ' / ' + totalSlides + ' 页)';
+        safeSetStorage('ics_portal_mastery_v1', JSON.stringify(masteryMap));
+        renderSidebarTree();
+        renderLectureCards();
+      }
+
+      document.getElementById('toggleSidebarTreeBtn').addEventListener('click', function () {
+        allTreeExpanded = !allTreeExpanded;
+        var keys = ['2', '3', '4', '5', '6', '7', '8'];
+        for (var i = 0; i < keys.length; i++) chapterOpenMap[keys[i]] = allTreeExpanded;
+        renderSidebarTree();
+      });
+
+      document.getElementById('resetAllMasteryBtn').addEventListener('click', function () {
+        masteryMap = {};
+        syncGlobalMastery();
+      });
+
+      document.addEventListener('click', function (e) {
+        var chToggle = e.target.closest('[data-toggle-ch]');
+        if (chToggle) {
+          var ch = chToggle.getAttribute('data-toggle-ch');
+          chapterOpenMap[ch] = !chapterOpenMap[ch];
+          renderSidebarTree();
+          return;
+        }
+        var cardMasteryBtn = e.target.closest('[data-toggle-lec-mastery]');
+        if (cardMasteryBtn) {
+          var lid = cardMasteryBtn.getAttribute('data-toggle-lec-mastery');
+          masteryMap[lid] = !masteryMap[lid];
+          syncGlobalMastery();
+        }
+      });
+
+      document.addEventListener('change', function (e) {
+        var lid = e.target.getAttribute('data-lec-check');
+        if (lid) {
+          masteryMap[lid] = e.target.checked;
+          syncGlobalMastery();
+        }
+      });
+
+      // =========================================================================
+      // 4. INTERACTIVE DIAGRAM 1 (SVG): 7-Layer System Lifecycle Stepper
+      // =========================================================================
+      var STACK_STAGES = [
+        {
+          step: 0,
+          chapterTag: 'Ch.2 · 信息编码层',
+          title: '① 源码与数据位级编码',
+          sub: 'UTF-8 / 补码 / IEEE 754',
+          x: 24, y: 38, w: 195, h: 78, color: '#2563eb',
+          artifact: '源码文本 & 内存比特串：int x = -15213 (0xFFFFC493)，float f = 15213.0f (0x466DB400)',
+          desc: '一切计算机信息皆为比特（Bits + Context）：源代码本身是字节序列，程序处理的整数采用二进制补码编码，实数遵循 IEEE 754 规格化/非规格化标准，在内存中按小端序（Little-Endian）排布。',
+          links: [
+            { label: '2.1 整数编码', href: '2.1-bits-ints-part1.html' },
+            { label: '2.2 补码算术与字节序', href: '2.2-bits-ints-part2.html' },
+            { label: '2.3 IEEE 754 浮点', href: '2.3-float.html' }
+          ]
+        },
+        {
+          step: 1,
+          chapterTag: 'Ch.5 · 编译器与性能层',
+          title: '② 编译分析与代码优化',
+          sub: '消除别名顾虑 / 循环展开 ILP',
+          x: 252, y: 38, w: 195, h: 78, color: '#d97706',
+          artifact: 'IR 中间优化：外提循环不变量 strlen()，k×k 多路并行累积将 CPE 从 22.0 降至 1.07',
+          desc: '编译器将高级 C 转化为底层代码前会执行强度削减与寄存器分配，但受限于潜在的“内存别名”与“函数副作用”往往趋于保守；程序员必须理解超标量 CPU 延迟界限与吞吐量界限，编写编译器友好的高性能代码。',
+          links: [
+            { label: '5 代码优化与 CPE', href: '5-Code%20Optimization.html' }
+          ]
+        },
+        {
+          step: 2,
+          chapterTag: 'Ch.3 · 指令集架构层',
+          title: '③ x86-64 汇编与栈帧',
+          sub: '寄存器 / 条件码 / 寻址 / ABI',
+          x: 480, y: 38, w: 195, h: 78, color: '#4f46e5',
+          artifact: '汇编与机器指令：leaq (%rdi,%rsi,4), %rax | callq / pushq %rbx | Canary 栈保护',
+          desc: '编译器输出 x86-64 汇编代码：复杂控制流化作条件码（CF/ZF/SF/OF）与跳转/条件传送（cmov），函数调用化作运行时栈帧的压栈弹栈，结构体与数组化作严格的字节对齐偏移寻址。',
+          links: [
+            { label: '3.1 寄存器与寻址', href: '3.1-machine-basics.html' },
+            { label: '3.2 控制流', href: '3.2-machine-control.html' },
+            { label: '3.3 过程栈帧', href: '3.3-machine-procedures.html' },
+            { label: '3.4 数据结构', href: '3.4-machine-data.html' },
+            { label: '3.5 溢出攻防', href: '3.5-machine-advanced-new.html' }
+          ]
+        },
+        {
+          step: 3,
+          chapterTag: 'Ch.7 · 静态与动态链接层',
+          title: '④ 链接器与 ELF 目标文件',
+          sub: '符号解析 / 重定位 / PLT·GOT',
+          x: 708, y: 38, w: 190, h: 78, color: '#0891b2',
+          artifact: 'ELF 可执行文件：解析强弱全局符号，修正 R_X86_64_PC32 偏移，绑定 libc.so GOT 表',
+          desc: '汇编器生成的单个 .o 文件尚不知道外部函数与全局变量的最终虚拟地址；链接器（ld）合并节表、依据强弱符号规则解析引用、执行地址重定位，并通过 PLT/GOT 实现动态共享库的运行时延迟绑定。',
+          links: [
+            { label: '7 静态/动态链接与 ELF', href: '7-Linking.html' }
+          ]
+        },
+        {
+          step: 4,
+          chapterTag: 'Ch.8 · 操作系统内核 ECF 层',
+          title: '⑤ 进程加载、异常与信号',
+          sub: 'fork·execve / 系统调用 / Signal',
+          x: 610, y: 162, w: 260, h: 80, color: '#e11d48',
+          artifact: 'OS 进程上下文：Shell fork() + execve() 建立私有虚拟地址空间，内核投递 pending & ~blocked 信号',
+          desc: '在 Shell 输入命令回车后，OS 通过 fork 创建子进程、execve 加载 ELF 映像；运行期间通过硬件异常表响应系统调用陷阱（syscall）、缺页故障与外设中断，并在内核态返回用户态前投递异步信号（如 SIGCHLD、SIGINT）。',
+          links: [
+            { label: '8.1 异常与进程控制', href: '8.1-ECF-process.html' },
+            { label: '8.2 信号与竞态同步', href: '8.2-ECF-signals.html' }
+          ]
+        },
+        {
+          step: 5,
+          chapterTag: 'Ch.4 · 处理器微架构硬件层',
+          title: '⑥ CPU 逻辑电路与流水线',
+          sub: 'HCL / SEQ 六阶段 / PIPE 吞吐量',
+          x: 325, y: 162, w: 245, h: 80, color: '#9333ea',
+          artifact: '硬件时钟节拍：Fetch 取指 → Decode 读寄存器 → Execute ALU → Memory → WriteBack → PC',
+          desc: '指令字节流进入 CPU 核：由 HCL 组合逻辑门、多路复用器与时钟寄存器构成的流水线硬件，在每个时钟上升沿锁存状态，多条指令在取指、译码、执行、访存、写回各阶段重叠并发推进。',
+          links: [
+            { label: '4.1 Y86-64 ISA', href: '4.1-ISA.html' },
+            { label: '4.2 逻辑与 HCL', href: '4.2-logic.html' },
+            { label: '4.3 SEQ 顺序实现', href: '4.3-sequential.html' },
+            { label: '4.4 流水线原理', href: '4.4-pipeline-intro.html' }
+          ]
+        },
+        {
+          step: 6,
+          chapterTag: 'Ch.6 · 多级存储与缓存层',
+          title: '⑦ L1/L2/L3 Cache 与主存',
+          sub: '(S,E,B) 组相联 / 存储山 / 分块',
+          x: 40, y: 162, w: 245, h: 80, color: '#059669',
+          artifact: '物理访存通路：物理地址拆解 [Tag | Set | Offset]，L1 命中仅 ~4 周期，跨越 DRAM 存储墙',
+          desc: 'CPU 取指与读写数据均经过多级 SRAM 高速缓存（L1/L2/L3）再到 DRAM 主存与 SSD 闪存。良好的空间局部性（步长为 1）与时间局部性（矩阵分块 Blocking）让 97%+ 的请求在 L1/L2 极速命中！',
+          links: [
+            { label: '6.1 存储介质与局部性', href: '6.1-memory-hierarchy.html' },
+            { label: '6.2 Cache 机制与分块', href: '6.2-cache-memories.html' }
+          ]
+        }
+      ];
+
+      var activeStackIdx = 0;
+      var stackAutoTimer = null;
+      var fullStackSvg = document.getElementById('fullStackSvg');
+      var stackStageCard = document.getElementById('stackStageCard');
+
+      function renderFullStackSvg() {
+        var dark = isDark();
+        var connIdle = dark ? '#334155' : '#cbd5e1';
+        var txtMain = dark ? '#f8fafc' : '#0f172a';
+        var txtSub = dark ? '#94a3b8' : '#64748b';
+
+        var s = '<defs>';
+        s += '<marker id="arrFlow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#3b82f6"/></marker>';
+        s += '<marker id="arrIdle" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="' + connIdle + '"/></marker>';
+        s += '</defs>';
+
+        // Background lane labels
+        s += '<rect x="12" y="12" width="896" height="116" rx="14" fill="' + (dark ? 'rgba(30,41,59,0.45)' : 'rgba(241,245,249,0.85)') + '" stroke="' + (dark ? '#1e293b' : '#e2e8f0') + '"/>';
+        s += '<text x="26" y="29" fill="' + txtSub + '" font-size="11" font-weight="bold">软件与编译工具链域（Software &amp; Compilation Toolchain: Source → IR → Assembly → ELF Binary）</text>';
+
+        s += '<rect x="12" y="140" width="896" height="118" rx="14" fill="' + (dark ? 'rgba(15,23,42,0.7)' : 'rgba(238,242,255,0.6)') + '" stroke="' + (dark ? '#1e293b' : '#e0e7ff') + '"/>';
+        s += '<text x="26" y="156" fill="' + txtSub + '" font-size="11" font-weight="bold">操作系统内核与物理硬件执行域（OS Kernel ECF, CPU Pipeline Datapath &amp; Cache/Memory Hierarchy）</text>';
+
+        // Edges between stages 0->1->2->3->4->5->6
+        var edges = [
+          { from: 0, to: 1, d: 'M219,77 L248,77' },
+          { from: 1, to: 2, d: 'M447,77 L476,77' },
+          { from: 2, to: 3, d: 'M675,77 L704,77' },
+          { from: 3, to: 4, d: 'M803,116 C803,142 745,136 745,158' },
+          { from: 4, to: 5, d: 'M610,202 L574,202' },
+          { from: 5, to: 6, d: 'M325,202 L289,202' }
+        ];
+
+        for (var e = 0; e < edges.length; e++) {
+          var ed = edges[e];
+          var hl = activeStackIdx === ed.from || activeStackIdx === ed.to;
+          s += '<path d="' + ed.d + '" fill="none" stroke="' + (hl ? '#3b82f6' : connIdle) + '" stroke-width="' + (hl ? '3' : '2') + '" marker-end="url(#' + (hl ? 'arrFlow' : 'arrIdle') + ')"/>';
+        }
+
+        // Draw 7 stage nodes
+        for (var i = 0; i < STACK_STAGES.length; i++) {
+          var st = STACK_STAGES[i];
+          var isAct = i === activeStackIdx;
+          var fillCol = isAct ? st.color : (dark ? '#0f172a' : '#ffffff');
+          var strokeCol = st.color;
+          var titleFill = isAct ? '#ffffff' : txtMain;
+          var subFill = isAct ? 'rgba(255,255,255,0.88)' : txtSub;
+          var tagFill = isAct ? 'rgba(255,255,255,0.92)' : st.color;
+
+          s += '<g data-stack-node="' + i + '" class="cursor-pointer">';
+          if (isAct) {
+            s += '<rect x="' + (st.x - 4) + '" y="' + (st.y - 4) + '" width="' + (st.w + 8) + '" height="' + (st.h + 8) + '" rx="14" fill="none" stroke="' + st.color + '" stroke-opacity="0.35" stroke-width="4"/>';
+          }
+          s += '<rect x="' + st.x + '" y="' + st.y + '" width="' + st.w + '" height="' + st.h + '" rx="11" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="' + (isAct ? '2.5' : '1.6') + '"/>';
+          s += '<text x="' + (st.x + 12) + '" y="' + (st.y + 21) + '" fill="' + tagFill + '" font-size="10.5" font-weight="bold" font-family="monospace">' + st.chapterTag + '</text>';
+          s += '<text x="' + (st.x + 12) + '" y="' + (st.y + 44) + '" fill="' + titleFill + '" font-size="13" font-weight="bold">' + st.title + '</text>';
+          s += '<text x="' + (st.x + 12) + '" y="' + (st.y + 64) + '" fill="' + subFill + '" font-size="11">' + st.sub + '</text>';
+          s += '</g>';
+        }
+
+        fullStackSvg.innerHTML = s;
+
+        var cur = STACK_STAGES[activeStackIdx];
+        var btnsHtml = '';
+        for (var b = 0; b < cur.links.length; b++) {
+          btnsHtml += '<a href="' + cur.links[b].href + '" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition whitespace-nowrap">' + cur.links[b].label + ' →</a>';
+        }
+
+        stackStageCard.innerHTML =
+          '<div class="space-y-2 flex-1">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold text-white" style="background:' + cur.color + '">' + cur.chapterTag + '</span>' +
+              '<h4 class="text-base font-bold text-slate-900 dark:text-white">' + cur.title + '</h4>' +
+            '</div>' +
+            '<div class="px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs overflow-x-auto">' + cur.artifact + '</div>' +
+            '<p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">' + cur.desc + '</p>' +
+          '</div>' +
+          '<div class="flex flex-wrap md:flex-col gap-2 shrink-0">' + btnsHtml + '</div>';
+      }
+
+      function stopStackAuto() {
+        if (stackAutoTimer) {
+          clearInterval(stackAutoTimer);
+          stackAutoTimer = null;
+          document.getElementById('stackAutoBtn').textContent = '▶ 自动巡礼';
+        }
+      }
+
+      document.getElementById('stackPrevBtn').addEventListener('click', function () {
+        stopStackAuto();
+        activeStackIdx = (activeStackIdx - 1 + STACK_STAGES.length) % STACK_STAGES.length;
+        renderFullStackSvg();
+      });
+
+      document.getElementById('stackNextBtn').addEventListener('click', function () {
+        stopStackAuto();
+        activeStackIdx = (activeStackIdx + 1) % STACK_STAGES.length;
+        renderFullStackSvg();
+      });
+
+      document.getElementById('stackAutoBtn').addEventListener('click', function () {
+        if (stackAutoTimer) {
+          stopStackAuto();
+          return;
+        }
+        this.textContent = '⏸ 暂停巡礼';
+        stackAutoTimer = setInterval(function () {
+          activeStackIdx = (activeStackIdx + 1) % STACK_STAGES.length;
+          renderFullStackSvg();
+        }, 1800);
+      });
+
+      fullStackSvg.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-stack-node]');
+        if (g) {
+          stopStackAuto();
+          activeStackIdx = parseInt(g.getAttribute('data-stack-node'), 10) || 0;
+          renderFullStackSvg();
+        }
+      });
+
+      renderFullStackSvg();
+      redrawCallbacks.push(renderFullStackSvg);
+
+      // =========================================================================
+      // 5. INTERACTIVE DIAGRAM 2 (Canvas): Latency Gap & Amdahl's Law Lab
+      // =========================================================================
+      var LATENCY_ITEMS = [
+        { name: 'CPU 寄存器 (Register)', ns: 0.3, cycles: '1 cycle', human: '1 秒（伸手拿桌面上的笔）', ch: 'Ch.3 / Ch.4', color: '#3b82f6', desc: '位于 CPU 核心内部，零访存延迟。编译器优化（Ch.5）的核心目标就是尽量把高频变量驻留在 16 个寄存器中。' },
+        { name: 'L1 SRAM 高速缓存 (32KB)', ns: 1.2, cycles: '~4 cycles', human: '4 秒（转身从书架抽一本书）', ch: 'Ch.6 (6.2)', color: '#6366f1', desc: '紧贴执行单元的片上 SRAM，步长为 1 的连续数组访问绝大多数在 L1 极速命中。' },
+        { name: 'L2 SRAM 高速缓存 (256KB)', ns: 4.0, cycles: '~12 cycles', human: '13 秒（走到隔壁房间拿资料）', ch: 'Ch.6 (6.2)', color: '#8b5cf6', desc: '单核私有的二级缓存，衔接超快 L1 与大容量共享 L3。' },
+        { name: 'L3 共享高速缓存 (8~32MB)', ns: 12.0, cycles: '~40 cycles', human: '40 秒（下楼去小区快递柜取件）', ch: 'Ch.3 / Ch.6', color: '#a855f7', desc: '片上多核共享的末级缓存（LLC），矩阵分块（Blocking）旨在让工作集完整装入各级 Cache 中。' },
+        { name: 'DRAM 主存访问 (Main Memory)', ns: 80.0, cycles: '~260 cycles', human: '4.4 分钟（骑车去街角便利店）', ch: 'Ch.6 (6.1)', color: '#10b981', desc: '跨越著名的“存储墙”！一旦 L3 不命中去读 DRAM，CPU 流水线将空等数百个时钟周期。' },
+        { name: 'NVMe SSD 固态硬盘随机读', ns: 35000, cycles: '~100,000 cycles', human: '1.35 天（坐高铁跨省出差一趟）', ch: 'Ch.6 / Ch.8', color: '#f59e0b', desc: '闪存页读取跨越数十微秒，发生缺页异常（Page Fault, Ch.8.1）从磁盘调页时 OS 会切换到其他进程执行。' },
+        { name: '机械磁盘寻道 (HDD Seek)', ns: 5000000, cycles: '~15,000,000 cycles', human: '6.4 个月（绕地球远洋航行半年！）', ch: 'Ch.6 (6.1)', color: '#ef4444', desc: '机械臂物理移动与盘片旋转耗时数毫秒，比 CPU 寄存器慢整整 1600 万倍！这就是存储器层次结构存在的根本原因。' }
+      ];
+
+      var quantMode = 'latency'; // 'latency' | 'amdahl'
+      var selLatencyIdx = 4;
+      var quantCanvas = document.getElementById('quantCanvas');
+      var latencySlider = document.getElementById('latencySlider');
+      var amdahlAlphaSlider = document.getElementById('amdahlAlphaSlider');
+      var amdahlKSlider = document.getElementById('amdahlKSlider');
+      latencySlider.value = String(selLatencyIdx);
+
+      function drawQuantCanvas() {
+        if (!quantCanvas || !quantCanvas.getContext) return;
+        var dpr = window.devicePixelRatio || 1;
+        var rect = quantCanvas.getBoundingClientRect();
+        var cssW = rect.width > 60 ? rect.width : 840;
+        var cssH = rect.height > 60 ? rect.height : 300;
+        quantCanvas.width = Math.round(cssW * dpr);
+        quantCanvas.height = Math.round(cssH * dpr);
+
+        var ctx = quantCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        var dark = isDark();
+        var gridCol = dark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.28)';
+        var txtCol = dark ? '#cbd5e1' : '#334155';
+        var subCol = dark ? '#94a3b8' : '#64748b';
+
+        if (quantMode === 'latency') {
+          var padL = cssW < 520 ? 135 : 205;
+          var padR = 75, padT = 24, padB = 36;
+          var plotW = cssW - padL - padR;
+          var plotH = cssH - padT - padB;
+          var minLog = -1; // 0.1 ns
+          var maxLog = 7;  // 10^7 ns (10 ms)
+
+          ctx.font = '11px -apple-system, BlinkMacSystemFont, monospace';
+          ctx.textBaseline = 'middle';
+
+          var logTicks = [
+            { v: -0.52, lbl: '0.3ns' },
+            { v: 0, lbl: '1ns' },
+            { v: 1, lbl: '10ns' },
+            { v: 2, lbl: '100ns' },
+            { v: 4, lbl: '10μs' },
+            { v: 6, lbl: '1ms' },
+            { v: 7, lbl: '10ms' }
+          ];
+          for (var t = 0; t < logTicks.length; t++) {
+            var gx = padL + ((logTicks[t].v - minLog) / (maxLog - minLog)) * plotW;
+            ctx.strokeStyle = gridCol;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(gx, padT);
+            ctx.lineTo(gx, padT + plotH);
+            ctx.stroke();
+            ctx.fillStyle = subCol;
+            ctx.textAlign = 'center';
+            ctx.fillText(logTicks[t].lbl, gx, padT + plotH + 16);
+          }
+
+          var rowH = plotH / LATENCY_ITEMS.length;
+          for (var i = 0; i < LATENCY_ITEMS.length; i++) {
+            var it = LATENCY_ITEMS[i];
+            var cy = padT + i * rowH + rowH / 2;
+            var barH = Math.min(24, rowH * 0.64);
+            var lv = Math.log10(it.ns);
+            var bw = Math.max(8, ((lv - minLog) / (maxLog - minLog)) * plotW);
+            var isSel = i === selLatencyIdx;
+
+            if (isSel) {
+              ctx.fillStyle = dark ? 'rgba(99,102,241,0.14)' : 'rgba(99,102,241,0.08)';
+              ctx.fillRect(8, cy - rowH / 2 + 1, cssW - 16, rowH - 2);
+            }
+
+            ctx.fillStyle = isSel ? (dark ? '#ffffff' : '#0f172a') : txtCol;
+            ctx.font = (isSel ? 'bold ' : '') + '11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textAlign = 'right';
+            var shortName = cssW < 520 ? it.name.split(' ')[0] + ' ' + (it.name.split(' ')[1] || '') : it.name;
+            ctx.fillText(shortName, padL - 10, cy);
+
+            ctx.fillStyle = it.color;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(padL, cy - barH / 2, bw, barH, 5) : ctx.rect(padL, cy - barH / 2, bw, barH);
+            ctx.fill();
+
+            ctx.fillStyle = isSel ? (dark ? '#a5b4fc' : '#4338ca') : subCol;
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'left';
+            var nsLabel = it.ns >= 1e6 ? (it.ns / 1e6) + ' ms' : (it.ns >= 1e3 ? (it.ns / 1e3) + ' μs' : it.ns + ' ns');
+            ctx.fillText(nsLabel, padL + bw + 8, cy);
+          }
+
+          var curIt = LATENCY_ITEMS[selLatencyIdx];
+          document.getElementById('latencyExplainText').innerHTML =
+            '<div><strong class="text-indigo-700 dark:text-indigo-300">' + curIt.name + '（' + curIt.cycles + ' · 关联 ' + curIt.ch + '）</strong> — 人类时间尺度类比：<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-bold">' + curIt.human + '</span></div>' +
+            '<div class="text-xs text-slate-600 dark:text-slate-300 mt-1">' + curIt.desc + '</div>';
+        } else {
+          // Mode B: Amdahl's Law Plot S(k) = 1 / ((1 - alpha) + alpha / k)
+          var alpha = (parseInt(amdahlAlphaSlider.value, 10) || 80) / 100;
+          var curK = parseInt(amdahlKSlider.value, 10) || 4;
+          var maxSpeedupLim = 1 / (1 - alpha);
+          var curS = 1 / ((1 - alpha) + alpha / curK);
+
+          document.getElementById('amdahlAlphaVal').textContent = alpha.toFixed(2) + ' (' + Math.round(alpha * 100) + '%)';
+          document.getElementById('amdahlKVal').textContent = curK + 'x';
+          document.getElementById('amdahlResultBox').innerHTML =
+            '<div class="text-indigo-600 dark:text-indigo-400 font-bold">当前全局加速比 S = ' + curS.toFixed(2) + 'x</div>' +
+            '<div class="text-slate-600 dark:text-slate-300">理论极限 S_∞ (k→∞) = <strong>' + maxSpeedupLim.toFixed(2) + 'x</strong></div>' +
+            '<div class="text-[11px] text-slate-500">启示：必须优先优化占比 α 最大的系统瓶颈！</div>';
+
+          var pL = 58, pR = 32, pT = 28, pB = 40;
+          var w = cssW - pL - pR;
+          var h = cssH - pT - pB;
+          var yMax = Math.min(20, Math.max(6, Math.ceil(maxSpeedupLim * 1.15)));
+
+          ctx.font = '11px monospace';
+          ctx.textBaseline = 'middle';
+          var ySteps = 5;
+          for (var ys = 0; ys <= ySteps; ys++) {
+            var yVal = (yMax / ySteps) * ys;
+            var py = pT + h - (yVal / yMax) * h;
+            ctx.strokeStyle = gridCol;
+            ctx.beginPath();
+            ctx.moveTo(pL, py);
+            ctx.lineTo(pL + w, py);
+            ctx.stroke();
+            ctx.fillStyle = subCol;
+            ctx.textAlign = 'right';
+            ctx.fillText(yVal.toFixed(1) + 'x', pL - 8, py);
+          }
+
+          var kTicks = [1, 4, 8, 16, 24, 32];
+          for (var kt = 0; kt < kTicks.length; kt++) {
+            var kx = pL + ((kTicks[kt] - 1) / 31) * w;
+            ctx.strokeStyle = gridCol;
+            ctx.beginPath();
+            ctx.moveTo(kx, pT);
+            ctx.lineTo(kx, pT + h);
+            ctx.stroke();
+            ctx.fillStyle = subCol;
+            ctx.textAlign = 'center';
+            ctx.fillText('k=' + kTicks[kt], kx, pT + h + 18);
+          }
+
+          // Asymptote line 1/(1-alpha) if within chart
+          if (maxSpeedupLim <= yMax) {
+            var asymY = pT + h - (maxSpeedupLim / yMax) * h;
+            ctx.strokeStyle = '#ef4444';
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pL, asymY);
+            ctx.lineTo(pL + w, asymY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#ef4444';
+            ctx.textAlign = 'right';
+            ctx.fillText('理论上限 S_∞ = ' + maxSpeedupLim.toFixed(2) + 'x', pL + w - 6, asymY - 10);
+          }
+
+          // Plot Amdahl Curve
+          ctx.strokeStyle = dark ? '#818cf8' : '#4f46e5';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          for (var k = 1; k <= 32; k += 0.25) {
+            var sVal = 1 / ((1 - alpha) + alpha / k);
+            var cx = pL + ((k - 1) / 31) * w;
+            var cy2 = pT + h - (Math.min(yMax, sVal) / yMax) * h;
+            if (k === 1) ctx.moveTo(cx, cy2);
+            else ctx.lineTo(cx, cy2);
+          }
+          ctx.stroke();
+
+          // Current (curK, curS) marker
+          var mkX = pL + ((curK - 1) / 31) * w;
+          var mkY = pT + h - (Math.min(yMax, curS) / yMax) * h;
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.arc(mkX, mkY, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = dark ? '#6ee7b7' : '#047857';
+          ctx.font = 'bold 12px monospace';
+          ctx.textAlign = mkX > cssW - 150 ? 'right' : 'left';
+          ctx.fillText('S(' + Math.round(alpha * 100) + '%, ' + curK + 'x) = ' + curS.toFixed(2) + 'x', mkX + (mkX > cssW - 150 ? -10 : 10), mkY + 14);
+        }
+      }
+
+      document.getElementById('quantTabLatency').addEventListener('click', function () {
+        quantMode = 'latency';
+        this.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-xs transition';
+        document.getElementById('quantTabAmdahl').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition';
+        document.getElementById('latencyControls').classList.remove('hidden');
+        document.getElementById('amdahlControls').classList.add('hidden');
+        drawQuantCanvas();
+      });
+
+      document.getElementById('quantTabAmdahl').addEventListener('click', function () {
+        quantMode = 'amdahl';
+        this.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-xs transition';
+        document.getElementById('quantTabLatency').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition';
+        document.getElementById('amdahlControls').classList.remove('hidden');
+        document.getElementById('latencyControls').classList.add('hidden');
+        drawQuantCanvas();
+      });
+
+      latencySlider.addEventListener('input', function () {
+        selLatencyIdx = parseInt(this.value, 10) || 0;
+        drawQuantCanvas();
+      });
+      quantCanvas.addEventListener('click', function (e) {
+        if (quantMode !== 'latency') return;
+        var rect = quantCanvas.getBoundingClientRect();
+        var my = e.clientY - rect.top;
+        var padT = 24, padB = 36;
+        var plotH = rect.height - padT - padB;
+        var idx = Math.floor(((my - padT) / plotH) * LATENCY_ITEMS.length);
+        if (idx >= 0 && idx < LATENCY_ITEMS.length) {
+          selLatencyIdx = idx;
+          latencySlider.value = String(idx);
+          drawQuantCanvas();
+        }
+      });
+      amdahlAlphaSlider.addEventListener('input', drawQuantCanvas);
+      amdahlKSlider.addEventListener('input', drawQuantCanvas);
+      window.addEventListener('resize', drawQuantCanvas);
+      redrawCallbacks.push(drawQuantCanvas);
+
+      // =========================================================================
+      // 6. 18-Lecture Directory Grid, Learning Paths, Search & Filter
+      // =========================================================================
+      var activeChapterFilter = 'all';
+      var activePathMode = 'all';
+      var searchQuery = '';
+
+      var COLOR_STYLES = {
+        blue:    { badge: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300', border: 'hover:border-blue-400', bar: 'bg-blue-600' },
+        indigo:  { badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300', border: 'hover:border-indigo-400', bar: 'bg-indigo-600' },
+        purple:  { badge: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300', border: 'hover:border-purple-400', bar: 'bg-purple-600' },
+        amber:   { badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300', border: 'hover:border-amber-400', bar: 'bg-amber-500' },
+        emerald: { badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300', border: 'hover:border-emerald-400', bar: 'bg-emerald-600' },
+        cyan:    { badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-300', border: 'hover:border-cyan-400', bar: 'bg-cyan-600' },
+        rose:    { badge: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300', border: 'hover:border-rose-400', bar: 'bg-rose-600' }
+      };
+
+      function renderLectureCards() {
+        var q = searchQuery.trim().toLowerCase();
+        var filtered = LECTURES.filter(function (lec) {
+          if (activePathMode !== 'all' && lec.paths.indexOf(activePathMode) === -1) return false;
+          if (activeChapterFilter === 'unmastered' && masteryMap[lec.id]) return false;
+          if (activeChapterFilter !== 'all' && activeChapterFilter !== 'unmastered' && lec.chapter !== activeChapterFilter) return false;
+          if (!q) return true;
+          var hay = (lec.id + ' ' + lec.titleCn + ' ' + lec.titleEn + ' ' + lec.summary + ' ' + lec.labs.join(' ') + ' ' + lec.tags.join(' ')).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        document.getElementById('directoryStatBadge').textContent = '正在展示 ' + filtered.length + ' / 18 讲';
+        document.getElementById('directoryEmptyMsg').classList.toggle('hidden', filtered.length > 0);
+
+        var html = '';
+        for (var i = 0; i < filtered.length; i++) {
+          var lec = filtered[i];
+          var st = COLOR_STYLES[lec.color] || COLOR_STYLES.blue;
+          var isDone = !!masteryMap[lec.id];
+
+          var labsHtml = '';
+          for (var l = 0; l < lec.labs.length; l++) {
+            labsHtml += '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">★ ' + lec.labs[l] + '</span>';
+          }
+
+          html += '<article class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border ' + (isDone ? 'border-emerald-400/80 dark:border-emerald-700/80' : 'border-slate-200 dark:border-slate-800') + ' ' + st.border + ' shadow-xs overflow-hidden flex flex-col justify-between">';
+          html += '<div>';
+          html += '<div class="h-1.5 w-full ' + (isDone ? 'bg-emerald-500' : st.bar) + '"></div>';
+          html += '<div class="p-5 space-y-3.5">';
+
+          // Top badges
+          html += '<div class="flex items-center justify-between gap-2">';
+          html += '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold font-mono ' + st.badge + '">Lecture ' + lec.id + ' · ' + lec.chapterName.split(' ')[0] + '</span>';
+          html += '<div class="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 dark:text-slate-500">';
+          html += '<span>' + lec.slides + ' 页 PPT</span><span>·</span><span>' + lec.labsCount + ' 模拟器</span>';
+          if (lec.images > 0) html += '<span>·</span><span>' + lec.images + ' 原图</span>';
+          html += '</div></div>';
+
+          // Titles
+          html += '<div>';
+          html += '<h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug"><a href="' + lec.href + '" class="hover:text-brand-600 dark:hover:text-brand-400 transition">' + lec.titleCn + '</a></h3>';
+          html += '<div class="text-xs font-mono text-slate-400 dark:text-slate-500 mt-0.5">' + lec.titleEn + '</div>';
+          html += '</div>';
+
+          // Summary
+          html += '<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">' + lec.summary + '</p>';
+
+          // Interactive Labs chips
+          html += '<div class="flex flex-wrap gap-1.5 pt-0.5">' + labsHtml + '</div>';
+          html += '</div></div>';
+
+          // Card Footer Actions
+          html += '<div class="px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">';
+          html += '<button type="button" data-toggle-lec-mastery="' + lec.id + '" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ' +
+            (isDone
+              ? 'bg-emerald-600 text-white border-emerald-600'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-500') + '">' +
+            (isDone ? '✓ 已掌握' : '标记已学完') + '</button>';
+
+          html += '<div class="flex items-center gap-1.5">';
+          html += '<a href="' + lec.href + '" target="_blank" rel="noopener" title="在新标签页中打开" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-brand-600 dark:hover:text-brand-400 bg-white dark:bg-slate-900 transition text-xs">↗</a>';
+          html += '<a href="' + lec.href + '" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-xs transition">进入交互学习 →</a>';
+          html += '</div></div>';
+
+          html += '</article>';
+        }
+
+        document.getElementById('lectureCardsGrid').innerHTML = html;
+      }
+
+      document.getElementById('lectureSearchInput').addEventListener('input', function () {
+        searchQuery = this.value || '';
+        renderLectureCards();
+      });
+
+      document.getElementById('chapterFilterBar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ch-filter]');
+        if (!btn) return;
+        activeChapterFilter = btn.getAttribute('data-ch-filter');
+        var pills = document.querySelectorAll('.ch-pill');
+        for (var i = 0; i < pills.length; i++) {
+          var match = pills[i].getAttribute('data-ch-filter') === activeChapterFilter;
+          pills[i].className = match
+            ? 'ch-pill px-2.5 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition'
+            : 'ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition';
+        }
+        renderLectureCards();
+      });
+
+      var PATH_HINTS = {
+        all: '当前：全学期标准 18 讲完整序列（共 1,018 页 PPT）',
+        security: '当前：C 底层逆向与安全专题路线（2.1, 2.2, 3.1~3.5, 7 共 8 讲）',
+        perf: '当前：硬件微架构与极致性能路线（4.1~4.4, 5, 6.1, 6.2 共 7 讲）',
+        exam: '当前：期末高频核心必刷路线（2.2, 2.3, 3.1, 3.3, 3.5, 4.3, 4.4, 6.2, 7, 8.1, 8.2 核心精选）'
+      };
+
+      document.addEventListener('click', function (e) {
+        var pBtn = e.target.closest('[data-path-mode]');
+        if (!pBtn) return;
+        activePathMode = pBtn.getAttribute('data-path-mode');
+        activeChapterFilter = 'all';
+        document.getElementById('activePathHint').textContent = PATH_HINTS[activePathMode] || '';
+        var allPathBtns = document.querySelectorAll('.path-btn');
+        for (var i = 0; i < allPathBtns.length; i++) {
+          var act = allPathBtns[i].getAttribute('data-path-mode') === activePathMode;
+          allPathBtns[i].className = act
+            ? 'path-btn text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/60 dark:bg-brand-950/30 transition'
+            : 'path-btn text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 bg-slate-50/60 dark:bg-slate-800/40 transition';
+        }
+        var pills = document.querySelectorAll('.ch-pill');
+        for (var j = 0; j < pills.length; j++) {
+          var isAll = pills[j].getAttribute('data-ch-filter') === 'all';
+          pills[j].className = isAll
+            ? 'ch-pill px-2.5 py-1.5 rounded-lg font-semibold bg-brand-600 text-white transition'
+            : 'ch-pill px-2.5 py-1.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition';
+        }
+        renderLectureCards();
+      });
+
+      // =========================================================================
+      // 7. Inline Section Mini-Quizzes (mq1, mq2)
+      // =========================================================================
+      var miniQuizBank = {
+        mq1: [
+          {
+            q: '1. 在编译、汇编、链接与执行的完整工具链中，哪一个阶段负责将诸如 callq plus 中的临时占位偏移修正为目标函数真实的 PC 相对偏移地址？',
+            opts: [
+              'Ch.2 浮点与补码硬件运算器',
+              'Ch.7 链接器（Linker）的重定位（Relocation）阶段',
+              'Ch.6 L1 高速缓存行替换阶段',
+              'Ch.8 SIGCHLD 信号处理程序'
+            ],
+            ans: 1,
+            exp: '汇编器生成单个可重定位目标文件 (.o) 时并不知道外部符号最终存放位置，因此留下重定位条目 (.rela.text)，由第 7 章链接器在合并节表后根据公式修正 PC 相对或绝对引用地址。'
+          }
+        ],
+        mq2: [
+          {
+            q: '2. 根据 Amdahl 定律，假设某科学计算程序中矩阵乘法占总运行时间的 80%（α = 0.8），即使我们通过第 5 章循环展开和第 6 章 Cache 分块将该矩阵乘法优化到“瞬间完成（k → ∞）”，整个程序的最大全局加速比上限是多少？',
+            opts: [
+              '4.0 倍',
+              '5.0 倍',
+              '8.0 倍',
+              '无穷大'
+            ],
+            ans: 1,
+            exp: '当 k → ∞ 时，Amdahl 极限加速比 S_∞ = 1 / (1 - α) = 1 / (1 - 0.8) = 1 / 0.2 = 5.0 倍！剩余 20% 未被加速的串行代码决定了整体性能天花板。'
+          }
+        ]
+      };
+
+      function renderMiniQuizzes() {
+        var boxes = document.querySelectorAll('[data-mini-quiz]');
+        for (var i = 0; i < boxes.length; i++) {
+          var key = boxes[i].getAttribute('data-mini-quiz');
+          var list = miniQuizBank[key] || [];
+          var html = '';
+          for (var q = 0; q < list.length; q++) {
+            var it = list[q];
+            html += '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">';
+            html += '<div class="font-semibold text-sm text-slate-900 dark:text-white">' + it.q + '</div>';
+            html += '<div class="space-y-1.5">';
+            for (var o = 0; o < it.opts.length; o++) {
+              html += '<button type="button" data-mq-key="' + key + '" data-mq-q="' + q + '" data-mq-opt="' + o + '" class="w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-brand-400 transition">' + String.fromCharCode(65 + o) + '. ' + it.opts[o] + '</button>';
+            }
+            html += '</div><div id="mq-fb-' + key + '-' + q + '" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div></div>';
+          }
+          boxes[i].innerHTML = html;
+        }
+      }
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-mq-key]');
+        if (!btn) return;
+        var key = btn.getAttribute('data-mq-key');
+        var qIdx = parseInt(btn.getAttribute('data-mq-q'), 10);
+        var opt = parseInt(btn.getAttribute('data-mq-opt'), 10);
+        var item = miniQuizBank[key][qIdx];
+        var ok = opt === item.ans;
+
+        var sibs = document.querySelectorAll('[data-mq-key="' + key + '"][data-mq-q="' + qIdx + '"]');
+        for (var i = 0; i < sibs.length; i++) {
+          var idx = parseInt(sibs[i].getAttribute('data-mq-opt'), 10);
+          sibs[i].className = 'w-full text-left px-3 py-2 rounded-lg text-xs sm:text-sm border transition ';
+          if (idx === item.ans) sibs[i].className += 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold';
+          else if (idx === opt && !ok) sibs[i].className += 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200';
+          else sibs[i].className += 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 opacity-70';
+        }
+        var fb = document.getElementById('mq-fb-' + key + '-' + qIdx);
+        fb.className = 'p-3 rounded-lg text-xs leading-relaxed fade-in ' + (ok ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 border border-rose-200 dark:border-rose-800');
+        fb.innerHTML = '<strong>' + (ok ? '✅ 回答正确！' : '❌ 回答有误（正解：' + String.fromCharCode(65 + item.ans) + '）。') + '</strong> ' + item.exp;
+      });
+      renderMiniQuizzes();
+
+      // =========================================================================
+      // 8. Cross-Chapter Synthesis Comprehensive Quiz (10 Questions)
+      // =========================================================================
+      var finalQuizData = [
+        {
+          id: 1,
+          type: 'single',
+          badge: '跨章单选 · Ch.2 整数类型转换 × Ch.3 栈缓冲区溢出',
+          q: '某安全审计函数声明为 void copy_buf(char *src, int len) { char buf[64]; if (len > 64) return; memcpy(buf, src, len); }（注：memcpy 第 3 个参数类型为无符号 size_t）。攻击者传入什么 len 值即可绕过 if 检查并触发栈缓冲区溢出篡改返回地址？',
+          opts: [
+            '传入 len = 128',
+            '传入负整数（如 len = -1）：有符号比较 -1 > 64 为假顺利通过检查，随后传入 memcpy 时隐式转换为无符号 size_t 超大整数（2^64 - 1），瞬间冲垮整个栈帧！',
+            '传入 len = 64',
+            '只要开启了小端序，任何负数都会自动截断为 0，不会溢出'
+          ],
+          ans: 1,
+          exp: '经典跨章漏洞（2.1/2.2 有符号无符号转换 + 3.5 栈溢出）：有符号 int len = -1 通过了有符号判断 len > 64，但在调用 memcpy(buf, src, (size_t)len) 时位模式不变地解释为 UMax，引发大规模栈内存覆写！修复方案是将 len 声明为 size_t 或同时检查 len < 0。'
+        },
+        {
+          id: 2,
+          type: 'single',
+          badge: '跨章单选 · Ch.3 条件传送 cmov × Ch.4 流水线控制冒险 × Ch.5 CPE',
+          q: '为什么对于随机无规律数据的条件赋值（如 v = a[i] < b[i] ? a[i] : b[i]），使用第 3 章的 cmovl 条件传送指令往往比使用 jl 条件跳转指令快数倍？',
+          opts: [
+              '因为 cmovl 不需要读取寄存器文件',
+              '因为现代深流水线处理器（Ch.4）依赖分支预测取指，随机数据导致约 50% 预测失败并清空流水线（高达 15~30 周期惩罚）；而 cmovl 将控制依赖转化为纯数据依赖，流水线满速推进无冲刷',
+              '因为 cmovl 会自动跳过 L1 Cache 直接访问 DRAM',
+              '因为 jl 指令属于特权内核态指令，每次跳转都要触发系统调用陷阱'
+          ],
+          ans: 1,
+          exp: '串联 3.2、4.4 与第 5 章：深流水线面对不可预测的分支跳转时频繁遭遇分支预测失败惩罚（Misprediction Penalty），而条件传送指令（cmov）同时计算两个分支结果并按条件码在写回阶段做纯数据选择，完全消除了控制流冲刷风险（注意：仅当两分支表达式无副作用且计算廉价时适用）。'
+        },
+        {
+          id: 3,
+          type: 'single',
+          badge: '跨章单选 · Ch.3 二维数组行优先 × Ch.5/Ch.6 Cache 空间局部性',
+          q: '在 C 语言中计算 N×N 双精度矩阵乘法 C = A × B（double 占 8B，Cache 块大小 B = 64B）。为什么内层固定 k 或逐行连续累加的 kij 循环顺序（约 0.5 Miss/iter）远快于传统的 ijk 或 jik（高达 1.25~2.0 Miss/iter）？',
+          opts: [
+            '因为 kij 减少了浮点乘法指令的总执行次数',
+            '因为 C 二维数组按行优先（Row-major, Ch.3.4）连续存放，kij 内层循环对 B[k][j] 和 C[i][j] 均以步长 Stride = 1 顺序扫描，每个 64B 缓存块装入的 8 个 double 被 100% 吃干抹净（极致空间局部性）',
+            '因为 kij 避免了栈指针 %rsp 移动',
+            '因为 kij 把双精度 double 自动降级成了单精度 float'
+          ],
+          ans: 1,
+          exp: '串联 3.4 数组布局与 6.2 Cache 性能：三者浮点运算总次数完全相同（皆为 N^3），差距完全来自 Cache 不命中率！kij 内层对 B 和 C 都是步长为 1 的连续地址访问，每次缓存块加载的 8 个元素后续 7 次全部命中（Miss rate = 1/8 = 0.125/array）。'
+        },
+        {
+          id: 4,
+          type: 'single',
+          badge: '跨章单选 · Ch.3 PC 相对机器码 × Ch.7 ELF 重定位',
+          q: '在编译但尚未链接的可重定位目标文件 main.o 中，反汇编 callq sum 常看到机器码为 e8 00 00 00 00（偏移全 0）并附带一条 R_X86_64_PC32 (addend = -4) 重定位记录。链接后若 callq 指令位于 0x400500（占 5 字节，其中 4 字节偏移字段始于 0x400501），目标函数 sum 位于 0x400560，重定位填入的 4 字节小端序十六进制偏移值是多少？',
+          opts: [
+            '5b 00 00 00（即 0x5b = 91，满足下一条指令地址 0x400505 + 0x5b = 0x400560）',
+            '60 05 40 00',
+            '60 00 00 00',
+            '00 00 00 5b'
+          ],
+          ans: 0,
+          exp: '串联 3.1 反汇编、2.2 小端序与 7 重定位公式：ADDR(sum) + addend - refaddr = 0x400560 + (-4) - 0x400501 = 0x5b（正好等于目标地址 0x400560 减去下一条指令 %rip 0x400505 = 0x5b）！按 x86-64 小端序写入 4 字节即 5b 00 00 00。'
+        },
+        {
+          id: 5,
+          type: 'single',
+          badge: '跨章单选 · Ch.6 存储访问 × Ch.8 缺页异常与进程切换',
+          q: '当用户态程序执行 movq (%rax), %rbx 访问一块尚未装入 DRAM 主存的虚拟内存页时，硬件与操作系统协同发生的准确事件序列是？',
+          opts: [
+            'CPU 将 %rbx 清零并跳过该指令继续执行下一条指令',
+            '触发同步“故障（Fault）”异常 → 陷入内核态缺页处理程序从 SSD/磁盘调入该页 → 若等待磁盘 I/O 期间则上下文切换调度其他进程 → 调页完成后返回原进程【重新执行】刚才那条 movq 指令！',
+            '触发异步硬件中断 → 返回原进程跳过 movq 执行下一条指令',
+            '链接器立即重新启动 PLT/GOT 延迟绑定'
+          ],
+          ans: 1,
+          exp: '串联 3.1 访存、6.1 磁盘/DRAM 与 8.1 异常分类：缺页异常属于可恢复的同步“故障（Fault）”。与系统调用 Trap 返回“下一条指令 I_next”不同，缺页处理程序将数据从磁盘装入物理内存并更新页表后，会返回到触发故障的“当前指令 I_curr”重新执行，此时访存即可成功命中！'
+        },
+        {
+          id: 6,
+          type: 'tf',
+          badge: '跨章判断 · Ch.2 浮点结合律 × Ch.5 重结合优化',
+          q: '【判断】在第 5 章“2×1a 重结合变换（acc = acc * (data[i] * data[i+1])）”优化中，对于补码整数乘加运算结果与原顺序完全一致，但对于 IEEE 754 浮点数而言，由于浮点运算不满足结合律（Ch.2.3），编译器默认不敢在严格 IEEE 模式下擅自做浮点重结合优化。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 0,
+          exp: '完全正确！补码模加与模乘构成严格的阿贝尔群/交换环（满足结合律，即使溢出位级结果也完全相同）；而 IEEE 754 浮点数因为舍入与大数吃小数问题不满足结合律 (a+b)+c != a+(b+c)，这也是为什么程序员理解底层后手动做重结合能获得编译器自动优化达不到的浮点加速比！'
+        },
+        {
+          id: 7,
+          type: 'tf',
+          badge: '跨章判断 · Ch.4 Y86 SEQ × Ch.3 程序员可见状态',
+          q: '【判断】L1/L2/L3 高速缓存（Cache）的容量与组相联路数属于 ISA（指令集架构）规定的程序员可见状态，一旦更换具有更大 L3 Cache 的新款处理器，原有的 ELF 可执行程序就必须重新编译和链接才能正确运行。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 1,
+          exp: '错误！Cache 容量、流水线级数、核心主频全部属于“微架构（Microarchitecture）”硬件实现细节（3.1 Slide 13），对 ISA 机器码层完全透明——更换更大 Cache 的同 ISA 处理器无需重编译即可直接正确运行，且往往因不命中率下降而自动变快。'
+        },
+        {
+          id: 8,
+          type: 'tf',
+          badge: '跨章判断 · Ch.8 信号合并与异步信号安全',
+          q: '【判断】在编写 Linux Shell 的 SIGCHLD 信号处理函数时，为方便调试并精准回收每一个终止的子进程，只需在 handler 中调用一次 waitpid(-1, NULL, 0) 并立刻调用 printf 打印回收日志即可，既不会漏收僵尸进程也不会死锁。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 1,
+          exp: '两处致命错误（8.2 核心铁律）：① 待处理信号位向量 pending 每种信号只有 1 bit（同种信号不排队！），多个子进程同时终止时只投递一次 SIGCHLD，因此必须用 while ((pid = waitpid(-1, NULL, WNOHANG)) > 0) 循环回收所有已终止子进程；② printf 内部持有全局锁，绝非异步信号安全函数，在信号 handler 中调用若打断主程序的 printf 会直接导致死锁！'
+        },
+        {
+          id: 9,
+          type: 'short',
+          badge: '跨章场景简答 1 · 栈溢出三重纵深防御体系 (Ch.3.3 + Ch.3.5 + Ch.8)',
+          q: '请结合第 3.3 讲（栈帧布局）与第 3.5 讲（缓冲区溢出），简述现代编译器与操作系统联手部署的【三大栈溢出防御机制（Stack Canary、NX 不可执行栈、ASLR 地址空间布局随机化）】各自拦截了攻击链条中的哪一环？',
+          placeholder: '提示：分别围绕 Canary 金丝雀值检测、NX/XD 页表执行权限、ASLR 随机化栈/库地址作答...',
+          keywords: ['Canary', '返回地址', 'NX', 'ASLR', '随机'],
+          modelAns:
+            '<strong>三大纵深防御机制完整解析：</strong><br/>' +
+            '1. <strong>栈金丝雀（Stack Protector / Canary）</strong>：编译器在局部字符缓冲区与保存的寄存器/返回地址之间插入随机 Canary 值（取自 <code>%fs:0x28</code>），函数 <code>ret</code> 前核验该值是否被改写，一旦不一致立即调用 <code>__stack_chk_fail</code> 终止进程，<strong>拦截连续越界覆盖返回地址</strong>。<br/>' +
+            '2. <strong>NX（No-Execute 不可执行栈，硬件页表位 + OS 配合）</strong>：将栈页与堆页标记为“仅可读写、严禁作为指令取指执行”，直接<strong>废除传统在栈上注入恶意机器码（Shellcode Injection）的攻击方式</strong>。<br/>' +
+            '3. <strong>ASLR（地址空间布局随机化，OS 内核加载配合）</strong>：每次程序运行时随机化栈、堆及共享动态库（<code>libc.so</code>）的虚拟基地址，使攻击者难以硬编码猜中栈缓冲区地址或 <strong>ROP（面向返回编程）Gadget</strong> 的精确跳转地址。'
+        },
+        {
+          id: 10,
+          type: 'short',
+          badge: '跨章场景简答 2 · Shell 执行外部程序的底层全链路 (Ch.7 + Ch.8.1 + Ch.8.2)',
+          q: '当你在简易 Shell 中输入前台命令 /bin/ls -l 并按下回车，直到 ls 运行结束回到 Shell 提示符，请串联 fork、execve、SIGCHLD、sigprocmask 与 sigsuspend 说明一个工业级无竞态 Shell 是如何协同完成进程创建、ELF 加载与同步等待的？',
+          placeholder: '提示：fork 前为何要先阻塞 SIGCHLD？execve 做了什么？父进程为何用 sigsuspend 而不是 sleep/pause？',
+          keywords: ['fork', 'execve', 'sigprocmask', 'SIGCHLD', 'sigsuspend'],
+          modelAns:
+            '<strong>无竞态 Shell 前台作业执行全链路（Ch.7 + Ch.8.1 + Ch.8.2 终极串联）：</strong><br/>' +
+            '1. <strong>阻塞信号防竞态</strong>：父进程在 <code>fork()</code> 前先调用 <code>sigprocmask(SIG_BLOCK, &amp;mask_chld, ...)</code> 阻塞 <code>SIGCHLD</code>，防止子进程极快结束先触发 handler 里的 <code>deletejob</code> 而父进程还没来得及 <code>addjob</code>。<br/>' +
+            '2. <strong>创建并加载 ELF</strong>：<code>fork()</code> 复制出子进程；子进程先解除信号阻塞，再调用 <code>execve("/bin/ls", argv, envp)</code>，由内核加载器读取 ELF 程序头部表（Ch.7），重置代码段/数据段/新用户栈并跳入入口点开始执行 <code>ls</code>。<br/>' +
+            '3. <strong>安全登记与原子休眠等待</strong>：父进程调用 <code>addjob</code> 将前台作业登记入表，随后在 <code>while (fgpid != 0)</code> 循环中调用 <strong><code>sigsuspend(&amp;prev_mask)</code></strong>——原子地临时解除 <code>SIGCHLD</code> 阻塞并挂起休眠（彻底杜绝检查标志与 <code>pause()</code> 之间的时间窗死锁！）；当 <code>ls</code> 结束触发 <code>SIGCHLD</code> handler 用 <code>waitpid</code> 回收并清空前台标志后，<code>sigsuspend</code> 唤醒返回，恢复信号掩码并打印下一行提示符。'
+        }
+      ];
+
+      var quizState = {};
+      var filterWrongOnly = false;
+      var finalQuizContainer = document.getElementById('finalQuizContainer');
+      var finalQuizEmptyMsg = document.getElementById('finalQuizEmptyMsg');
+
+      function updateScoreboard() {
+        var ansCnt = 0, score = 0, wrong = 0;
+        for (var i = 0; i < finalQuizData.length; i++) {
+          var st = quizState[finalQuizData[i].id];
+          if (st && st.answered) {
+            ansCnt++;
+            if (st.correct) score++;
+            else wrong++;
+          }
+        }
+        document.getElementById('quizAnsweredCount').textContent = ansCnt + ' / ' + finalQuizData.length;
+        document.getElementById('quizScoreText').textContent = score + ' / ' + finalQuizData.length;
+        document.getElementById('quizWrongCount').textContent = String(wrong);
+      }
+
+      function renderFinalQuiz() {
+        var html = '';
+        var vis = 0;
+        for (var i = 0; i < finalQuizData.length; i++) {
+          var item = finalQuizData[i];
+          var st = quizState[item.id] || { answered: false, correct: false, userChoice: null, userText: '' };
+          if (filterWrongOnly && (!st.answered || st.correct)) continue;
+          vis++;
+
+          html += '<div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3.5">';
+          html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+          html += '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">第 ' + item.id + ' 题 · ' + item.badge + '</span>';
+          if (st.answered) {
+            html += st.correct
+              ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✓ 已答对 (+1 分)</span>'
+              : '<span class="text-xs font-bold text-rose-600 dark:text-rose-400">✕ 待攻克错题</span>';
+          }
+          html += '</div>';
+
+          html += '<div class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed">' + item.q.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
+
+          if (item.type === 'single' || item.type === 'tf') {
+            html += '<div class="space-y-2">';
+            for (var o = 0; o < item.opts.length; o++) {
+              var cls = 'w-full text-left px-4 py-2.5 rounded-xl text-xs sm:text-sm border transition ';
+              if (!st.answered) cls += 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-brand-500';
+              else if (o === item.ans) cls += 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-semibold';
+              else if (o === st.userChoice && !st.correct) cls += 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-900 dark:text-rose-200';
+              else cls += 'border-slate-200 dark:border-slate-800 opacity-60';
+
+              var pref = item.type === 'single' ? String.fromCharCode(65 + o) + '. ' : '';
+              html += '<button type="button" data-fq-id="' + item.id + '" data-fq-opt="' + o + '" class="' + cls + '">' + pref + item.opts[o].replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</button>';
+            }
+            html += '</div>';
+
+            if (st.answered) {
+              html += '<div class="p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed fade-in ' +
+                (st.correct ? 'bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/80 dark:bg-rose-950/30 text-rose-950 dark:text-rose-200 border border-rose-200 dark:border-rose-800') +
+                '"><strong>' + (st.correct ? '✅ 跨章串联解析：' : '❌ 错因与跨章正解（正确选项：' + (item.type === 'single' ? String.fromCharCode(65 + item.ans) : item.opts[item.ans]) + '）：') + '</strong>' + item.exp + '</div>';
+            }
+          } else {
+            html += '<textarea id="fq-ta-' + item.id + '" rows="3" placeholder="' + item.placeholder + '" class="w-full p-3 rounded-xl text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-brand-500">' + (st.userText || '') + '</textarea>';
+            html += '<div class="flex flex-wrap items-center gap-2">';
+            html += '<button type="button" data-fq-check-short="' + item.id + '" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">核验要点并展开标准解析</button>';
+            html += '<button type="button" data-fq-self="' + item.id + '" data-fq-pass="1" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/25 transition">✓ 自评已掌握（计 1 分）</button>';
+            html += '<button type="button" data-fq-self="' + item.id + '" data-fq-pass="0" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/15 text-rose-700 dark:text-rose-300 border border-rose-500/40 hover:bg-rose-600/25 transition">✕ 记入错题本</button>';
+            html += '</div>';
+
+            if (st.answered || st.showRef) {
+              var hits = 0;
+              var low = (st.userText || '').toLowerCase();
+              for (var k = 0; k < item.keywords.length; k++) {
+                if (low.indexOf(item.keywords[k].toLowerCase()) !== -1) hits++;
+              }
+              html += '<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm space-y-2 fade-in">';
+              html += '<div class="text-xs font-semibold text-brand-600 dark:text-brand-400">核心要素覆盖检测：命中 ' + hits + ' / ' + item.keywords.length + ' 个关键词（<code>' + item.keywords.join('</code>, <code>') + '</code>）</div>';
+              html += '<div class="text-slate-700 dark:text-slate-200 leading-relaxed">' + item.modelAns + '</div></div>';
+            }
+          }
+          html += '</div>';
+        }
+        finalQuizContainer.innerHTML = html;
+        finalQuizEmptyMsg.classList.toggle('hidden', vis > 0);
+        updateScoreboard();
+      }
+
+      document.addEventListener('click', function (e) {
+        var optBtn = e.target.closest('[data-fq-opt]');
+        if (optBtn) {
+          var qId = parseInt(optBtn.getAttribute('data-fq-id'), 10);
+          var chosen = parseInt(optBtn.getAttribute('data-fq-opt'), 10);
+          var qObj = finalQuizData.filter(function (x) { return x.id === qId; })[0];
+          if (!qObj) return;
+          quizState[qId] = { answered: true, correct: chosen === qObj.ans, userChoice: chosen, userText: '' };
+          renderFinalQuiz();
+          return;
+        }
+        var chkBtn = e.target.closest('[data-fq-check-short]');
+        if (chkBtn) {
+          var sId = parseInt(chkBtn.getAttribute('data-fq-check-short'), 10);
+          var ta = document.getElementById('fq-ta-' + sId);
+          var txt = ta ? ta.value : '';
+          var sObj = finalQuizData.filter(function (x) { return x.id === sId; })[0];
+          var h = 0;
+          if (sObj) {
+            for (var k = 0; k < sObj.keywords.length; k++) {
+              if (txt.toLowerCase().indexOf(sObj.keywords[k].toLowerCase()) !== -1) h++;
+            }
+          }
+          quizState[sId] = { answered: true, correct: sObj ? h >= Math.ceil(sObj.keywords.length * 0.6) : false, userChoice: null, userText: txt, showRef: true };
+          renderFinalQuiz();
+          return;
+        }
+        var sfBtn = e.target.closest('[data-fq-self]');
+        if (sfBtn) {
+          var sfId = parseInt(sfBtn.getAttribute('data-fq-self'), 10);
+          var pass = sfBtn.getAttribute('data-fq-pass') === '1';
+          var ta2 = document.getElementById('fq-ta-' + sfId);
+          var curT = ta2 ? ta2.value : (quizState[sfId] ? quizState[sfId].userText : '');
+          quizState[sfId] = { answered: true, correct: pass, userChoice: null, userText: curT, showRef: true };
+          renderFinalQuiz();
+        }
+      });
+
+      document.getElementById('filterWrongBtn').addEventListener('click', function () {
+        filterWrongOnly = !filterWrongOnly;
+        this.textContent = filterWrongOnly ? '显示全部题目 (10)' : '仅看错题';
+        this.className = filterWrongOnly
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-white border border-amber-500 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        renderFinalQuiz();
+      });
+
+      document.getElementById('resetQuizBtn').addEventListener('click', function () {
+        quizState = {};
+        filterWrongOnly = false;
+        var fb = document.getElementById('filterWrongBtn');
+        fb.textContent = '仅看错题';
+        fb.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        renderFinalQuiz();
+      });
+
+      // =========================================================================
+      // 9. Boot Initialization (KaTeX, Highlight.js, Canvas, Cards)
+      // =========================================================================
+      syncGlobalMastery();
+      renderFinalQuiz();
+
+      function initEnhancements() {
+        drawQuantCanvas();
+        if (window.renderMathInElement) {
+          try {
+            window.renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '\\(', right: '\\)', display: false }
+              ],
+              throwOnError: false,
+              ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            });
+          } catch (e) {}
+        }
+        if (window.hljs) {
+          try { window.hljs.highlightAll(); } catch (e) {}
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        initEnhancements();
+      } else {
+        window.addEventListener('load', initEnhancements);
+        setTimeout(drawQuantCanvas, 80);
+      }
+    })();
+  </script>
+</body>
+</html>

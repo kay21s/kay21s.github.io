@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>处理器体系结构 III：Y86-64 顺序实现（SEQ）深度交互学习指南</title>
+  <!-- Tailwind CSS CDN (must load before tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            },
+            colors: {
+              seq: {
+                cyan: '#bae6fd',
+                cyanDark: '#0284c7',
+                ctrl: '#64748b',
+                active: '#2563eb'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    /* Custom scrollbar & utility refinements */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    .code-panel {
+      font-family: "JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.65;
+    }
+    .byte-cell {
+      transition: all 0.2s ease;
+    }
+    .byte-cell:hover {
+      transform: translateY(-2px);
+    }
+    @keyframes pulseFlow {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .wire-active {
+      stroke-dasharray: 6 6;
+      animation: pulseFlow 0.75s linear infinite;
+    }
+    .hcl-line-hit {
+      background: rgba(16, 185, 129, 0.18);
+      border-left: 4px solid #10b981;
+    }
+    .hcl-line-skip {
+      opacity: 0.52;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="fixed top-0 inset-x-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="sidebar-toggle-btn" type="button" aria-label="切换章节目录"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
+          title="展开/收起左侧目录">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="hidden sm:inline-flex items-center justify-center px-2.5 py-1 text-xs font-bold tracking-wider uppercase rounded-md bg-blue-600 text-white">
+            CS:APP 4.3
+          </span>
+          <h1 class="text-sm sm:text-base md:text-lg font-bold truncate text-slate-900 dark:text-white">
+            Processor Architecture III: Sequential Implementation (SEQ)
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <!-- Global mastery mini indicator -->
+        <div class="hidden md:flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/90 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700">
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-300">掌握进度</span>
+          <div class="w-24 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="header-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="header-progress-text" class="text-xs font-bold font-mono text-emerald-600 dark:text-emerald-400">0/6</span>
+        </div>
+
+        <a href="#sec-quiz"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-800 transition">
+          <span>通关测验</span>
+          <span class="px-1.5 py-0.5 text-[11px] rounded bg-indigo-600 text-white font-mono">12题</span>
+        </a>
+
+        <button id="theme-toggle-btn" type="button" aria-label="切换亮色/暗色主题"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition"
+          title="切换亮色/暗色模式">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+          </svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- Main Workspace Layout -->
+  <div class="flex min-h-screen pt-16">
+
+    <!-- Collapsible Left TOC Sidebar -->
+    <aside id="toc-sidebar"
+      class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-72 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-300 -translate-x-full lg:translate-x-0 overflow-hidden">
+
+      <!-- Progress Tracker Card inside Sidebar -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">学习掌握进度</span>
+          <span id="sidebar-progress-pct" class="text-xs font-bold font-mono text-emerald-600 dark:text-emerald-400">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="sidebar-progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <span>勾选章节底部或右侧圆框记录掌握状态</span>
+          <button id="reset-progress-btn" type="button" class="text-blue-600 dark:text-blue-400 hover:underline">重置</button>
+        </div>
+      </div>
+
+      <!-- Navigation List -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1.5 text-sm" aria-label="课程章节导航">
+        <div class="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          核心知识模块 (Slides 1–65)
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-1">
+          <a href="#sec-1" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-1">
+            1. Y86-64 指令编码与译码格式
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-1" title="标记第1章已掌握" />
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-2">
+          <a href="#sec-2" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-2">
+            2. 硬件构件与 HCL 控制语言
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-2" title="标记第2章已掌握" />
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-3">
+          <a href="#sec-3" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-3">
+            3. SEQ 宏观硬件结构与六阶段
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-3" title="标记第3章已掌握" />
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-4">
+          <a href="#sec-4" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-4">
+            4. 全指令六阶段计算追踪
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-4" title="标记第4章已掌握" />
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-5">
+          <a href="#sec-5" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-5">
+            5. 各阶段硬件电路与 HCL 实现
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-5" title="标记第5章已掌握" />
+        </div>
+
+        <div class="toc-row flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition" data-sec="sec-6">
+          <a href="#sec-6" class="toc-link flex-1 min-w-0 truncate font-medium text-slate-700 dark:text-slate-200" data-target="sec-6">
+            6. SEQ 时序演进与性能局限
+          </a>
+          <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" data-sec="sec-6" title="标记第6章已掌握" />
+        </div>
+
+        <div class="pt-3 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          交互实验室快速直达
+        </div>
+        <a href="#lab-datapath" class="block px-2.5 py-1.5 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50">
+          ★ 实验 1：SEQ 全指令六阶段数据通路仿真
+        </a>
+        <a href="#lab-hcl-mux" class="block px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50">
+          ★ 实验 2：HCL 控制逻辑与 MUX 实时求值
+        </a>
+        <a href="#lab-clock-wave" class="block px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50">
+          ★ 实验 3：时钟边沿锁存与关键路径延迟仪
+        </a>
+        <a href="#sec-quiz" class="block px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50">
+          ✦ 综合通关测验（12 题全题型）
+        </a>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500">
+        源自课件 <code class="font-mono">4.3-sequential.pptx</code> (65 页完整重构) • CS:APP P272 体系
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 min-w-0">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-14">
+<!-- AUTHOR_ATTRIBUTION_TOP -->
+      <div class="!mt-0 mb-6 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <a href="index.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/70 transition">← 返回课程总首页</a>
+      </div>
+
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-10 shadow-xl border border-blue-800/40">
+          <div class="relative z-10">
+            <div class="inline-flex flex-wrap items-center gap-2 mb-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">
+                Processor Architecture III
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                Sequential Implementation (SEQ)
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-mono bg-white/10 text-slate-200">
+                Slides 01 – 65 全覆盖
+              </span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-4">
+              Y86-64 顺序处理器（SEQ）的设计与硬件实现
+            </h2>
+            <p class="text-slate-200/90 text-sm sm:text-base leading-relaxed max-w-3xl mb-6">
+              如何用最少量的组合逻辑单元（仅一个 ALU）、寄存器文件与存储器，配合简洁优雅的<strong>硬件控制语言（HCL）</strong>，在一个时钟周期内规整地执行完 Y86-64 的全部 12 类变长指令？本交互讲义完整拆解 SEQ 的六大阶段微操作、全部 HCL 控制逻辑、教材练习（Exercises 4.13～4.25）、“永不回读”边沿锁存时序，以及从单周期 SEQ 迈向流水线 PIPE 的根本动因。
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                <div class="text-blue-300 font-bold text-lg font-mono">6 Stages</div>
+                <div class="text-slate-300 mt-0.5">取指 • 译码 • 执行 • 访存 • 写回 • 更新PC</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                <div class="text-emerald-300 font-bold text-lg font-mono">4 States</div>
+                <div class="text-slate-300 mt-0.5">PC • CC • RegFile • DataMem 上升沿更新</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                <div class="text-amber-300 font-bold text-lg font-mono">1 ALU</div>
+                <div class="text-slate-300 mt-0.5">算术运算 • 有效地址 • 栈指针±8 • 透传</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3 border border-white/10">
+                <div class="text-purple-300 font-bold text-lg font-mono">3 Labs</div>
+                <div class="text-slate-300 mt-0.5">数据通路单步 • HCL/MUX求值 • 时钟波形</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 1: Y86-64 Instruction Set & Decoding (Slides 1-5, 12) -->
+        <!-- ========================================================= -->
+        <section id="sec-1" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 01 • Slides 01–05, 12</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                1. Y86-64 指令集编码体系与通用译码格式
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-1" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            在设计 SEQ 硬件之前，必须精确掌握每条 Y86-64 指令的<strong>二进制字节布局</strong>。Y86-64 是变长指令集，每条指令长度介于 <strong>1 到 10 个字节</strong>之间（准确地说是 <strong>1B、2B、9B 或 10B</strong> 四种可能）。
+          </p>
+
+          <!-- Universal Instruction Format Breakdown (Slide 12) -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-5">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                通用指令字段分解（Slide 12: Instruction Decoding）
+              </h4>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">
+                以 10 字节 mrmovq D(rB), rA 为例
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 text-center font-mono text-xs mb-4">
+              <div class="md:col-span-3 rounded-lg border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/60 p-2.5">
+                <div class="text-[11px] text-blue-600 dark:text-blue-300 font-sans font-semibold mb-1">Byte 0（必选：指令字节）</div>
+                <div class="grid grid-cols-2 gap-1">
+                  <span class="bg-blue-600 text-white py-1 rounded font-bold">icode (5)</span>
+                  <span class="bg-blue-500 text-white py-1 rounded font-bold">ifun (0)</span>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">高4位:指令码 | 低4位:功能码</div>
+              </div>
+              <div class="md:col-span-3 rounded-lg border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/50 p-2.5">
+                <div class="text-[11px] text-amber-700 dark:text-amber-300 font-sans font-semibold mb-1">Byte 1（可选：寄存器字节）</div>
+                <div class="grid grid-cols-2 gap-1">
+                  <span class="bg-amber-500 text-white py-1 rounded font-bold">rA</span>
+                  <span class="bg-amber-600 text-white py-1 rounded font-bold">rB</span>
+                </div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">无寄存器时填 0xF (RNONE)</div>
+              </div>
+              <div class="md:col-span-6 rounded-lg border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 p-2.5">
+                <div class="text-[11px] text-emerald-700 dark:text-emerald-300 font-sans font-semibold mb-1">Bytes 2–9 或 Bytes 1–8（可选：8字节常数字）</div>
+                <div class="bg-emerald-600 text-white py-1 rounded font-bold">valC (64-bit Constant Word: V / D / Dest)</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">小端序存储；jXX 与 call 无寄存器字节，valC 紧接在 Byte 1–8！</div>
+              </div>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 rounded-lg p-3 border border-slate-200 dark:border-slate-700">
+              <strong>顺序下一条指令地址公式：</strong>
+              \(\text{valP} = \text{PC} + 1 + \text{need\_regids} + 8 \times \text{need\_valC}\)。
+              其中 \(\text{need\_regids} \in \{0, 1\}\)，\(\text{need\_valC} \in \{0, 1\}\)。
+            </div>
+          </div>
+
+          <!-- Full Y86-64 Instruction Encoding Table (Slides 02-05) -->
+          <div class="space-y-3">
+            <h4 class="font-bold text-slate-900 dark:text-white text-base">
+              Y86-64 全指令集字节级编码总表（Slides 02–05）
+            </h4>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-2.5 px-3 font-bold">汇编指令助记符</th>
+                    <th class="py-2.5 px-2 text-center font-mono">Byte 0<br/><span class="text-[10px] font-normal">icode:ifun</span></th>
+                    <th class="py-2.5 px-2 text-center font-mono">Byte 1<br/><span class="text-[10px] font-normal">rA:rB</span></th>
+                    <th class="py-2.5 px-3 text-center font-mono">后续字节 (8 Bytes)<br/><span class="text-[10px] font-normal">valC</span></th>
+                    <th class="py-2.5 px-2 text-center">总字节数</th>
+                    <th class="py-2.5 px-3">功能细分与编码要点</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-rose-600 dark:text-rose-400">halt</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">0 : 0</span></td>
+                    <td class="py-2 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">1 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">停止指令执行，将状态码 <code class="font-mono">Stat</code> 置为 <code class="font-mono">SHLT</code></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold">nop</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">1 : 0</span></td>
+                    <td class="py-2 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">1 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">空操作，仅将 <code class="font-mono">PC</code> 加 1</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-blue-600 dark:text-blue-400">rrmovq / cmovXX rA, rB</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">2 : fn</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : rB</span></td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">2 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">寄存器传送与条件传送（共用 <code class="font-mono">icode=2</code>，由 <code class="font-mono">fn=0..6</code> 区分）</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-blue-600 dark:text-blue-400">irmovq V, rB</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">3 : 0</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">F : rB</span></td>
+                    <td class="py-2 px-3 text-center font-mono"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">V (Bytes 2–9)</span></td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">10 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">立即数送寄存器；无源寄存器故高半字节 <code class="font-mono">rA = 0xF</code></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">rmmovq rA, D(rB)</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">4 : 0</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : rB</span></td>
+                    <td class="py-2 px-3 text-center font-mono"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">D (Bytes 2–9)</span></td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">10 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">寄存器写内存：<code class="font-mono">M8[R[rB] + D] &lt;- R[rA]</code></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">mrmovq D(rB), rA</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">5 : 0</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : rB</span></td>
+                    <td class="py-2 px-3 text-center font-mono"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">D (Bytes 2–9)</span></td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">10 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">内存读入寄存器：<code class="font-mono">R[rA] &lt;- M8[R[rB] + D]</code>（注意目标在 <code class="font-mono">rA</code>！）</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-purple-600 dark:text-purple-400">OPq rA, rB</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">6 : fn</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : rB</span></td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">2 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">整数算术/逻辑运算并设置条件码 <code class="font-mono">CC</code>（唯一修改 CC 的指令类）</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-amber-600 dark:text-amber-400">jXX Dest</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">7 : fn</span></td>
+                    <td class="py-2 px-2 text-center text-rose-500 font-semibold">无</td>
+                    <td class="py-2 px-3 text-center font-mono"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Dest (Bytes 1–8)</span></td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">9 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">直接绝对地址跳转（无寄存器字节，<code class="font-mono">Dest</code> 从 Byte 1 开始！）</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-amber-600 dark:text-amber-400">call Dest</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">8 : 0</span></td>
+                    <td class="py-2 px-2 text-center text-rose-500 font-semibold">无</td>
+                    <td class="py-2 px-3 text-center font-mono"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Dest (Bytes 1–8)</span></td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">9 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">将返回地址 <code class="font-mono">valP = PC+9</code> 压栈，跳转到 <code class="font-mono">Dest</code></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-amber-600 dark:text-amber-400">ret</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">9 : 0</span></td>
+                    <td class="py-2 px-2 text-center text-slate-400">—</td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">1 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">从栈顶弹出返回地址并赋给 <code class="font-mono">PC</code></td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-indigo-600 dark:text-indigo-400">pushq rA</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">A : 0</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : F</span></td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">2 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300"><code class="font-mono">%rsp</code> 先减 8，再将 <code class="font-mono">R[rA]</code> 写入新栈顶</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-3 font-mono font-semibold text-indigo-600 dark:text-indigo-400">popq rA</td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200">B : 0</span></td>
+                    <td class="py-2 px-2 text-center font-mono"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">rA : F</span></td>
+                    <td class="py-2 px-3 text-center text-slate-400">—</td>
+                    <td class="py-2 px-2 text-center font-mono font-bold">2 B</td>
+                    <td class="py-2 px-3 text-xs text-slate-600 dark:text-slate-300">从旧栈顶读出数据送 <code class="font-mono">R[rA]</code>，同时 <code class="font-mono">%rsp</code> 加 8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Sub-function codes fn breakdown (Slides 03, 04, 05) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+              <div class="text-xs font-bold uppercase text-blue-600 dark:text-blue-400 mb-2">Slide 03 • cmovXX 功能码 (icode = 2)</div>
+              <ul class="space-y-1 text-xs font-mono text-slate-700 dark:text-slate-300">
+                <li class="flex justify-between"><span>rrmovq (无条件)</span><span class="font-bold">2 : 0</span></li>
+                <li class="flex justify-between"><span>cmovle (≤,有符号)</span><span class="font-bold">2 : 1</span></li>
+                <li class="flex justify-between"><span>cmovl  (&lt;,有符号)</span><span class="font-bold">2 : 2</span></li>
+                <li class="flex justify-between"><span>cmove  (= / ZF=1)</span><span class="font-bold">2 : 3</span></li>
+                <li class="flex justify-between"><span>cmovne (≠ / ZF=0)</span><span class="font-bold">2 : 4</span></li>
+                <li class="flex justify-between"><span>cmovge (≥,有符号)</span><span class="font-bold">2 : 5</span></li>
+                <li class="flex justify-between"><span>cmovg  (&gt;,有符号)</span><span class="font-bold">2 : 6</span></li>
+              </ul>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+              <div class="text-xs font-bold uppercase text-purple-600 dark:text-purple-400 mb-2">Slide 04 • OPq 运算功能码 (icode = 6)</div>
+              <ul class="space-y-1.5 text-xs font-mono text-slate-700 dark:text-slate-300">
+                <li class="flex justify-between"><span>addq rA, rB (加法)</span><span class="font-bold">6 : 0</span></li>
+                <li class="flex justify-between"><span>subq rA, rB (rB - rA)</span><span class="font-bold">6 : 1</span></li>
+                <li class="flex justify-between"><span>andq rA, rB (按位与)</span><span class="font-bold">6 : 2</span></li>
+                <li class="flex justify-between"><span>xorq rA, rB (按位异或)</span><span class="font-bold">6 : 3</span></li>
+              </ul>
+              <p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                提示：ALU 的默认功能码 <code class="font-mono">ALUADD = 0</code> 正好与 <code class="font-mono">addq</code> 的 <code class="font-mono">ifun = 0</code> 对齐！
+              </p>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/70 dark:bg-slate-800/40">
+              <div class="text-xs font-bold uppercase text-amber-600 dark:text-amber-400 mb-2">Slide 05 • jXX 跳转功能码 (icode = 7)</div>
+              <ul class="space-y-1 text-xs font-mono text-slate-700 dark:text-slate-300">
+                <li class="flex justify-between"><span>jmp (无条件跳转)</span><span class="font-bold">7 : 0</span></li>
+                <li class="flex justify-between"><span>jle (≤)</span><span class="font-bold">7 : 1</span></li>
+                <li class="flex justify-between"><span>jl  (&lt;)</span><span class="font-bold">7 : 2</span></li>
+                <li class="flex justify-between"><span>je  (=)</span><span class="font-bold">7 : 3</span></li>
+                <li class="flex justify-between"><span>jne (≠)</span><span class="font-bold">7 : 4</span></li>
+                <li class="flex justify-between"><span>jge (≥)</span><span class="font-bold">7 : 5</span></li>
+                <li class="flex justify-between"><span>jg  (&gt;)</span><span class="font-bold">7 : 6</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 1 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 1：为什么 <code class="font-mono">irmovq</code> 是 10 字节，而 <code class="font-mono">call</code> / <code class="font-mono">jXX</code> 是 9 字节？</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq1">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                在取指（Fetch）阶段，硬件的 <code class="font-mono">Align</code> 单元从指令流提取 8 字节常数 <code class="font-mono">valC</code>。对于 <code class="font-mono">call Dest</code> 指令，<code class="font-mono">valC</code> 位于相对于 <code class="font-mono">PC</code> 的哪些字节？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq1" data-correct="false">
+                  A. <code class="font-mono">PC+2</code> ~ <code class="font-mono">PC+9</code>（Byte 1 填 <code class="font-mono">0xFF</code>）
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq1" data-correct="true">
+                  B. <code class="font-mono">PC+1</code> ~ <code class="font-mono">PC+8</code>（无寄存器字节，总长 9 字节）
+                </button>
+              </div>
+              <div id="mq1-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 2: Building Blocks & HCL (Slides 06-09)           -->
+        <!-- ========================================================= -->
+        <section id="sec-2" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 02 • Slides 06–09</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                2. 硬件构建基石与硬件控制语言（HCL）
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-2" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <!-- Combinational Logic vs Storage Elements (Slide 06) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="rounded-xl border border-sky-200 dark:border-sky-900/70 bg-sky-50/50 dark:bg-sky-950/30 p-5 space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                <h4 class="font-bold text-slate-900 dark:text-white">组合逻辑（Combinational Logic）</h4>
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc list-inside">
+                <li>计算输入信号的布尔函数（Boolean functions）</li>
+                <li><strong>持续响应输入变化</strong>（无内部记忆、不受时钟边沿控制，经过传播延迟后输出自动更新）</li>
+                <li>既处理<strong>数据通路运算</strong>，也实现<strong>控制信号路由</strong></li>
+              </ul>
+              <div class="pt-2 flex flex-wrap gap-2 text-xs font-mono">
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800">ALU (A, B, fun)</span>
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800">MUX 多路选择器</span>
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800">相等比较器 (=)</span>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/30 p-5 space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <h4 class="font-bold text-slate-900 dark:text-white">存储元件（Storage Elements）</h4>
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc list-inside">
+                <li>保存比特状态，分为<strong>可寻址存储器</strong>（指令/数据内存）与<strong>不可寻址寄存器</strong>（PC、CC）以及<strong>多端口寄存器文件</strong></li>
+                <li><strong>写入规则：仅在时钟上升沿（Loaded only as clock rises）加载新值！</strong></li>
+                <li><strong>读取规则：</strong>读端口（如通过 <code class="font-mono">srcA, srcB</code> 输出 <code class="font-mono">valA, valB</code>）表现为<strong>异步组合逻辑</strong>，地址一变输出随之响应！</li>
+              </ul>
+              <div class="pt-2 flex flex-wrap gap-2 text-xs font-mono">
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">Register File (Clock↑)</span>
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">PC / CC (Clock↑)</span>
+                <span class="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800">Data Mem Write (Clock↑)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- HCL Specification (Slides 07-08) -->
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="bg-slate-100 dark:bg-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">
+              <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                硬件控制语言 HCL 语法规范（Slides 07–08）
+              </h4>
+              <span class="text-xs text-slate-500 dark:text-slate-400">专注于表达处理器控制逻辑的极简 HDL</span>
+            </div>
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <div>
+                  <div class="font-bold text-slate-800 dark:text-slate-100 mb-1">1. 两种数据类型与声明语句</div>
+                  <ul class="space-y-1 list-disc list-inside">
+                    <li><code class="font-mono text-blue-600 dark:text-blue-400">bool a = bool-expr;</code> — 1 位布尔信号</li>
+                    <li><code class="font-mono text-purple-600 dark:text-purple-400">int A = int-expr;</code> — 字（Word）信号（HCL 不限定具体字宽，可代表 4 位寄存器号或 64 位数据）</li>
+                  </ul>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-800 dark:text-slate-100 mb-1">2. 三类布尔表达式（返回 bool）</div>
+                  <ul class="space-y-1 list-disc list-inside">
+                    <li>逻辑运算：<code class="font-mono">a &amp;&amp; b</code>、<code class="font-mono">a || b</code>、<code class="font-mono">!a</code></li>
+                    <li>字比较：<code class="font-mono">A == B</code>、<code class="font-mono">A != B</code>、<code class="font-mono">A &lt; B</code>、<code class="font-mono">A &lt;= B</code>、<code class="font-mono">A &gt;= B</code>、<code class="font-mono">A &gt; B</code></li>
+                    <li>集合成员测试：<code class="font-mono">A in { B, C, D }</code>，完全等价于 <code class="font-mono">A == B || A == C || A == D</code></li>
+                  </ul>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-800 dark:text-slate-100 mb-1">3. 字情况表达式 Case Expression（返回 int）</div>
+                  <p class="leading-relaxed">
+                    语法 <code class="font-mono">[ a : A; b : B; c : C; 1 : D; ]</code>。<strong>按书写顺序依次求值</strong>布尔条件 <code class="font-mono">a, b, c...</code>，返回<strong>第一个测试为真</strong>分支对应的字表达式！末尾常写 <code class="font-mono">1 : Default</code> 作为兜底分支。
+                  </p>
+                </div>
+              </div>
+
+              <div class="bg-slate-900 text-slate-100 rounded-xl p-4 code-panel overflow-x-auto border border-slate-800">
+                <div class="text-[11px] text-slate-400 mb-2 font-sans flex justify-between">
+                  <span>HCL 代码范式示例</span>
+                  <span>对应硬件：门电路 + 优先级 MUX</span>
+                </div>
+<pre class="text-xs leading-relaxed"><code><span class="text-slate-400"># 集合成员判断（生成 1-bit 控制线）</span>
+<span class="text-sky-400">bool</span> mem_read = icode <span class="text-amber-300">in</span> { IMRMOVQ, IPOPQ, IRET };
+
+<span class="text-slate-400"># Case 表达式（顺序优先级多路选择器）</span>
+<span class="text-purple-400">int</span> Stat = [
+    imem_error || dmem_error : SADR;  <span class="text-slate-400"># 最高优先级</span>
+    !instr_valid             : SINS;  <span class="text-slate-400"># 次高优先级</span>
+    icode == IHALT           : SHLT;
+    <span class="text-emerald-400">1</span>                        : SAOK;  <span class="text-slate-400"># 默认分支 (1恒真)</span>
+];</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hardware Implementation Philosophy (Slide 09) -->
+          <div class="rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 p-4 flex flex-col sm:flex-row gap-4 items-start">
+            <div class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold text-xs uppercase tracking-wider">
+              Slide 09 设计哲学
+            </div>
+            <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 space-y-1">
+              <div class="font-bold">如何将指令集高效地映射到二维集成电路芯片（2-D IC）？—— 控制硬件面积成本（Cost）！</div>
+              <p class="text-slate-600 dark:text-slate-300">
+                ① <strong>使用最少数量的硬件功能单元</strong>：整个 SEQ 处理器<strong>只配置一个通用 ALU</strong>（加上一个专用 PC 加法器），让它在算术指令中算结果、访存指令中算有效地址、栈指令中算 <code class="font-mono">%rsp ± 8</code>、条件传送中做 <code class="font-mono">0 + valA</code> 透传；
+                ② <strong>结构简洁一致</strong>：让所有不同类型的指令都遵循同一套标准化的六阶段处理骨架。
+              </p>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 2 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 2：HCL Case 表达式的顺序求值特性</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq2">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                对于 HCL 表达式 <code class="font-mono">int out = [ x &gt; 0 : 10; x &gt; 5 : 20; 1 : 30; ];</code>，当输入 <code class="font-mono">x = 8</code> 时，<code class="font-mono">out</code> 的输出值是多少？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq2" data-correct="true">
+                  A. <code class="font-mono">10</code>（命中首个为真的条件）
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq2" data-correct="false">
+                  B. <code class="font-mono">20</code>（命中更精确的条件）
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq2" data-correct="false">
+                  C. 硬件冲突报错（条件不互斥）
+                </button>
+              </div>
+              <div id="mq2-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 3: SEQ Hardware Structure & Original PPT Figure   -->
+        <!-- (Slides 10-11, 38-39)                                     -->
+        <!-- ========================================================= -->
+        <section id="sec-3" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 03 • Slides 10–11, 38–39 (Textbook P272)</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                3. SEQ 顺序处理器宏观硬件架构与信号全景
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-3" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <!-- Six Stages + Four Hardware States (Slides 10-11) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7 space-y-4">
+              <h4 class="font-bold text-slate-900 dark:text-white text-base">
+                SEQ 六大标准执行阶段（自底向上数据流，Slide 11）
+              </h4>
+              <div class="space-y-2.5">
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-blue-600 text-white font-mono font-bold text-xs shrink-0">1. Fetch</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">取指阶段：</strong>以 <code class="font-mono">PC</code> 为地址从指令内存读取最多 10 字节，拆分出 <code class="font-mono">icode, ifun, rA, rB, valC</code>，并由 PC 加法器算出顺序下一地址 <code class="font-mono">valP</code>。
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-indigo-600 text-white font-mono font-bold text-xs shrink-0">2. Decode</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">译码阶段：</strong>根据控制逻辑确定读端口地址 <code class="font-mono">srcA, srcB</code>，从寄存器文件（Register File）读取最多两个操作数 <code class="font-mono">valA, valB</code>。
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-purple-600 text-white font-mono font-bold text-xs shrink-0">3. Execute</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">执行阶段：</strong>ALU 对输入运算得出 <code class="font-mono">valE</code>（算术结果 / 内存有效地址 / <code class="font-mono">%rsp±8</code>）；若是 <code class="font-mono">OPq</code> 则更新条件码 <code class="font-mono">CC</code>；<code class="font-mono">cond</code> 单元评估分支或条件传送标志 <code class="font-mono">Cnd</code>。
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-mono font-bold text-xs shrink-0">4. Memory</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">访存阶段：</strong>将数据写入数据内存（Data Memory），或从中读出数据 <code class="font-mono">valM</code>；综合异常信号计算处理器状态 <code class="font-mono">Stat</code>。
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-amber-600 text-white font-mono font-bold text-xs shrink-0">5. Write Back</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">写回阶段：</strong>最多通过两个写端口更新寄存器文件——端口 E 写入 <code class="font-mono">R[dstE] &lt;- valE</code>，端口 M 写入 <code class="font-mono">R[dstM] &lt;- valM</code>（时钟上升沿生效）。
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <span class="px-2.5 py-1 rounded-md bg-rose-600 text-white font-mono font-bold text-xs shrink-0">6. PC Update</span>
+                  <div class="text-xs sm:text-sm">
+                    <strong class="text-slate-900 dark:text-white">更新 PC：</strong>从 <code class="font-mono">valP</code>（顺序地址）、<code class="font-mono">valC</code>（跳转/调用目标）、<code class="font-mono">valM</code>（<code class="font-mono">ret</code> 弹出的返回地址）中选出 <code class="font-mono">newPC</code>，在时钟上升沿装入 <code class="font-mono">PC</code>。
+                  </div>
+                </div>
+              </div>
+
+              <!-- Computed Values Summary Table (Slide 38) -->
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden mt-4">
+                <div class="bg-slate-100 dark:bg-slate-800 px-4 py-2.5 font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100">
+                  各阶段产生的核心中间信号速查表（Slide 38: Computed Values）
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-700 text-xs p-3 gap-2">
+                  <div>
+                    <div class="font-bold text-blue-600 dark:text-blue-400 mb-1">Fetch</div>
+                    <ul class="space-y-0.5 font-mono text-slate-600 dark:text-slate-300">
+                      <li>icode <span class="font-sans text-[11px] text-slate-400">指令码</span></li>
+                      <li>ifun <span class="font-sans text-[11px] text-slate-400">功能码</span></li>
+                      <li>rA, rB <span class="font-sans text-[11px] text-slate-400">寄存器号</span></li>
+                      <li>valC <span class="font-sans text-[11px] text-slate-400">8B常数</span></li>
+                      <li>valP <span class="font-sans text-[11px] text-slate-400">递增PC</span></li>
+                    </ul>
+                  </div>
+                  <div class="pt-2 sm:pt-0 sm:pl-3">
+                    <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Decode</div>
+                    <ul class="space-y-0.5 font-mono text-slate-600 dark:text-slate-300">
+                      <li>srcA, srcB <span class="font-sans text-[11px] text-slate-400">读ID</span></li>
+                      <li>dstE, dstM <span class="font-sans text-[11px] text-slate-400">写ID</span></li>
+                      <li>valA <span class="font-sans text-[11px] text-slate-400">读出值A</span></li>
+                      <li>valB <span class="font-sans text-[11px] text-slate-400">读出值B</span></li>
+                    </ul>
+                  </div>
+                  <div class="pt-2 sm:pt-0 sm:pl-3">
+                    <div class="font-bold text-purple-600 dark:text-purple-400 mb-1">Execute</div>
+                    <ul class="space-y-0.5 font-mono text-slate-600 dark:text-slate-300">
+                      <li>valE <span class="font-sans text-[11px] text-slate-400">ALU输出</span></li>
+                      <li>Cnd <span class="font-sans text-[11px] text-slate-400">分支/传送位</span></li>
+                    </ul>
+                  </div>
+                  <div class="pt-2 sm:pt-0 sm:pl-3">
+                    <div class="font-bold text-emerald-600 dark:text-emerald-400 mb-1">Memory</div>
+                    <ul class="space-y-0.5 font-mono text-slate-600 dark:text-slate-300">
+                      <li>valM <span class="font-sans text-[11px] text-slate-400">内存读出值</span></li>
+                      <li>Stat <span class="font-sans text-[11px] text-slate-400">运行状态码</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Original PPT Image Card with Lightbox (Slide 39) -->
+            <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">PPT 原图：SEQ 完整硬件框图 (Slide 39)</span>
+                <span class="text-[11px] text-blue-600 dark:text-blue-400 font-medium">点击图片放大检视 🔍</span>
+              </div>
+              <!-- Light backdrop ensures transparent/white-bg diagram is crystal clear in dark mode -->
+              <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-inner flex justify-center">
+                <img
+                  src="assets/4.3-sequential/slide_39_img_1.png"
+                  alt="SEQ Hardware Complete Diagram (Slide 39, CS:APP Figure 4.23)"
+                  data-caption="Slide 39: SEQ 完整硬件实现框图（CS:APP 图 4.23）。浅蓝框为预定义硬件单元，深灰圆角框为 HCL 控制逻辑块，白底椭圆为信号名，粗实线为 64 位字通路，细实线为 4~8 位窄通路，虚线为 1 位布尔信号。"
+                  class="lightbox-trigger max-h-[430px] w-auto object-contain cursor-zoom-in hover:scale-[1.01] transition-transform"
+                />
+              </div>
+              <!-- Visual Key Legend from Slide 39 -->
+              <div class="rounded-xl bg-white dark:bg-slate-900 p-3 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                <div class="font-bold text-slate-800 dark:text-slate-100 mb-1">Slide 39 图例规范（Key）：</div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-sky-200 border border-slate-700 inline-block shrink-0"></span>浅蓝方框：预设计硬件块</div>
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-500 inline-block shrink-0"></span>深灰圆框：HCL 控制逻辑</div>
+                  <div class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-full border border-slate-500 bg-white inline-block shrink-0"></span>白色椭圆：信号名称标签</div>
+                  <div class="flex items-center gap-1.5"><span class="w-4 h-1 bg-slate-900 dark:bg-slate-200 inline-block shrink-0"></span>粗实线：64-bit 字数据</div>
+                  <div class="flex items-center gap-1.5"><span class="w-4 h-[1.5px] bg-slate-800 dark:bg-slate-300 inline-block shrink-0"></span>细实线：4~8 bit 编码值</div>
+                  <div class="flex items-center gap-1.5"><span class="w-4 border-t-2 border-dotted border-slate-700 dark:border-slate-300 inline-block shrink-0"></span>虚线：1-bit 布尔标志</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 3 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 3：SEQ 中的指令内存与数据内存</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq3">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                在 Slide 10 与 Slide 39 的 SEQ 架构图中，画出了 <code class="font-mono">Instruction memory</code> 和 <code class="font-mono">Data memory</code> 两个浅蓝色部件。关于它们的关系，下列说法正确的是？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq3" data-correct="true">
+                  A. 它们访问同一个程序物理地址空间，分别承担取指（只读）与数据读写端口职责
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq3" data-correct="false">
+                  B. 它们拥有两套完全隔离的地址空间（指令与数据地址从不重叠）
+                </button>
+              </div>
+              <div id="mq3-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 4: All Instructions Stage Tracing & Interactive   -->
+        <!-- Datapath Lab (Slides 13-37)                               -->
+        <!-- ========================================================= -->
+        <section id="sec-4" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-7">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 04 • Slides 13–37 (含 Exercises 4.13, 4.14, 4.18)</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                4. 全指令六阶段计算精确追踪（Stage Computations）
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-4" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            SEQ 设计的核心艺术在于：<strong>让语义截然不同的 12 类指令全部装进同一个六阶段流水模板</strong>（Slides 36–37），仅在每个阶段具体激活哪些信号与运算上有所区别。下面先通过<strong>交互式六阶段数据通路仿真器</strong>亲手单步追踪每条指令的数据流动，再深入研读完整微操作对照表与课堂练习解析。
+          </p>
+
+          <!-- ===================================================== -->
+          <!-- INTERACTIVE DIAGRAM 1: SEQ 6-STAGE DATAPATH SIMULATOR -->
+          <!-- ===================================================== -->
+          <div id="lab-datapath" class="scroll-mt-20 rounded-2xl border-2 border-blue-500/40 dark:border-blue-500/30 bg-slate-50 dark:bg-slate-950/70 overflow-hidden shadow-md">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-xs font-bold rounded bg-white/20 font-mono">LAB 01</span>
+                <h4 class="font-bold text-sm sm:text-base">动态交互图解 1：Y86-64 SEQ 全指令六阶段数据通路单步仿真器</h4>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <button id="dp-prev-btn" type="button" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 font-semibold transition">◀ 上一阶段</button>
+                <button id="dp-play-btn" type="button" class="px-3 py-1 rounded bg-emerald-400 text-slate-950 hover:bg-emerald-300 font-bold transition">▶ 自动播放</button>
+                <button id="dp-next-btn" type="button" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 font-semibold transition">下一阶段 ▶</button>
+              </div>
+            </div>
+
+            <!-- Instruction Selector Bar -->
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">选择指令：</span>
+                <div id="dp-inst-pills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <!-- Stage Stepper -->
+              <div id="dp-stage-tabs" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-xs font-mono"></div>
+            </div>
+
+            <!-- SVG Datapath + Live RTL & Signal Inspector -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800">
+              <!-- Left: Interactive SVG Hardware Datapath -->
+              <div class="lg:col-span-7 p-4 flex flex-col items-center justify-center bg-white dark:bg-slate-900/60">
+                <svg id="dp-svg" viewBox="0 0 560 520" class="w-full max-w-[540px] h-auto select-none" aria-label="SEQ 六阶段交互硬件数据通路图">
+                  <defs>
+                    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+                    </marker>
+                    <marker id="arr-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+                    </marker>
+                  </defs>
+
+                  <!-- Stage Horizontal Bands -->
+                  <g id="dp-bands" class="text-[11px] font-bold">
+                    <rect id="band-5" x="8" y="10" width="544" height="62" rx="8" fill="transparent" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                    <text x="18" y="45" fill="#e11d48">6. PC Update</text>
+
+                    <rect id="band-3" x="8" y="80" width="544" height="86" rx="8" fill="transparent" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                    <text x="18" y="126" fill="#059669">4. Memory</text>
+
+                    <rect id="band-2" x="8" y="174" width="544" height="96" rx="8" fill="transparent" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                    <text x="18" y="226" fill="#7c3aed">3. Execute</text>
+
+                    <rect id="band-1" x="8" y="278" width="544" height="102" rx="8" fill="transparent" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                    <text x="18" y="320" fill="#4f46e5">2. Decode</text>
+                    <text x="18" y="340" fill="#d97706">5. WriteBack</text>
+
+                    <rect id="band-0" x="8" y="388" width="544" height="122" rx="8" fill="transparent" stroke="#e2e8f0" stroke-dasharray="3 3" />
+                    <text x="18" y="450" fill="#2563eb">1. Fetch</text>
+                  </g>
+
+                  <!-- Connecting Wires (dynamically highlighted via JS) -->
+                  <g id="dp-wires" fill="none" stroke="#94a3b8" stroke-width="2.2">
+                    <!-- PC to IMEM & PC Inc -->
+                    <path id="w-pc-imem" d="M 250 472 L 250 454 L 205 454 L 205 444" marker-end="url(#arr-gray)" />
+                    <path id="w-pc-inc" d="M 250 454 L 355 454 L 355 444" marker-end="url(#arr-gray)" />
+                    <!-- IMEM outputs -->
+                    <path id="w-imem-reg" d="M 205 400 L 205 345 L 250 345" marker-end="url(#arr-gray)" />
+                    <path id="w-valc" d="M 165 400 L 165 235 L 220 235" marker-end="url(#arr-gray)" />
+                    <path id="w-valc-pc" d="M 165 235 L 165 42 L 210 42" marker-end="url(#arr-gray)" />
+                    <!-- valP to Mem & NewPC -->
+                    <path id="w-valp-mem" d="M 355 400 L 455 400 L 455 130 L 375 130" marker-end="url(#arr-gray)" />
+                    <path id="w-valp-pc" d="M 455 130 L 455 42 L 365 42" marker-end="url(#arr-gray)" />
+                    <!-- RegFile to ALU & Mem -->
+                    <path id="w-vala-alu" d="M 285 294 L 285 246" marker-end="url(#arr-gray)" />
+                    <path id="w-valb-alu" d="M 335 294 L 335 246" marker-end="url(#arr-gray)" />
+                    <path id="w-vala-mem" d="M 285 274 L 240 274 L 240 130 L 265 130" marker-end="url(#arr-gray)" />
+                    <!-- ALU valE to Mem & RegFile E -->
+                    <path id="w-vale-mem" d="M 310 192 L 310 152" marker-end="url(#arr-gray)" />
+                    <path id="w-vale-wb" d="M 310 180 L 490 180 L 490 345 L 382 345" marker-end="url(#arr-gray)" />
+                    <!-- CC & Cnd -->
+                    <path id="w-alu-cc" d="M 255 218 L 215 218" marker-end="url(#arr-gray)" />
+                    <path id="w-cnd" d="M 192 198 L 192 58 L 235 58" stroke-dasharray="4 3" marker-end="url(#arr-gray)" />
+                    <!-- Data Memory valM to RegFile M & NewPC -->
+                    <path id="w-valm-pc" d="M 320 94 L 320 60" marker-end="url(#arr-gray)" />
+                    <path id="w-valm-wb" d="M 320 82 L 520 82 L 520 315 L 382 315" marker-end="url(#arr-gray)" />
+                    <!-- NewPC wrap around to PC -->
+                    <path id="w-newpc-loop" d="M 288 20 L 288 6 L 542 6 L 542 504 L 250 504 L 250 498" marker-end="url(#arr-gray)" />
+                  </g>
+
+                  <!-- Hardware Units -->
+                  <!-- PC Register -->
+                  <g id="unit-pc">
+                    <rect x="200" y="472" width="100" height="25" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+                    <text x="250" y="489" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">PC Register</text>
+                  </g>
+
+                  <!-- Instruction Memory & PC Increment -->
+                  <g id="unit-imem">
+                    <rect x="135" y="400" width="145" height="42" rx="5" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" />
+                    <text x="207" y="418" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">Instruction Memory</text>
+                    <text x="207" y="433" text-anchor="middle" font-size="10" fill="#334155">Split + Align (10B)</text>
+                  </g>
+                  <g id="unit-pcinc">
+                    <rect x="300" y="400" width="110" height="42" rx="5" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" />
+                    <text x="355" y="419" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">PC Increment</text>
+                    <text x="355" y="433" text-anchor="middle" font-size="10" fill="#334155">valP = PC + len</text>
+                  </g>
+
+                  <!-- Register File -->
+                  <g id="unit-regfile">
+                    <rect x="250" y="294" width="130" height="72" rx="6" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" />
+                    <text x="315" y="324" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">Register File</text>
+                    <text x="285" y="308" text-anchor="middle" font-size="10" font-family="monospace" fill="#1e293b">A(valA)</text>
+                    <text x="342" y="308" text-anchor="middle" font-size="10" font-family="monospace" fill="#1e293b">B(valB)</text>
+                    <text x="364" y="322" text-anchor="end" font-size="10" font-family="monospace" fill="#047857">M</text>
+                    <text x="364" y="352" text-anchor="end" font-size="10" font-family="monospace" fill="#b45309">E</text>
+                  </g>
+
+                  <!-- ALU & CC -->
+                  <g id="unit-alu">
+                    <polygon points="245,246 375,246 350,192 270,192" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" />
+                    <text x="310" y="224" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">ALU (valE)</text>
+                  </g>
+                  <g id="unit-cc">
+                    <rect x="172" y="198" width="42" height="36" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8" />
+                    <text x="193" y="215" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">CC</text>
+                    <text x="193" y="228" text-anchor="middle" font-size="9" fill="#334155">Cnd</text>
+                  </g>
+
+                  <!-- Data Memory -->
+                  <g id="unit-dmem">
+                    <rect x="265" y="94" width="110" height="56" rx="6" fill="#bae6fd" stroke="#0369a1" stroke-width="1.8" />
+                    <text x="320" y="119" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">Data Memory</text>
+                    <text x="320" y="136" text-anchor="middle" font-size="10" fill="#334155">Addr / Data → valM</text>
+                  </g>
+
+                  <!-- New PC Logic -->
+                  <g id="unit-newpc">
+                    <rect x="210" y="20" width="155" height="38" rx="8" fill="#64748b" stroke="#334155" stroke-width="1.8" />
+                    <text x="288" y="43" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">New PC Control (HCL)</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Right: Live Stage Formula & Concrete Register/Signal Inspector -->
+              <div class="lg:col-span-5 p-5 flex flex-col justify-between space-y-4 bg-slate-50/90 dark:bg-slate-900/90">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span id="dp-cur-badge" class="px-2.5 py-1 rounded-md bg-blue-600 text-white text-xs font-bold font-mono">
+                      Stage 1: Fetch
+                    </span>
+                    <span id="dp-inst-syntax" class="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-200/80 dark:bg-slate-800 px-2.5 py-1 rounded">
+                      OPq rA, rB
+                    </span>
+                  </div>
+
+                  <div class="rounded-xl bg-slate-900 text-slate-100 p-3.5 border border-slate-800">
+                    <div class="text-[11px] text-slate-400 mb-1">当前阶段微操作（RTL 形式化描述）：</div>
+                    <pre id="dp-rtl-box" class="code-panel text-xs text-emerald-300 whitespace-pre-wrap"></pre>
+                  </div>
+
+                  <div id="dp-explain-box" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-800/70 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"></div>
+                </div>
+
+                <!-- Concrete Signal Values Table -->
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 overflow-hidden">
+                  <div class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex justify-between">
+                    <span>实时信号快照（数值仿真实例）</span>
+                    <span id="dp-example-asm" class="font-mono text-blue-600 dark:text-blue-400"></span>
+                  </div>
+                  <div id="dp-signals-grid" class="p-3 grid grid-cols-2 gap-1.5 text-xs font-mono"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comprehensive All-Instruction Stage Matrix (Slides 13-37 + Exercises 4.13, 4.14, 4.18) -->
+          <div class="space-y-3">
+            <h4 class="font-bold text-slate-900 dark:text-white text-base">
+              全指令六阶段形式化微操作全表（完整汇总 Slides 14, 17, 21, 25, 28, 31, 35–37 及练习 4.13 / 4.14）
+            </h4>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-2.5 px-2.5 font-bold">阶段</th>
+                    <th class="py-2.5 px-2.5 font-mono">OPq rA, rB<br/><span class="text-[10px] font-sans font-normal">Slide 14</span></th>
+                    <th class="py-2.5 px-2.5 font-mono">rmmovq / mrmovq<br/><span class="text-[10px] font-sans font-normal">Slide 17</span></th>
+                    <th class="py-2.5 px-2.5 font-mono bg-amber-50/60 dark:bg-amber-950/30">irmovq V, rB<br/><span class="text-[10px] font-sans text-amber-600">Ex 4.13 (Slide 18)</span></th>
+                    <th class="py-2.5 px-2.5 font-mono">popq / <span class="text-amber-600 dark:text-amber-400">pushq</span><br/><span class="text-[10px] font-sans font-normal">Slide 21 &amp; Ex 4.14</span></th>
+                    <th class="py-2.5 px-2.5 font-mono">cmovXX / jXX<br/><span class="text-[10px] font-sans font-normal">Slides 25, 28</span></th>
+                    <th class="py-2.5 px-2.5 font-mono">call / ret<br/><span class="text-[10px] font-sans font-normal">Slides 31, 35</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-[11px] leading-relaxed">
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-blue-600 dark:text-blue-400">Fetch</td>
+                    <td class="py-2 px-2.5">icode:ifun←M1[PC]<br/>rA:rB←M1[PC+1]<br/>valP←PC+2</td>
+                    <td class="py-2 px-2.5">icode:ifun←M1[PC]<br/>rA:rB←M1[PC+1]<br/>valC←M8[PC+2]<br/>valP←PC+10</td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20">icode:ifun←M1[PC]<br/>rA:rB←M1[PC+1]<br/>valC←M8[PC+2]<br/>valP←PC+10</td>
+                    <td class="py-2 px-2.5">icode:ifun←M1[PC]<br/>rA:rB←M1[PC+1]<br/>valP←PC+2</td>
+                    <td class="py-2 px-2.5"><strong>cmov:</strong> 读2B, valP←PC+2<br/><strong>jXX:</strong> valC←M8[PC+1],<br/>valP←PC+9</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> valC←M8[PC+1],<br/>valP←PC+9<br/><strong>ret:</strong> 读1B, valP←PC+1</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-indigo-600 dark:text-indigo-400">Decode</td>
+                    <td class="py-2 px-2.5">valA←R[rA]<br/>valB←R[rB]</td>
+                    <td class="py-2 px-2.5"><strong>rm:</strong> valA←R[rA], valB←R[rB]<br/><strong>mr:</strong> valB←R[rB]</td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20 text-slate-400">（不读寄存器）</td>
+                    <td class="py-2 px-2.5"><strong>pop:</strong> valA←R[%rsp],<br/>valB←R[%rsp]<br/><strong>push:</strong> valA←R[rA],<br/>valB←R[%rsp]</td>
+                    <td class="py-2 px-2.5"><strong>cmov:</strong> valA←R[rA],<br/>valB←0<br/><strong>jXX:</strong> 无操作</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> valB←R[%rsp]<br/><strong>ret:</strong> valA←R[%rsp],<br/>valB←R[%rsp]</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-purple-600 dark:text-purple-400">Execute</td>
+                    <td class="py-2 px-2.5">valE←valB OP valA<br/>Set CC</td>
+                    <td class="py-2 px-2.5">valE←valB + valC<br/><span class="font-sans text-slate-400">(有效地址计算)</span></td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20">valE←0 + valC</td>
+                    <td class="py-2 px-2.5"><strong>pop:</strong> valE←valB + 8<br/><strong>push:</strong> valE←valB + (-8)</td>
+                    <td class="py-2 px-2.5"><strong>cmov:</strong> valE←0+valA,<br/>Cnd←Cond(CC,ifun)<br/><strong>jXX:</strong> Cnd←Cond(CC,ifun)</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> valE←valB + (-8)<br/><strong>ret:</strong> valE←valB + 8</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-emerald-600 dark:text-emerald-400">Memory</td>
+                    <td class="py-2 px-2.5 text-slate-400">—</td>
+                    <td class="py-2 px-2.5"><strong>rm:</strong> M8[valE]←valA<br/><strong>mr:</strong> valM←M8[valE]</td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20 text-slate-400">—</td>
+                    <td class="py-2 px-2.5"><strong>pop:</strong> valM←M8[valA]<br/><strong>push:</strong> M8[valE]←valA</td>
+                    <td class="py-2 px-2.5 text-slate-400">—</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> M8[valE]←valP<br/><strong>ret:</strong> valM←M8[valA]</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-amber-600 dark:text-amber-400">Write back</td>
+                    <td class="py-2 px-2.5">R[rB]←valE</td>
+                    <td class="py-2 px-2.5"><strong>rm:</strong> —<br/><strong>mr:</strong> R[rA]←valM</td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20">R[rB]←valE</td>
+                    <td class="py-2 px-2.5"><strong>pop:</strong> R[%rsp]←valE,<br/>R[rA]←valM<br/><strong>push:</strong> R[%rsp]←valE</td>
+                    <td class="py-2 px-2.5"><strong>cmov:</strong> if (!Cnd) dstE=0xF;<br/>R[dstE]←valE<br/><strong>jXX:</strong> —</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> R[%rsp]←valE<br/><strong>ret:</strong> R[%rsp]←valE</td>
+                  </tr>
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="py-2 px-2.5 font-sans font-bold text-rose-600 dark:text-rose-400">PC update</td>
+                    <td class="py-2 px-2.5">PC←valP</td>
+                    <td class="py-2 px-2.5">PC←valP</td>
+                    <td class="py-2 px-2.5 bg-amber-50/40 dark:bg-amber-950/20">PC←valP</td>
+                    <td class="py-2 px-2.5">PC←valP</td>
+                    <td class="py-2 px-2.5"><strong>cmov:</strong> PC←valP<br/><strong>jXX:</strong> PC←Cnd?valC:valP</td>
+                    <td class="py-2 px-2.5"><strong>call:</strong> PC←valC<br/><strong>ret:</strong> PC←valM</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Key subtleties & Exercise 4.18 Walkthrough -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div class="rounded-xl p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div class="font-bold text-purple-600 dark:text-purple-400">易错点 1：为什么是 valB OP valA？</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                Y86-64 采用 AT&amp;T 语法，<code class="font-mono">subq rA, rB</code> 的语义是 <code class="font-mono">R[rB] &lt;- R[rB] - R[rA]</code>。因此 ALU 必须计算 <strong><code class="font-mono">valB - valA</code></strong>（B 减去 A）！
+              </p>
+            </div>
+            <div class="rounded-xl p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400">易错点 2：popq 与 ret 为何双读 %rsp？</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                因为 Execute 阶段要用 <code class="font-mono">valB</code> 算出加 8 后的<strong>新栈顶 <code class="font-mono">valE</code></strong>，而紧接着的 Memory 阶段必须从加 8 前的<strong>旧栈顶 <code class="font-mono">valA</code></strong> 读取栈顶元素！
+              </p>
+            </div>
+            <div class="rounded-xl p-4 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-1.5">
+              <div class="font-bold text-amber-700 dark:text-amber-300">Slide 32 • Exercise 4.18 (call 实例追踪)</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                设 <code class="font-mono">0x037: call 0x041</code> 执行前 <code class="font-mono">%rsp = 0x100</code>：Fetch 得 <code class="font-mono">valC=0x041, valP=0x040</code>；Execute 得 <code class="font-mono">valE=0x0f8</code>；Memory 写 <code class="font-mono">M8[0x0f8]=0x040</code>；最终 <code class="font-mono">%rsp=0x0f8, PC=0x041</code>。
+              </p>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 4 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 4（对应 Exercise 4.14）：<code class="font-mono">pushq rA</code> 与 <code class="font-mono">popq rA</code> 的访存地址差异</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq4">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                在 Memory 阶段，<code class="font-mono">pushq rA</code> 和 <code class="font-mono">popq rA</code> 送往数据内存的地址信号 <code class="font-mono">mem_addr</code> 分别是什么？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq4" data-correct="true">
+                  A. <code class="font-mono">pushq</code> 用 <code class="font-mono">valE</code>（减8后的新栈顶）；<code class="font-mono">popq</code> 用 <code class="font-mono">valA</code>（加8前的旧栈顶）
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq4" data-correct="false">
+                  B. 两者都使用 ALU 计算出的 <code class="font-mono">valE</code> 作为访存地址
+                </button>
+              </div>
+              <div id="mq4-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 5: Stage Hardware & Full HCL Control Logic        -->
+        <!-- (Slides 40-59)                                            -->
+        <!-- ========================================================= -->
+        <section id="sec-5" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-7">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 05 • Slides 40–59 (含 Exercises 4.19, 4.20, 4.23, 4.25)</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                5. 各阶段硬件电路组织与完整 HCL 控制逻辑
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-5" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <!-- Stage-by-Stage HCL Reference Cards -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 5.1 Fetch Logic (Slides 40-44) -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-blue-600 dark:text-blue-400 text-sm">① Fetch 取指阶段硬件与 HCL (Slides 40–44)</h4>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">含 Ex 4.19</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                指令内存从 <code class="font-mono">PC</code> 一次读出 10 字节：Byte 0 送 <code class="font-mono">Split</code> 拆为 <code class="font-mono">imem_icode:imem_ifun</code>；Bytes 1–9 送 <code class="font-mono">Align</code>，当 <code class="font-mono">need_regids=1</code> 时 Byte 1 拆为 <code class="font-mono">rA:rB</code>、Bytes 2–9 为 <code class="font-mono">valC</code>；否则 <code class="font-mono">rA=rB=0xF</code>、Bytes 1–8 直接作为 <code class="font-mono">valC</code>。
+              </p>
+              <pre class="bg-slate-900 text-slate-100 rounded-lg p-3 code-panel text-[11px] overflow-x-auto"><code>int icode = [ imem_error : INOP;  1 : imem_icode; ];
+int ifun  = [ imem_error : FNONE; 1 : imem_ifun;  ];
+
+bool instr_valid = icode in { INOP, IHALT, IRRMOVQ, IIRMOVQ,
+    IRMMOVQ, IMRMOVQ, IOPQ, IJXX, ICALL, IRET, IPUSHQ, IPOPQ };
+
+bool need_regids = icode in { IRRMOVQ, IOPQ, IPUSHQ, IPOPQ,
+    IIRMOVQ, IRMMOVQ, IMRMOVQ };
+
+# [Exercise 4.19 标准解答] 哪些指令包含 8 字节常数 valC？
+bool need_valC = icode in { IIRMOVQ, IRMMOVQ, IMRMOVQ, IJXX, ICALL };</code></pre>
+            </div>
+
+            <!-- 5.2 Decode & Write-Back Logic (Slides 45-48) -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-indigo-600 dark:text-indigo-400 text-sm">② Decode &amp; Write-Back 逻辑与 HCL (Slides 45–48)</h4>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">含 Ex 4.20</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                寄存器文件含读端口 <code class="font-mono">A, B</code> 与写端口 <code class="font-mono">E, M</code>。端口地址为 <code class="font-mono">0xF (RNONE)</code> 时禁止读写。注意 <code class="font-mono">dstE</code> 利用了 Execute 阶段生成的 <code class="font-mono">Cnd</code> 信号来实现条件传送写回取消！
+              </p>
+              <pre class="bg-slate-900 text-slate-100 rounded-lg p-3 code-panel text-[11px] overflow-x-auto"><code>int srcA = [
+    icode in { IRRMOVQ, IRMMOVQ, IOPQ, IPUSHQ } : rA;
+    icode in { IPOPQ, IRET } : RRSP;
+    1 : RNONE;
+];
+# [Exercise 4.20 标准解答] B 读端口源寄存器
+int srcB = [
+    icode in { IOPQ, IRMMOVQ, IMRMOVQ } : rB;
+    icode in { IPUSHQ, IPOPQ, ICALL, IRET } : RRSP;
+    1 : RNONE;
+];
+int dstE = [
+    icode in { IRRMOVQ } &amp;&amp; Cnd : rB;   # 条件不满足则落入 RNONE！
+    icode in { IIRMOVQ, IOPQ } : rB;
+    icode in { IPUSHQ, IPOPQ, ICALL, IRET } : RRSP;
+    1 : RNONE;
+];
+int dstM = [ icode in { IMRMOVQ, IPOPQ } : rA; 1 : RNONE; ];</code></pre>
+            </div>
+
+            <!-- 5.3 Execute Logic (Slides 49-52) -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-purple-600 dark:text-purple-400 text-sm">③ Execute 执行阶段硬件与 HCL (Slides 49–52)</h4>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">含 Ex 4.23</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                ALU 执行 <code class="font-mono">aluB OP aluA</code>。除 <code class="font-mono">IOPQ</code> 按 <code class="font-mono">ifun</code> 选择运算外，其余所有指令 ALU 一律执行加法 <code class="font-mono">ALUADD</code>；对于 <code class="font-mono">rrmovq/cmovXX</code> 和 <code class="font-mono">irmovq</code>，将 <code class="font-mono">aluB</code> 设为 <code class="font-mono">0</code> 实现加法透传。<strong>仅 <code class="font-mono">IOPQ</code> 允许更新条件码寄存器 CC</strong>。
+              </p>
+              <pre class="bg-slate-900 text-slate-100 rounded-lg p-3 code-panel text-[11px] overflow-x-auto"><code>int aluA = [
+    icode in { IRRMOVQ, IOPQ } : valA;
+    icode in { IIRMOVQ, IRMMOVQ, IMRMOVQ } : valC;
+    icode in { ICALL, IPUSHQ } : -8;
+    icode in { IRET, IPOPQ } : 8;
+];
+# [Exercise 4.23 标准解答] ALU B 输入（注意透传指令填 0）
+int aluB = [
+    icode in { IRMMOVQ, IMRMOVQ, IOPQ, ICALL,
+               IPUSHQ, IRET, IPOPQ } : valB;
+    icode in { IRRMOVQ, IIRMOVQ } : 0;
+];
+int alufun = [ icode == IOPQ : ifun; 1 : ALUADD; ];
+bool set_cc = (icode == IOPQ);</code></pre>
+            </div>
+
+            <!-- 5.4 Memory & PC Update Logic (Slides 53-59) -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">④ Memory、Stat 与 PC Update HCL (Slides 53–59)</h4>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">含 Ex 4.25</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <span class="font-semibold text-rose-600 dark:text-rose-400">课件勘误提示：</span>Slide 55 图表中 <code class="font-mono">mrmovq</code> 行印作 <code class="font-mono">valE ← M8[valE]</code>，实际应为 <strong><code class="font-mono">valM ← M8[valE]</code>（从内存读数据）</strong>。
+              </p>
+              <pre class="bg-slate-900 text-slate-100 rounded-lg p-3 code-panel text-[11px] overflow-x-auto"><code>bool mem_read  = icode in { IMRMOVQ, IPOPQ, IRET };
+bool mem_write = icode in { IRMMOVQ, IPUSHQ, ICALL };
+int mem_addr = [
+    icode in { IRMMOVQ, IPUSHQ, ICALL, IMRMOVQ } : valE;
+    icode in { IPOPQ, IRET } : valA;
+];
+# [Exercise 4.25 标准解答] 写入内存的数据源（call 写返回地址 valP）
+int mem_data = [
+    icode in { IRMMOVQ, IPUSHQ } : valA;
+    icode == ICALL : valP;
+];
+int Stat = [
+    imem_error || dmem_error : SADR;
+    !instr_valid             : SINS;
+    icode == IHALT           : SHLT;
+    1                        : SAOK;
+];
+int new_pc = [
+    icode == ICALL : valC;
+    icode == IJXX &amp;&amp; Cnd : valC;
+    icode == IRET : valM;
+    1 : valP;
+];</code></pre>
+            </div>
+          </div>
+
+          <!-- ===================================================== -->
+          <!-- INTERACTIVE DIAGRAM 2: HCL & PRIORITY MUX LIVE LAB    -->
+          <!-- ===================================================== -->
+          <div id="lab-hcl-mux" class="scroll-mt-20 rounded-2xl border-2 border-indigo-500/40 dark:border-indigo-500/30 bg-slate-50 dark:bg-slate-950/70 overflow-hidden shadow-md">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-xs font-bold rounded bg-white/20 font-mono">LAB 02</span>
+                <h4 class="font-bold text-sm sm:text-base">动态交互图解 2：HCL 控制逻辑与硬件优先级 MUX 实时求值实验室</h4>
+              </div>
+              <span class="text-xs text-indigo-100">切换输入激励，观察 HCL 顺序分支匹配与 MUX 选通路径</span>
+            </div>
+
+            <!-- Input Stimulus Controls -->
+            <div class="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center text-xs">
+              <div class="lg:col-span-2">
+                <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">观察的 HCL 控制块：</label>
+                <select id="hcl-block-select" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-mono font-semibold">
+                  <option value="dstE">dstE (Write-back E端口目标寄存器)</option>
+                  <option value="aluA">aluA (ALU 输入端口 A 选择)</option>
+                  <option value="aluB">aluB (ALU 输入端口 B 选择 - Ex 4.23)</option>
+                  <option value="mem_addr">mem_addr (数据内存地址选择)</option>
+                  <option value="Stat">Stat (处理器异常与停机状态码)</option>
+                  <option value="new_pc">new_pc (下一周期 PC 地址选择)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">输入指令 (icode)：</label>
+                <select id="hcl-icode-select" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-mono">
+                  <option value="IRRMOVQ">2: IRRMOVQ / cmovXX</option>
+                  <option value="IIRMOVQ">3: IIRMOVQ</option>
+                  <option value="IRMMOVQ">4: IRMMOVQ</option>
+                  <option value="IMRMOVQ">5: IMRMOVQ</option>
+                  <option value="IOPQ">6: IOPQ</option>
+                  <option value="IJXX">7: IJXX</option>
+                  <option value="ICALL">8: ICALL</option>
+                  <option value="IRET">9: IRET</option>
+                  <option value="IPUSHQ">A: IPUSHQ</option>
+                  <option value="IPOPQ">B: IPOPQ</option>
+                  <option value="IHALT">0: IHALT</option>
+                  <option value="INOP">1: INOP</option>
+                  <option value="IINVALID">F: 非法指令 (0xF)</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2 flex flex-wrap gap-3 pt-2 sm:pt-4">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <input id="hcl-cnd-chk" type="checkbox" checked class="rounded text-indigo-600" />
+                  <span class="font-mono font-semibold">Cnd = 1</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <input id="hcl-imem-chk" type="checkbox" class="rounded text-rose-600" />
+                  <span class="font-mono font-semibold">imem_error</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <input id="hcl-dmem-chk" type="checkbox" class="rounded text-rose-600" />
+                  <span class="font-mono font-semibold">dmem_error</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- MUX SVG + Line-by-line HCL Evaluator -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800">
+              <div class="lg:col-span-6 p-4 bg-white dark:bg-slate-900/60 flex items-center justify-center">
+                <svg id="hcl-mux-svg" viewBox="0 0 460 270" class="w-full max-w-[450px] h-auto select-none" aria-label="HCL 硬件多路选择器实时求值图"></svg>
+              </div>
+              <div class="lg:col-span-6 p-5 space-y-3 bg-slate-900 text-slate-100 flex flex-col justify-between">
+                <div>
+                  <div class="text-[11px] text-slate-400 mb-2 flex justify-between">
+                    <span>HCL Case 逐行顺序求值追踪（绿色为首个命中胜出分支）：</span>
+                    <span id="hcl-win-badge" class="font-mono font-bold text-emerald-400"></span>
+                  </div>
+                  <div id="hcl-code-lines" class="code-panel text-xs space-y-1"></div>
+                </div>
+                <div id="hcl-note-box" class="text-xs text-slate-300 bg-slate-800/90 rounded-lg p-3 border border-slate-700 leading-relaxed"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 5 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 5：为什么地址计算指令不会破坏条件码寄存器 <code class="font-mono">CC</code>？</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq5">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                在 SEQ 中，<code class="font-mono">rmmovq</code>、<code class="font-mono">pushq</code>、<code class="font-mono">call</code> 都会在 Execute 阶段使用 ALU 做加减运算，ALU 每次运算都会产生新的零标志/符号标志输出。为什么这些指令没有改写 <code class="font-mono">CC</code> 寄存器？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq5" data-correct="true">
+                  A. 控制信号 <code class="font-mono">set_cc = (icode == IOPQ)</code> 为 0，禁止了 <code class="font-mono">CC</code> 寄存器在时钟上升沿锁存新值
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq5" data-correct="false">
+                  B. 这些指令走了单独的地址加法器，根本没有经过主 ALU
+                </button>
+              </div>
+              <div id="mq5-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 6: SEQ Timing, Multi-Cycle Operation & Summary    -->
+        <!-- (Slides 60-65)                                            -->
+        <!-- ========================================================= -->
+        <section id="sec-6" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-7">
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Chapter 06 • Slides 60–65</span>
+              <h3 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
+                6. SEQ 时钟时序演进、“永不回读”原则与性能局限
+              </h3>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer select-none border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" data-sec="sec-6" />
+              <span>已掌握本章</span>
+            </label>
+          </div>
+
+          <!-- No Reading Back & Clock Rising Rule (Slide 60) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-5 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+              <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                为什么没有专门的“阶段顺序控制器”？（Slide 60）
+              </h4>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                在硬件上，Fetch → Decode → Execute → Memory 并不是靠微程序分步调度的，而是<strong>一整片连通的组合逻辑网络</strong>（涵盖指令内存读、寄存器文件读、数据内存读、ALU 与 HCL 控制块）！
+              </p>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                之所以能等价于顺序完成六阶段，遵循的是<strong>“永不回读（No Reading Back）”黄金准则</strong>：<strong>处理器从不需要为了完成当前指令的执行而去读取由该指令自己更新的状态！</strong>（例如 <code class="font-mono">pushq %rsp</code> 压入的是旧 <code class="font-mono">%rsp</code>；所有新状态 <code class="font-mono">PC, CC, RegFile, DataMem</code> 统一推迟到<strong>周期末尾的下一个时钟上升沿</strong>同时写入！）
+              </p>
+            </div>
+
+            <!-- 5-Cycle Classic Program from Slides 61-64 -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-900 text-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>PPT 经典 5 周期追踪程序（Slides 61–64）</span>
+                <span class="font-mono text-emerald-400">初态 CC = 100 (ZF=1,SF=0,OF=0)</span>
+              </div>
+              <pre class="code-panel text-xs leading-relaxed overflow-x-auto"><code>Cycle 1 | 0x000: irmovq $0x100, %rbx   # %rbx &lt;-- 0x100
+Cycle 2 | 0x00a: irmovq $0x200, %rdx   # %rdx &lt;-- 0x200
+Cycle 3 | 0x014: addq   %rdx, %rbx     # %rbx &lt;-- 0x300, CC &lt;-- 000
+Cycle 4 | 0x016: je     dest           # ZF=0 =&gt; Not taken (PC &lt;-- 0x01f)
+Cycle 5 | 0x01f: rmmovq %rbx, 0(%rdx)  # M8[0x200] &lt;-- 0x300</code></pre>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                关键观察点：在 <strong>Cycle 3 期间</strong>，状态寄存器始终保持 <code class="font-mono">PC=0x014, %rbx=0x100, CC=100</code>；组合逻辑在周期内算出待写入值 <code class="font-mono">0x300, CC=000, newPC=0x016</code>，直到 <strong>Cycle 4 开始的时钟上升沿</strong>才瞬间锁存进状态元件！
+              </p>
+            </div>
+          </div>
+
+          <!-- ===================================================== -->
+          <!-- INTERACTIVE DIAGRAM 3: CANVAS CLOCK WAVEFORM &        -->
+          <!-- CRITICAL PATH DELAY SIMULATOR (Slides 60-65)          -->
+          <!-- ===================================================== -->
+          <div id="lab-clock-wave" class="scroll-mt-20 rounded-2xl border-2 border-emerald-500/40 dark:border-emerald-500/30 bg-slate-50 dark:bg-slate-950/70 overflow-hidden shadow-md">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-xs font-bold rounded bg-white/20 font-mono">LAB 03</span>
+                <h4 class="font-bold text-sm sm:text-base">动态交互图解 3：SEQ 时钟边沿锁存示波器 &amp; 关键路径延迟定量分析仪</h4>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs bg-black/20 p-1 rounded-lg">
+                <button id="cw-mode-trace" type="button" class="px-3 py-1 rounded-md bg-white text-emerald-900 font-bold transition">
+                  模式 A：5 周期时钟边沿追踪 (Slides 61-64)
+                </button>
+                <button id="cw-mode-delay" type="button" class="px-3 py-1 rounded-md text-white hover:bg-white/15 font-semibold transition">
+                  模式 B：关键路径与利用率调参 (Slide 65)
+                </button>
+              </div>
+            </div>
+
+            <!-- Mode A Controls: Intra-cycle & Edge Phase Slider -->
+            <div id="cw-controls-trace" class="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs">
+                  <button id="cw-prev-step" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">◀ 上一时刻</button>
+                  <button id="cw-auto-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 font-bold">▶ 自动演进</button>
+                  <button id="cw-next-step" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold">下一时刻 ▶</button>
+                </div>
+                <div id="cw-phase-title" class="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 font-mono"></div>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="font-mono text-slate-500 shrink-0">时间轴快照：</span>
+                <input id="cw-step-slider" type="range" min="0" max="7" value="2" class="w-full accent-emerald-600 cursor-pointer" />
+                <span id="cw-step-num" class="font-mono font-bold w-12 text-right">3 / 8</span>
+              </div>
+            </div>
+
+            <!-- Mode B Controls: Hardware Unit Propagation Delay Sliders -->
+            <div id="cw-controls-delay" class="hidden p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div>
+                <div class="flex justify-between font-mono mb-1"><span>指令内存 t_imem</span><strong id="lbl-timem">250 ps</strong></div>
+                <input id="sl-timem" type="range" min="100" max="500" step="10" value="250" class="w-full accent-blue-600" />
+              </div>
+              <div>
+                <div class="flex justify-between font-mono mb-1"><span>寄存器读 t_reg</span><strong id="lbl-treg">120 ps</strong></div>
+                <input id="sl-treg" type="range" min="50" max="300" step="10" value="120" class="w-full accent-indigo-600" />
+              </div>
+              <div>
+                <div class="flex justify-between font-mono mb-1"><span>ALU 运算 t_alu</span><strong id="lbl-talu">200 ps</strong></div>
+                <input id="sl-talu" type="range" min="80" max="450" step="10" value="200" class="w-full accent-purple-600" />
+              </div>
+              <div>
+                <div class="flex justify-between font-mono mb-1"><span>数据内存 t_dmem</span><strong id="lbl-tdmem">250 ps</strong></div>
+                <input id="sl-tdmem" type="range" min="100" max="500" step="10" value="250" class="w-full accent-emerald-600" />
+              </div>
+            </div>
+
+            <!-- HTML5 Canvas Viewport -->
+            <div class="p-4 bg-slate-950 flex flex-col items-center">
+              <canvas id="seq-wave-canvas" width="900" height="370" class="w-full max-w-[900px] h-auto rounded-xl border border-slate-800"></canvas>
+              <p id="cw-caption" class="mt-3 text-xs text-slate-300 text-center max-w-3xl leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- SEQ Summary & Limitations (Slide 65) -->
+          <div class="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/25 p-5 space-y-3">
+            <h4 class="font-bold text-rose-800 dark:text-rose-300 text-base flex items-center gap-2">
+              <span>Slide 65 总结：SEQ 顺序实现的成就与致命性能瓶颈（Limitations）</span>
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="font-bold text-emerald-600 dark:text-emerald-400">✔ 结构化实现成就（Implementation）</div>
+                <ul class="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-300">
+                  <li>将每条复杂指令分解为标准化的六步简单操作</li>
+                  <li>所有指令类型共享同一套自底向上的通用数据流</li>
+                  <li>仅组装寄存器、存储器与预定义组合逻辑块，通过简洁的 HCL 控制逻辑粘合即可完整运行</li>
+                </ul>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div class="font-bold text-rose-600 dark:text-rose-400">✖ 为什么慢到无法直接实用？（Too Slow to be Practical）</div>
+                <ul class="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-300">
+                  <li><strong>单周期关键路径过长：</strong>信号必须在同一周期内串行穿过指令内存、寄存器文件、ALU 和数据内存：
+                    \[T_{\text{cycle}} \ge t_{\text{imem}} + t_{\text{reg}} + t_{\text{ALU}} + t_{\text{dmem}} + t_{\text{setup}}\]
+                  </li>
+                  <li><strong>硬件利用率极低：</strong>时钟频率被迫降得极慢，每个硬件单元在周期内仅活跃一小段时间片，其余时间全部空闲等待 → <strong>破局之道：引入流水线（Pipelining）！</strong></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Quiz 6 -->
+          <details class="group rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/50 dark:bg-indigo-950/30 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3.5 flex items-center justify-between font-semibold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+              <span>⚡ 随堂小测 6：精确辨析周期内的状态值（Slides 61–63）</span>
+              <span class="text-xs text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+            </summary>
+            <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/60" data-mini-quiz="mq6">
+              <p class="text-slate-700 dark:text-slate-200 font-medium">
+                在 Slide 62 的程序中，Cycle 3 执行 <code class="font-mono">0x014: addq %rdx, %rbx</code>（把 <code class="font-mono">0x200</code> 加到 <code class="font-mono">0x100</code> 上）。在 <strong>Cycle 3 即将结束、但 Cycle 4 的时钟上升沿尚未到来前</strong>的那一微秒，寄存器文件中存储的 <code class="font-mono">%rbx</code> 值是多少？
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq6" data-correct="true">
+                  A. 仍然是 <code class="font-mono">0x100</code>（新结果 <code class="font-mono">0x300</code> 正停留在写端口输入线上等待 Cycle 4 上升沿锁存）
+                </button>
+                <button type="button" class="mq-opt text-left px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition" data-mq="mq6" data-correct="false">
+                  B. 已经变成 <code class="font-mono">0x300</code>（ALU 一算完就立刻写入了寄存器文件）
+                </button>
+              </div>
+              <div id="mq6-feedback" class="hidden rounded-lg p-3 text-xs leading-relaxed"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- COMPREHENSIVE FINAL QUIZ (12 Questions: MCQ + TF + Short) -->
+        <!-- ========================================================= -->
+        <section id="sec-quiz" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl shadow-md border-2 border-indigo-500/30 p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+            <div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200">
+                FINAL ASSESSMENT • 12 题全考点覆盖
+              </span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
+                综合通关测验：Y86-64 顺序处理器（SEQ）
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                涵盖单选（7题）、判断（3题）与 HCL 设计/场景简答（2题）。作答即刻判分并展示详尽底层解析。
+              </p>
+            </div>
+
+            <!-- Live Score & Filter Controls -->
+            <div class="flex flex-wrap items-center gap-3 bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="pr-3 border-r border-slate-200 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">当前得分</div>
+                <div class="text-lg font-extrabold font-mono text-indigo-600 dark:text-indigo-400">
+                  <span id="quiz-score-num">0</span> / <span id="quiz-total-num">12</span>
+                </div>
+              </div>
+              <div class="pr-3 border-r border-slate-200 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">已作答</div>
+                <div id="quiz-answered-num" class="text-sm font-bold font-mono text-slate-700 dark:text-slate-200">0 / 12</div>
+              </div>
+              <button id="quiz-wrong-filter-btn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                仅看错题 (0)
+              </button>
+              <button id="quiz-reset-btn" type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition">
+                重置测验
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Quiz List Container -->
+          <div id="final-quiz-container" class="space-y-5"></div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-400 dark:text-slate-500 py-6 border-t border-slate-200 dark:border-slate-800">
+          基于 CS:APP 第 4 章 4.3 节《Processor Architecture III: Sequential Implementation》65 页原版课件构建 • 单文件离线交互式学习系统
+        </footer>
+
+      <!-- AUTHOR_ATTRIBUTION_BOTTOM -->
+      <div class="pt-6 pb-10 mt-8 border-t border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <div class="pt-1"><a href="index.html" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">← 返回《计算机系统基础（一学期）》课程总首页</a></div>
+      </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal for Original PPT Figures (non-empty valid initial src) -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 sm:p-8">
+    <div class="relative max-w-4xl w-full bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-700 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3 bg-slate-100 dark:bg-slate-800 flex items-center justify-between border-b border-slate-200 dark:border-slate-700">
+        <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">PPT 原始配图高清检视</span>
+        <button id="lightbox-close-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-rose-500 hover:text-white text-xs font-bold transition">
+          ✕ 关闭 (ESC)
+        </button>
+      </div>
+      <div class="p-6 overflow-auto bg-white flex justify-center items-center flex-1">
+        <img id="lightbox-img" src="assets/4.3-sequential/slide_39_img_1.png" alt="PPT 原图放大预览" class="max-h-[72vh] w-auto object-contain" />
+      </div>
+      <div id="lightbox-caption" class="px-5 py-3 bg-slate-50 dark:bg-slate-900 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-800"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+       * 1. Safe LocalStorage Helpers & Theme Controller
+       * ========================================================= */
+      function safeGet(key, fallback) {
+        try {
+          var v = window.localStorage.getItem(key);
+          return v !== null ? v : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function safeSet(key, val) {
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) {}
+      }
+
+      var htmlEl = document.documentElement;
+      var savedTheme = safeGet('seq_theme_4_3', '');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        htmlEl.classList.add('dark');
+      }
+
+      var themeBtn = document.getElementById('theme-toggle-btn');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var isDark = htmlEl.classList.toggle('dark');
+          safeSet('seq_theme_4_3', isDark ? 'dark' : 'light');
+          drawWaveCanvas();
+        });
+      }
+
+      /* =========================================================
+       * 2. Collapsible Sidebar TOC, ScrollSpy & Mastery Progress
+       * ========================================================= */
+      var sidebar = document.getElementById('toc-sidebar');
+      var backdrop = document.getElementById('sidebar-backdrop');
+      var toggleBtn = document.getElementById('sidebar-toggle-btn');
+      var desktopCollapsed = false;
+
+      function toggleSidebar() {
+        var isDesktop = window.innerWidth >= 1024;
+        if (isDesktop) {
+          desktopCollapsed = !desktopCollapsed;
+          if (desktopCollapsed) {
+            sidebar.classList.add('lg:w-0', 'lg:border-r-0', 'lg:opacity-0');
+            sidebar.classList.remove('lg:w-72');
+          } else {
+            sidebar.classList.remove('lg:w-0', 'lg:border-r-0', 'lg:opacity-0');
+            sidebar.classList.add('lg:w-72');
+          }
+        } else {
+          var hidden = sidebar.classList.contains('-translate-x-full');
+          if (hidden) {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+          } else {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+          }
+        }
+      }
+
+      if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
+      if (backdrop) {
+        backdrop.addEventListener('click', function () {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        });
+      }
+
+      // Close mobile drawer when clicking a TOC link
+      var tocLinks = document.querySelectorAll('#toc-sidebar a');
+      tocLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          if (window.innerWidth < 1024) {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+          }
+        });
+      });
+
+      // Mastery Progress Tracking
+      var TOTAL_SECS = 6;
+      var masteryState = {};
+      try {
+        var rawM = safeGet('seq_mastery_4_3', '{}');
+        masteryState = JSON.parse(rawM) || {};
+      } catch (e) {
+        masteryState = {};
+      }
+
+      function syncMasteryUI() {
+        var checks = document.querySelectorAll('.mastery-check');
+        checks.forEach(function (chk) {
+          var s = chk.getAttribute('data-sec');
+          chk.checked = !!masteryState[s];
+        });
+        var count = 0;
+        for (var i = 1; i <= TOTAL_SECS; i++) {
+          if (masteryState['sec-' + i]) count++;
+        }
+        var pct = Math.round((count / TOTAL_SECS) * 100);
+        var hBar = document.getElementById('header-progress-bar');
+        var hTxt = document.getElementById('header-progress-text');
+        var sBar = document.getElementById('sidebar-progress-bar');
+        var sPct = document.getElementById('sidebar-progress-pct');
+        if (hBar) hBar.style.width = pct + '%';
+        if (hTxt) hTxt.textContent = count + '/' + TOTAL_SECS;
+        if (sBar) sBar.style.width = pct + '%';
+        if (sPct) sPct.textContent = pct + '%';
+      }
+
+      document.querySelectorAll('.mastery-check').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+          var s = chk.getAttribute('data-sec');
+          masteryState[s] = chk.checked;
+          safeSet('seq_mastery_4_3', JSON.stringify(masteryState));
+          syncMasteryUI();
+        });
+      });
+
+      var resetProgBtn = document.getElementById('reset-progress-btn');
+      if (resetProgBtn) {
+        resetProgBtn.addEventListener('click', function () {
+          masteryState = {};
+          safeSet('seq_mastery_4_3', '{}');
+          syncMasteryUI();
+        });
+      }
+      syncMasteryUI();
+
+      // ScrollSpy via IntersectionObserver
+      if ('IntersectionObserver' in window) {
+        var spyObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              var id = entry.target.id;
+              document.querySelectorAll('.toc-row').forEach(function (row) {
+                if (row.getAttribute('data-sec') === id) {
+                  row.classList.add('bg-blue-50', 'dark:bg-blue-950/60', 'ring-1', 'ring-blue-400/40');
+                } else {
+                  row.classList.remove('bg-blue-50', 'dark:bg-blue-950/60', 'ring-1', 'ring-blue-400/40');
+                }
+              });
+            }
+          });
+        }, { rootMargin: '-20% 0px -65% 0px', threshold: 0.05 });
+
+        for (var sIdx = 1; sIdx <= TOTAL_SECS; sIdx++) {
+          var secEl = document.getElementById('sec-' + sIdx);
+          if (secEl) spyObserver.observe(secEl);
+        }
+      }
+
+      /* =========================================================
+       * 3. Lightbox Controller
+       * ========================================================= */
+      var lbModal = document.getElementById('lightbox-modal');
+      var lbImg = document.getElementById('lightbox-img');
+      var lbCap = document.getElementById('lightbox-caption');
+      var lbClose = document.getElementById('lightbox-close-btn');
+
+      document.querySelectorAll('.lightbox-trigger').forEach(function (img) {
+        img.addEventListener('click', function () {
+          lbImg.src = img.getAttribute('src');
+          lbCap.textContent = img.getAttribute('data-caption') || img.getAttribute('alt') || '';
+          lbModal.classList.remove('hidden');
+          lbModal.classList.add('flex');
+        });
+      });
+
+      function closeLightbox() {
+        lbModal.classList.add('hidden');
+        lbModal.classList.remove('flex');
+      }
+      if (lbClose) lbClose.addEventListener('click', closeLightbox);
+      if (lbModal) {
+        lbModal.addEventListener('click', function (e) {
+          if (e.target === lbModal) closeLightbox();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      /* =========================================================
+       * 4. In-Chapter Mini Quizzes (mq1 ~ mq6)
+       * ========================================================= */
+      var miniQuizNotes = {
+        mq1: '解析：call Dest (8:0 Dest) 与 jXX Dest (7:fn Dest) 均不需要寄存器指示符字节（need_regids = 0），因此 8 字节目标地址 valC 直接存放在 PC+1 ~ PC+8，总长 1 + 8 = 9 字节；而 irmovq 需要指明目标寄存器 rB（Byte 1 为 F:rB），所以总长 10 字节。',
+        mq2: '解析：HCL 的 Case 表达式 [ a : A; b : B; ... ] 严格按照书写先后顺序求值，返回第一个测试条件为真的分支值。当 x = 8 时，第一行 x > 0 首先成立，直接输出 10，不再进入后续分支。',
+        mq3: '解析：Y86-64 采用冯·诺依曼统一地址空间。SEQ 框图中的 Instruction memory 与 Data memory 访问的是同一个主存物理空间，只是为了在单周期内同时支持取指与数据访存而提供独立的读端口和读写端口。',
+        mq4: '解析：Y86-64 栈向低地址增长。pushq 先把 %rsp 减 8 得到新栈顶 valE，并向新栈顶 M8[valE] 写入数据；popq 则从尚未加 8 的旧栈顶 valA (在 Decode 阶段读入 valA <- R[%rsp]) 读出数据，同时用 ALU 算出加 8 后的新栈顶 valE 写回 %rsp。',
+        mq5: '解析：所有指令共用同一个主 ALU，但条件码寄存器 CC 受控于写使能信号 bool set_cc = (icode == IOPQ);。只有算术/逻辑运算指令 OPq 才允许在时钟上升沿更新 CC，有效地址计算和栈指针增减不会污染 CC。',
+        mq6: '解析：存储元件仅在时钟上升沿加载新状态！在 Cycle 3 内部直到 Cycle 4 上升沿到来前，寄存器文件中的 %rbx 一直保持旧值 0x100，而新结果 0x300 只是稳定在组合逻辑输出端（写端口输入线）等待上升沿锁存。'
+      };
+
+      document.querySelectorAll('.mq-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mqId = btn.getAttribute('data-mq');
+          var isOk = btn.getAttribute('data-correct') === 'true';
+          var siblings = document.querySelectorAll('.mq-opt[data-mq="' + mqId + '"]');
+          siblings.forEach(function (s) {
+            s.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50');
+          });
+          if (isOk) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+          } else {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50');
+          }
+          var fb = document.getElementById(mqId + '-feedback');
+          if (fb) {
+            fb.classList.remove('hidden', 'bg-emerald-100/80', 'text-emerald-900', 'dark:bg-emerald-950/70', 'dark:text-emerald-200', 'bg-rose-100/80', 'text-rose-900', 'dark:bg-rose-950/70', 'dark:text-rose-200');
+            if (isOk) {
+              fb.classList.add('bg-emerald-100/80', 'text-emerald-900', 'dark:bg-emerald-950/70', 'dark:text-emerald-200');
+              fb.textContent = '✔ 回答正确！' + miniQuizNotes[mqId];
+            } else {
+              fb.classList.add('bg-rose-100/80', 'text-rose-900', 'dark:bg-rose-950/70', 'dark:text-rose-200');
+              fb.textContent = '✘ 再想想看！' + miniQuizNotes[mqId];
+            }
+          }
+        });
+      });
+
+      /* =========================================================
+       * 5. LAB 01: SEQ 6-Stage Datapath Simulator
+       * ========================================================= */
+      var stageNames = ['1. Fetch', '2. Decode', '3. Execute', '4. Memory', '5. Write Back', '6. PC Update'];
+      var dpData = [
+        {
+          key: 'opq', label: 'OPq (subq)', syntax: 'OPq rA, rB', asm: '0x014: subq %rdx, %rbx',
+          signals: { icode: '6 (IOPQ)', ifun: '1 (subq)', rA: '2 (%rdx)', rB: '3 (%rbx)', valP: '0x016', valA: '0x050', valB: '0x180', valE: '0x130', CC: '000 (Z=0)', dstE: '3 (%rbx)', newPC: '0x016' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalP       <- PC + 2', desc: '从 PC 读 2 字节：拆出 icode=6, ifun=1 (subq) 及寄存器号 rA=%rdx, rB=%rbx；PC 加法器计算顺序地址 valP = PC + 2。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[rA]\nvalB <- R[rB]', desc: 'srcA=rA, srcB=rB，从寄存器文件双读端口异步读出两个源操作数 valA 与 valB。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB OP valA\nSet CC', desc: 'ALU 执行 valB - valA (0x180 - 0x050 = 0x130)；因为 icode==IOPQ，set_cc=1，准备在上升沿更新条件码寄存器 CC。', units: ['alu', 'cc'], wires: ['w-vala-alu', 'w-valb-alu', 'w-alu-cc'] },
+            { rtl: '(No memory operation)', desc: '算术逻辑指令不访问数据内存（mem_read=0, mem_write=0），此阶段空闲直通。', units: [], wires: [] },
+            { rtl: 'R[rB] <- valE', desc: 'dstE = rB (%rbx)，将 ALU 计算结果 valE 送入寄存器文件写端口 E（待时钟上升沿写入）。', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valP', desc: 'New PC 控制逻辑选择顺序下一条指令地址 valP (0x016)，待时钟上升沿更新 PC。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'rmmovq', label: 'rmmovq', syntax: 'rmmovq rA, D(rB)', asm: '0x020: rmmovq %rbx, 8(%rdx)',
+          signals: { icode: '4', ifun: '0', rA: '3 (%rbx)', rB: '2 (%rdx)', valC: '0x008', valP: '0x02a', valA: '0x300', valB: '0x200', valE: '0x208', mem_addr: '0x208', newPC: '0x02a' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalC       <- M8[PC+2]\nvalP       <- PC + 10', desc: '读取全部 10 字节指令：提取 rA, rB 与 8 字节偏移量 D (valC=8)，计算 valP = PC + 10。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[rA]\nvalB <- R[rB]', desc: '读取待存储的数据寄存器 valA = R[rA] 以及基址寄存器 valB = R[rB]。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + valC', desc: '复用主 ALU 计算内存有效地址 valE = 0x200 + 8 = 0x208（alufun=ALUADD，且 set_cc=0 不改写 CC）。', units: ['alu'], wires: ['w-valb-alu', 'w-valc'] },
+            { rtl: 'M8[valE] <- valA', desc: 'mem_write=1，以 valE (0x208) 为地址、valA (0x300) 为写入数据，在时钟上升沿写入数据内存。', units: ['dmem'], wires: ['w-vale-mem', 'w-vala-mem'] },
+            { rtl: '(No register write-back)', desc: '内存写指令不修改任何寄存器，dstE = dstM = 0xF (RNONE)。', units: [], wires: [] },
+            { rtl: 'PC <- valP', desc: '选择顺序地址 valP (0x02a) 更新 PC。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'mrmovq', label: 'mrmovq', syntax: 'mrmovq D(rB), rA', asm: '0x02a: mrmovq 8(%rdx), %rax',
+          signals: { icode: '5', ifun: '0', rA: '0 (%rax)', rB: '2 (%rdx)', valC: '0x008', valP: '0x034', valB: '0x200', valE: '0x208', valM: '0x300', dstM: '0 (%rax)', newPC: '0x034' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalC       <- M8[PC+2]\nvalP       <- PC + 10', desc: '读取 10 字节指令，提取目标寄存器 rA、基址寄存器 rB 与偏移量 valC，计算 valP = PC + 10。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valB <- R[rB]', desc: '仅需通过端口 B 读取基址寄存器 valB = R[rB]（端口 A 不需要，srcA = RNONE）。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + valC', desc: 'ALU 计算内存读取有效地址 valE = valB + valC = 0x208。', units: ['alu'], wires: ['w-valb-alu', 'w-valc'] },
+            { rtl: 'valM <- M8[valE]', desc: 'mem_read=1，以 valE 为地址从数据内存异步读出 8 字节数据 valM = 0x300。', units: ['dmem'], wires: ['w-vale-mem'] },
+            { rtl: 'R[rA] <- valM', desc: '通过写端口 M（dstM = rA）将内存读出的 valM 写回目标寄存器 %rax！', units: ['regfile'], wires: ['w-valm-wb'] },
+            { rtl: 'PC <- valP', desc: '选择顺序地址 valP (0x034) 更新 PC。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'irmovq', label: 'irmovq (Ex4.13)', syntax: 'irmovq V, rB', asm: '0x000: irmovq $0x100, %rbx',
+          signals: { icode: '3', ifun: '0', rA: 'F (RNONE)', rB: '3 (%rbx)', valC: '0x100', valP: '0x00a', aluA: '0x100', aluB: '0x0', valE: '0x100', dstE: '3 (%rbx)', newPC: '0x00a' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalC       <- M8[PC+2]\nvalP       <- PC + 10', desc: '[Exercise 4.13] 读取 10 字节：Byte 1 高半字节为 0xF，低半字节为目标 rB；Bytes 2-9 为立即数 valC = 0x100。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: '(No register read)', desc: '立即数传送无需读取任何源寄存器，srcA = srcB = 0xF (RNONE)。', units: [], wires: [] },
+            { rtl: 'valE <- 0 + valC', desc: '控制逻辑令 aluA = valC, aluB = 0，利用 ALU 加法将立即数原样透传到 valE = 0x100！', units: ['alu'], wires: ['w-valc'] },
+            { rtl: '(No memory operation)', desc: '不访问数据内存。', units: [], wires: [] },
+            { rtl: 'R[rB] <- valE', desc: 'dstE = rB (%rbx)，通过写端口 E 将立即数写入目标寄存器。', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valP', desc: '更新 PC 为 valP = PC + 10 (0x00a)。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'pushq', label: 'pushq (Ex4.14)', syntax: 'pushq rA', asm: '0x030: pushq %rbx',
+          signals: { icode: 'A', ifun: '0', rA: '3 (%rbx)', rB: 'F', valP: '0x032', valA: '0x300', valB: '0x100(%rsp)', valE: '0x0f8', mem_addr: '0x0f8', dstE: '4 (%rsp)', newPC: '0x032' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalP       <- PC + 2', desc: '[Exercise 4.14] 读取 2 字节：提取源寄存器 rA = %rbx（rB = 0xF），计算 valP = PC + 2。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[rA]\nvalB <- R[%rsp]', desc: '端口 A 读待压栈数据 valA = R[rA]，端口 B 读当前栈指针 valB = R[%rsp] (0x100)。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + (-8)', desc: 'aluA = -8, aluB = valB，ALU 将栈指针减 8 得到新栈顶地址 valE = 0x0f8。', units: ['alu'], wires: ['w-valb-alu'] },
+            { rtl: 'M8[valE] <- valA', desc: '以减 8 后的新栈顶 valE (0x0f8) 为地址，将 valA 写入栈内存！', units: ['dmem'], wires: ['w-vale-mem', 'w-vala-mem'] },
+            { rtl: 'R[%rsp] <- valE', desc: 'dstE = RRSP (4)，将减 8 后的新栈指针 valE 写回 %rsp。', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valP', desc: '顺序更新 PC <- valP (0x032)。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'popq', label: 'popq', syntax: 'popq rA', asm: '0x032: popq %rax',
+          signals: { icode: 'B', ifun: '0', rA: '0 (%rax)', rB: 'F', valP: '0x034', valA: '0x0f8(%rsp)', valB: '0x0f8(%rsp)', valE: '0x100', valM: '0x300', dstE: '4(%rsp)', dstM: '0(%rax)' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalP       <- PC + 2', desc: '读取 2 字节：提取目标寄存器 rA = %rax，计算 valP = PC + 2。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[%rsp]\nvalB <- R[%rsp]', desc: '精妙设计：srcA 与 srcB 同时设为 RRSP，双份读出旧栈指针 0x0f8！一份留作访存地址，一份送 ALU 加 8。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + 8', desc: 'aluA = +8, aluB = valB，ALU 计算弹出后的新栈指针 valE = 0x0f8 + 8 = 0x100。', units: ['alu'], wires: ['w-valb-alu'] },
+            { rtl: 'valM <- M8[valA]', desc: '注意！mem_addr 选择旧栈顶 valA (0x0f8)，从栈顶读出数据 valM = 0x300。', units: ['dmem'], wires: ['w-vala-mem'] },
+            { rtl: 'R[%rsp] <- valE\nR[rA]   <- valM', desc: '双端口同时写回！端口 E 更新栈指针 R[%rsp] <- 0x100，端口 M 写入弹出值 R[%rax] <- 0x300。', units: ['regfile'], wires: ['w-vale-wb', 'w-valm-wb'] },
+            { rtl: 'PC <- valP', desc: '顺序更新 PC <- valP (0x034)。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'cmov_t', label: 'cmovXX (条件成立)', syntax: 'cmovXX rA, rB (Cnd=1)', asm: '0x036: cmovne %rdx, %rbx',
+          signals: { icode: '2', ifun: '4 (ne)', rA: '2 (%rdx)', rB: '3 (%rbx)', valP: '0x038', valA: '0x200', aluB: '0', valE: '0x200', Cnd: '1 (成立)', dstE: '3 (%rbx)', newPC: '0x038' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalP       <- PC + 2', desc: '读取 2 字节：icode=2, ifun=4 (cmovne)，提取源 rA 和目标 rB。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[rA]\nvalB <- 0 (aluB=0)', desc: '读取源寄存器 valA = R[rA]；无需读取 rB（srcB = RNONE，Execute 中 aluB 直接置 0）。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- 0 + valA\nCnd  <- Cond(CC, ifun)', desc: 'ALU 计算 0 + valA 将数据透传至 valE；同时 cond 单元检查 CC (ZF=0) 得出 Cnd = 1（条件成立）。', units: ['alu', 'cc'], wires: ['w-vala-alu', 'w-cnd'] },
+            { rtl: '(No memory operation)', desc: '条件传送不访问内存。', units: [], wires: [] },
+            { rtl: 'R[rB] <- valE (因 Cnd=1)', desc: '因为 Cnd=1，HCL 逻辑 int dstE 选择 rB (%rbx)，成功将 valE 写回目标寄存器！', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valP', desc: '顺序更新 PC <- valP (0x038)。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'cmov_nt', label: 'cmovXX (条件不成立)', syntax: 'cmovXX rA, rB (Cnd=0)', asm: '0x036: cmove %rdx, %rbx',
+          signals: { icode: '2', ifun: '3 (e)', rA: '2 (%rdx)', rB: '3 (%rbx)', valP: '0x038', valA: '0x200', valE: '0x200', Cnd: '0 (不成立)', dstE: 'F (RNONE!)', newPC: '0x038' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nrA:rB      <- M1[PC+1]\nvalP       <- PC + 2', desc: '读取 2 字节：icode=2, ifun=3 (cmove)。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[rA]', desc: '照常读取源寄存器 valA = R[rA]。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- 0 + valA\nCnd <- Cond(CC, ifun) = 0', desc: 'valA 照常穿过 ALU，但 cond 单元检测到 ZF=0 不满足相等条件，输出 Cnd = 0！', units: ['alu', 'cc'], wires: ['w-vala-alu', 'w-cnd'] },
+            { rtl: '(No memory operation)', desc: '不访问内存。', units: [], wires: [] },
+            { rtl: 'dstE <- 0xF (禁止写回!)', desc: '关键机制：因 Cnd=0，dstE 被置为 0xF (RNONE)，寄存器文件写端口 E 被禁用，%rbx 原值完好保留！', units: ['regfile'], wires: [] },
+            { rtl: 'PC <- valP', desc: '顺序更新 PC <- valP (0x038)。', units: ['newpc', 'pc'], wires: ['w-valp-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'jxx', label: 'jXX 跳转', syntax: 'jXX Dest', asm: '0x016: je 0x040',
+          signals: { icode: '7', ifun: '3 (je)', rA: 'F', rB: 'F', valC: '0x040 (Dest)', valP: '0x01f (FallThru)', Cnd: '1 / 0', dstE: 'F', newPC: 'Cnd ? 0x040 : 0x01f' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nvalC       <- M8[PC+1]\nvalP       <- PC + 9', desc: '读取 9 字节（无寄存器字节）：同时准备好跳转目标地址 valC (0x040) 和落空顺序地址 valP (PC+9 = 0x01f)。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: '(No register read)', desc: '直接跳转指令在 Decode 阶段无操作。', units: [], wires: [] },
+            { rtl: 'Cnd <- Cond(CC, ifun)', desc: 'ALU 空闲；cond 单元根据条件码寄存器 CC 和跳转类型 ifun 计算是否跳转标志 Cnd。', units: ['cc'], wires: ['w-cnd'] },
+            { rtl: '(No memory operation)', desc: '不访问数据内存。', units: [], wires: [] },
+            { rtl: '(No write-back)', desc: '不修改任何通用寄存器。', units: [], wires: [] },
+            { rtl: 'PC <- Cnd ? valC : valP', desc: 'New PC 逻辑根据 Cnd 二选一：若 Cnd=1 跳转到 valC (0x040)，否则顺序执行 valP (0x01f)！', units: ['newpc', 'pc'], wires: ['w-valc-pc', 'w-valp-pc', 'w-cnd', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'call', label: 'call (Ex4.18)', syntax: 'call Dest', asm: '0x037: call 0x050',
+          signals: { icode: '8', ifun: '0', valC: '0x050 (Dest)', valP: '0x040 (RetAddr)', valB: '0x100 (%rsp)', valE: '0x0f8', mem_addr: '0x0f8', mem_data: '0x040 (valP)', newPC: '0x050' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nvalC       <- M8[PC+1]\nvalP       <- PC + 9', desc: '[Slide 31 & Ex 4.18] 读取 9 字节：提取目标函数地址 valC=0x050，并算出返回点地址 valP = PC + 9 = 0x040。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valB <- R[%rsp]', desc: 'srcB = RRSP，读取当前栈指针 valB = 0x100。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + (-8)', desc: 'ALU 将栈指针减 8，为压入 8 字节返回地址腾出空间：valE = 0x0f8。', units: ['alu'], wires: ['w-valb-alu'] },
+            { rtl: 'M8[valE] <- valP', desc: '关键通路：mem_addr=valE (0x0f8)，mem_data=valP (0x040)，将返回地址压入新栈顶！', units: ['dmem'], wires: ['w-vale-mem', 'w-valp-mem'] },
+            { rtl: 'R[%rsp] <- valE', desc: 'dstE = RRSP，更新栈指针寄存器 %rsp <- 0x0f8。', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valC', desc: '无条件将 PC 设为被调用过程首地址 valC (0x050)。', units: ['newpc', 'pc'], wires: ['w-valc-pc', 'w-newpc-loop'] }
+          ]
+        },
+        {
+          key: 'ret', label: 'ret', syntax: 'ret', asm: '0x065: ret',
+          signals: { icode: '9', ifun: '0', valP: '0x066', valA: '0x0f8 (%rsp)', valB: '0x0f8 (%rsp)', valE: '0x100', mem_addr: '0x0f8', valM: '0x040 (RetAddr)', newPC: '0x040 (valM)' },
+          stages: [
+            { rtl: 'icode:ifun <- M1[PC]\nvalP       <- PC + 1', desc: '读取 1 字节指令 (9:0)。', units: ['pc', 'imem', 'pcinc'], wires: ['w-pc-imem', 'w-pc-inc'] },
+            { rtl: 'valA <- R[%rsp]\nvalB <- R[%rsp]', desc: '与 popq 一致：两个读端口同时读取当前栈顶指针 0x0f8。', units: ['regfile'], wires: ['w-imem-reg'] },
+            { rtl: 'valE <- valB + 8', desc: 'ALU 将栈指针加 8，计算释放栈帧后的新栈指针 valE = 0x100。', units: ['alu'], wires: ['w-valb-alu'] },
+            { rtl: 'valM <- M8[valA]', desc: '以旧栈顶 valA (0x0f8) 为地址，从数据内存读出先前保存的返回地址 valM = 0x040！', units: ['dmem'], wires: ['w-vala-mem'] },
+            { rtl: 'R[%rsp] <- valE', desc: 'dstE = RRSP，将加 8 后的新栈指针 0x100 写回 %rsp。', units: ['regfile'], wires: ['w-vale-wb'] },
+            { rtl: 'PC <- valM', desc: '唯一一条从数据内存取 PC 的指令：new_pc 选择 valM (0x040)，精准返回调用点下一条指令！', units: ['newpc', 'pc'], wires: ['w-valm-pc', 'w-newpc-loop'] }
+          ]
+        }
+      ];
+
+      var curInstIdx = 0;
+      var curStageIdx = 0;
+      var dpTimer = null;
+
+      var pillsWrap = document.getElementById('dp-inst-pills');
+      var stageTabsWrap = document.getElementById('dp-stage-tabs');
+
+      function buildDatapathControls() {
+        if (!pillsWrap || !stageTabsWrap) return;
+        pillsWrap.innerHTML = '';
+        dpData.forEach(function (item, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = item.label;
+          b.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition ' +
+            (idx === curInstIdx
+              ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-400');
+          b.addEventListener('click', function () {
+            curInstIdx = idx;
+            renderDatapath();
+          });
+          pillsWrap.appendChild(b);
+        });
+
+        stageTabsWrap.innerHTML = '';
+        stageNames.forEach(function (sName, sIdx) {
+          var sb = document.createElement('button');
+          sb.type = 'button';
+          sb.textContent = sName;
+          sb.className = 'py-1.5 px-2 rounded-lg font-bold border text-center transition ' +
+            (sIdx === curStageIdx
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400');
+          sb.addEventListener('click', function () {
+            curStageIdx = sIdx;
+            renderDatapath();
+          });
+          stageTabsWrap.appendChild(sb);
+        });
+      }
+
+      function renderDatapath() {
+        buildDatapathControls();
+        var inst = dpData[curInstIdx];
+        var st = inst.stages[curStageIdx];
+
+        document.getElementById('dp-cur-badge').textContent = 'Stage ' + stageNames[curStageIdx];
+        document.getElementById('dp-inst-syntax').textContent = inst.syntax;
+        document.getElementById('dp-rtl-box').textContent = st.rtl;
+        document.getElementById('dp-explain-box').textContent = st.desc;
+        document.getElementById('dp-example-asm').textContent = inst.asm;
+
+        // Render signal key-values
+        var sigGrid = document.getElementById('dp-signals-grid');
+        sigGrid.innerHTML = '';
+        Object.keys(inst.signals).forEach(function (k) {
+          var d = document.createElement('div');
+          d.className = 'px-2 py-1 rounded bg-slate-100 dark:bg-slate-900 flex justify-between items-center gap-1 border border-slate-200/70 dark:border-slate-700/70';
+          d.innerHTML = '<span class="text-slate-500 dark:text-slate-400">' + k + ':</span><span class="font-bold text-slate-800 dark:text-slate-100">' + inst.signals[k] + '</span>';
+          sigGrid.appendChild(d);
+        });
+
+        // Highlight active SVG band (Write Back index 4 shares Decode/WriteBack band-1)
+        var bandMap = { 0: 'band-0', 1: 'band-1', 2: 'band-2', 3: 'band-3', 4: 'band-1', 5: 'band-5' };
+        ['band-0', 'band-1', 'band-2', 'band-3', 'band-5'].forEach(function (bid) {
+          var rect = document.getElementById(bid);
+          if (!rect) return;
+          if (bandMap[curStageIdx] === bid) {
+            rect.setAttribute('fill', 'rgba(37, 99, 235, 0.08)');
+            rect.setAttribute('stroke', '#3b82f6');
+            rect.setAttribute('stroke-width', '2');
+          } else {
+            rect.setAttribute('fill', 'transparent');
+            rect.setAttribute('stroke', '#cbd5e1');
+            rect.setAttribute('stroke-width', '1');
+          }
+        });
+
+        // Highlight active hardware units
+        var allUnits = ['pc', 'imem', 'pcinc', 'regfile', 'alu', 'cc', 'dmem', 'newpc'];
+        allUnits.forEach(function (u) {
+          var g = document.getElementById('unit-' + u);
+          if (!g) return;
+          var shape = g.querySelector('rect, polygon');
+          var active = st.units.indexOf(u) !== -1;
+          g.style.opacity = active ? '1' : '0.48';
+          if (shape) {
+            shape.setAttribute('stroke-width', active ? '3' : '1.6');
+          }
+        });
+
+        // Highlight active wires
+        var wiresGroup = document.getElementById('dp-wires');
+        if (wiresGroup) {
+          wiresGroup.querySelectorAll('path').forEach(function (p) {
+            var isAct = st.wires.indexOf(p.id) !== -1;
+            if (isAct) {
+              p.setAttribute('stroke', '#2563eb');
+              p.setAttribute('stroke-width', '3.4');
+              p.setAttribute('marker-end', 'url(#arr-active)');
+              p.classList.add('wire-active');
+            } else {
+              p.setAttribute('stroke', '#94a3b8');
+              p.setAttribute('stroke-width', '1.8');
+              p.setAttribute('marker-end', 'url(#arr-gray)');
+              p.classList.remove('wire-active');
+            }
+          });
+        }
+      }
+
+      document.getElementById('dp-prev-btn').addEventListener('click', function () {
+        curStageIdx = (curStageIdx + 5) % 6;
+        renderDatapath();
+      });
+      document.getElementById('dp-next-btn').addEventListener('click', function () {
+        curStageIdx = (curStageIdx + 1) % 6;
+        renderDatapath();
+      });
+      var dpPlayBtn = document.getElementById('dp-play-btn');
+      dpPlayBtn.addEventListener('click', function () {
+        if (dpTimer) {
+          clearInterval(dpTimer);
+          dpTimer = null;
+          dpPlayBtn.textContent = '▶ 自动播放';
+        } else {
+          dpPlayBtn.textContent = '⏸ 暂停播放';
+          dpTimer = setInterval(function () {
+            curStageIdx = (curStageIdx + 1) % 6;
+            renderDatapath();
+          }, 1450);
+        }
+      });
+      renderDatapath();
+
+      /* =========================================================
+       * 6. LAB 02: HCL Control Logic & Priority MUX Evaluator
+       * ========================================================= */
+      var hclSpecs = {
+        dstE: {
+          title: 'int dstE',
+          note: '当执行 cmovXX (IRRMOVQ) 且 Cnd=0 时，第1行条件为假，由于后续分支均不匹配 IRRMOVQ，最终落入默认分支 RNONE (0xF)，巧妙禁止了寄存器写回！',
+          branches: [
+            { condText: 'icode in { IRRMOVQ } && Cnd', valText: 'rB', test: function (s) { return s.effIcode === 'IRRMOVQ' && s.cnd; } },
+            { condText: 'icode in { IIRMOVQ, IOPQ }', valText: 'rB', test: function (s) { return s.effIcode === 'IIRMOVQ' || s.effIcode === 'IOPQ'; } },
+            { condText: 'icode in { IPUSHQ, IPOPQ, ICALL, IRET }', valText: 'RRSP', test: function (s) { return ['IPUSHQ', 'IPOPQ', 'ICALL', 'IRET'].indexOf(s.effIcode) !== -1; } },
+            { condText: '1', valText: 'RNONE (0xF)', test: function () { return true; } }
+          ]
+        },
+        aluA: {
+          title: 'int aluA',
+          note: '单一 ALU 复用的核心体现：算术/条件传送送入 valA，访存与立即数送入偏移/常数 valC，压栈/调用送入常量 -8，弹栈/返回送入常量 +8。',
+          branches: [
+            { condText: 'icode in { IRRMOVQ, IOPQ }', valText: 'valA', test: function (s) { return s.effIcode === 'IRRMOVQ' || s.effIcode === 'IOPQ'; } },
+            { condText: 'icode in { IIRMOVQ, IRMMOVQ, IMRMOVQ }', valText: 'valC', test: function (s) { return ['IIRMOVQ', 'IRMMOVQ', 'IMRMOVQ'].indexOf(s.effIcode) !== -1; } },
+            { condText: 'icode in { ICALL, IPUSHQ }', valText: '-8', test: function (s) { return s.effIcode === 'ICALL' || s.effIcode === 'IPUSHQ'; } },
+            { condText: 'icode in { IRET, IPOPQ }', valText: '+8', test: function (s) { return s.effIcode === 'IRET' || s.effIcode === 'IPOPQ'; } },
+            { condText: '1 (其余指令不使用 ALU)', valText: '0 (Don\'t care)', test: function () { return true; } }
+          ]
+        },
+        aluB: {
+          title: 'int aluB (Exercise 4.23)',
+          note: 'Exercise 4.23 考点：对于 IRRMOVQ (cmovXX) 和 IIRMOVQ (irmovq)，必须向端口 B 送入常数 0，从而借助 ALU 加法实现 0 + valA 或 0 + valC 的无损透传！',
+          branches: [
+            { condText: 'icode in { IRMMOVQ, IMRMOVQ, IOPQ, ICALL, IPUSHQ, IRET, IPOPQ }', valText: 'valB', test: function (s) { return ['IRMMOVQ', 'IMRMOVQ', 'IOPQ', 'ICALL', 'IPUSHQ', 'IRET', 'IPOPQ'].indexOf(s.effIcode) !== -1; } },
+            { condText: 'icode in { IRRMOVQ, IIRMOVQ }', valText: '0', test: function (s) { return s.effIcode === 'IRRMOVQ' || s.effIcode === 'IIRMOVQ'; } },
+            { condText: '1 (其余指令不使用 ALU)', valText: '0 (Don\'t care)', test: function () { return true; } }
+          ]
+        },
+        mem_addr: {
+          title: 'int mem_addr',
+          note: '栈方向对比：pushq 与 call 先减 8 再写新栈顶，因此地址选 ALU 输出 valE；popq 与 ret 从未加 8 的旧栈顶读数据，因此地址选寄存器读出的 valA！',
+          branches: [
+            { condText: 'icode in { IRMMOVQ, IPUSHQ, ICALL, IMRMOVQ }', valText: 'valE', test: function (s) { return ['IRMMOVQ', 'IPUSHQ', 'ICALL', 'IMRMOVQ'].indexOf(s.effIcode) !== -1; } },
+            { condText: 'icode in { IPOPQ, IRET }', valText: 'valA', test: function (s) { return s.effIcode === 'IPOPQ' || s.effIcode === 'IRET'; } },
+            { condText: '1 (其余指令不访存)', valText: '0 (Idle)', test: function () { return true; } }
+          ]
+        },
+        Stat: {
+          title: 'int Stat',
+          note: '优先级顺序至关重要：若取指越界 (imem_error=1)，即使字节恰好为 0x00 (IHALT) 或非法指令，第一行也会优先拦截并输出地址异常 SADR！',
+          branches: [
+            { condText: 'imem_error || dmem_error', valText: 'SADR (地址异常)', test: function (s) { return s.imemErr || s.dmemErr; } },
+            { condText: '!instr_valid', valText: 'SINS (非法指令)', test: function (s) { return !s.instrValid; } },
+            { condText: 'icode == IHALT', valText: 'SHLT (正常停机)', test: function (s) { return s.effIcode === 'IHALT'; } },
+            { condText: '1', valText: 'SAOK (正常执行)', test: function () { return true; } }
+          ]
+        },
+        new_pc: {
+          title: 'int new_pc',
+          note: '下一周期 PC 的三大来源：call 或条件成立的 jXX 取指令常数字 valC；ret 取刚从栈内存读出的返回地址 valM；其余全部取顺序递增地址 valP。',
+          branches: [
+            { condText: 'icode == ICALL', valText: 'valC', test: function (s) { return s.effIcode === 'ICALL'; } },
+            { condText: 'icode == IJXX && Cnd', valText: 'valC', test: function (s) { return s.effIcode === 'IJXX' && s.cnd; } },
+            { condText: 'icode == IRET', valText: 'valM', test: function (s) { return s.effIcode === 'IRET'; } },
+            { condText: '1', valText: 'valP', test: function () { return true; } }
+          ]
+        }
+      };
+
+      function renderHclLab() {
+        var blockKey = document.getElementById('hcl-block-select').value;
+        var rawIcode = document.getElementById('hcl-icode-select').value;
+        var cnd = document.getElementById('hcl-cnd-chk').checked;
+        var imemErr = document.getElementById('hcl-imem-chk').checked;
+        var dmemErr = document.getElementById('hcl-dmem-chk').checked;
+
+        // Per Slide 42: if imem_error is 1, Fetch forces icode = INOP
+        var effIcode = imemErr ? 'INOP' : rawIcode;
+        var instrValid = effIcode !== 'IINVALID';
+
+        var state = { rawIcode: rawIcode, effIcode: effIcode, cnd: cnd, imemErr: imemErr, dmemErr: dmemErr, instrValid: instrValid };
+        var spec = hclSpecs[blockKey];
+
+        var winIdx = -1;
+        for (var i = 0; i < spec.branches.length; i++) {
+          if (spec.branches[i].test(state)) {
+            winIdx = i;
+            break;
+          }
+        }
+        var winVal = spec.branches[winIdx].valText;
+
+        document.getElementById('hcl-win-badge').textContent = '输出 = ' + winVal;
+        document.getElementById('hcl-note-box').textContent = (imemErr ? '[提示：imem_error=1 时 Fetch 阶段已将 icode 替换为 INOP] ' : '') + spec.note;
+
+        // Render code lines
+        var codeBox = document.getElementById('hcl-code-lines');
+        var htmlLines = '<div class="text-purple-300 font-bold">' + spec.title + ' = [</div>';
+        spec.branches.forEach(function (br, idx) {
+          var cls = idx === winIdx ? 'hcl-line-hit text-emerald-300 font-bold' : 'hcl-line-skip text-slate-300';
+          var tag = idx < winIdx ? '✗ false' : (idx === winIdx ? '✔ HIT (胜出)' : '• 跳过');
+          htmlLines += '<div class="px-2.5 py-1 rounded flex items-center justify-between gap-2 ' + cls + '">' +
+            '<span>&nbsp;&nbsp;' + br.condText + ' : <span class="text-amber-300">' + br.valText + '</span>;</span>' +
+            '<span class="text-[10px] shrink-0">' + tag + '</span></div>';
+        });
+        htmlLines += '<div class="text-purple-300 font-bold">];</div>';
+        codeBox.innerHTML = htmlLines;
+
+        // Render Priority MUX SVG
+        var svg = document.getElementById('hcl-mux-svg');
+        var n = spec.branches.length;
+        var startY = 38;
+        var stepY = Math.min(48, Math.floor(200 / n));
+        var muxTop = 24;
+        var muxBot = 246;
+        var svgParts = [];
+
+        // MUX Trapezoid
+        svgParts.push('<polygon points="185,' + muxTop + ' 275,54 275,216 185,' + muxBot + '" fill="#475569" stroke="#1e293b" stroke-width="2.2" />');
+        svgParts.push('<text x="230" y="132" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">Priority</text>');
+        svgParts.push('<text x="230" y="149" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="monospace">HCL MUX</text>');
+
+        spec.branches.forEach(function (br, idx) {
+          var y = startY + idx * stepY;
+          var isWin = idx === winIdx;
+          var stroke = isWin ? '#10b981' : '#94a3b8';
+          var sw = isWin ? '3.4' : '1.6';
+          var boxFill = isWin ? '#ecfdf5' : '#f8fafc';
+          var txtFill = isWin ? '#065f46' : '#334155';
+
+          svgParts.push('<rect x="12" y="' + (y - 14) + '" width="122" height="28" rx="5" fill="' + boxFill + '" stroke="' + stroke + '" stroke-width="' + (isWin ? 2.4 : 1.2) + '" />');
+          svgParts.push('<text x="73" y="' + (y + 4) + '" text-anchor="middle" fill="' + txtFill + '" font-size="11" font-family="monospace" font-weight="bold">' + br.valText + '</text>');
+          svgParts.push('<line x1="134" y1="' + y + '" x2="185" y2="' + y + '" stroke="' + stroke + '" stroke-width="' + sw + '" ' + (isWin ? 'class="wire-active"' : '') + ' />');
+          if (isWin) {
+            svgParts.push('<line x1="185" y1="' + y + '" x2="275" y2="135" stroke="#34d399" stroke-width="2.6" stroke-dasharray="4 3" />');
+          }
+        });
+
+        // Output line & badge
+        svgParts.push('<line x1="275" y1="135" x2="322" y2="135" stroke="#10b981" stroke-width="3.6" class="wire-active" />');
+        svgParts.push('<rect x="322" y="114" width="128" height="42" rx="8" fill="#065f46" stroke="#10b981" stroke-width="2.2" />');
+        svgParts.push('<text x="386" y="132" text-anchor="middle" fill="#a7f3d0" font-size="10" font-family="monospace">' + spec.title + '</text>');
+        svgParts.push('<text x="386" y="148" text-anchor="middle" fill="#ffffff" font-size="12" font-family="monospace" font-weight="bold">' + winVal + '</text>');
+
+        svg.innerHTML = svgParts.join('');
+      }
+
+      ['hcl-block-select', 'hcl-icode-select', 'hcl-cnd-chk', 'hcl-imem-chk', 'hcl-dmem-chk'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('change', renderHclLab);
+      });
+      renderHclLab();
+
+      /* =========================================================
+       * 7. LAB 03: HTML5 Canvas Clock-Edge & Critical Path Lab
+       * ========================================================= */
+      var cwCanvas = document.getElementById('seq-wave-canvas');
+      var cwMode = 'trace'; // 'trace' | 'delay'
+      var cwStep = 2;
+      var cwTimer = null;
+
+      var traceSteps = [
+        {
+          cycle: 1, phase: 'end', cursorX: 0.17,
+          title: 'Cycle 1 末：0x000 irmovq $0x100, %rbx 组合逻辑已就绪',
+          state: { pc: '0x000', cc: '100 (Z=1)', rbx: '0x000', rdx: '0x000', mem: '0x000' },
+          pending: { pc: '0x00a', cc: '100 (不变)', rbx: '0x100 (待写入)', mem: '无写入' },
+          caption: 'Cycle 1 即将结束：组合逻辑已计算出 valE=0x100 和 valP=0x00a，正停留在写端口输入端，等待 Cycle 2 时钟上升沿锁存。'
+        },
+        {
+          cycle: 2, phase: 'end', cursorX: 0.35,
+          title: 'Cycle 2 末：0x00a irmovq $0x200, %rdx 组合逻辑已就绪',
+          state: { pc: '0x00a', cc: '100 (Z=1)', rbx: '0x100', rdx: '0x000', mem: '0x000' },
+          pending: { pc: '0x014', cc: '100 (不变)', rbx: '%rdx<-0x200', mem: '无写入' },
+          caption: 'Cycle 2 上升沿已将 %rbx 更新为 0x100；当前周期正在执行第二条 irmovq，准备在下一个上升沿把 0x200 锁存进 %rdx。'
+        },
+        {
+          cycle: 3, phase: 'start', cursorX: 0.43, edgeFlash: true,
+          title: 'Cycle 3 初（Slide 61 点 j）：时钟上升沿刚触发！',
+          state: { pc: '0x014', cc: '100 (Z=1)', rbx: '0x100', rdx: '0x200', mem: '0x000' },
+          pending: { pc: '计算中...', cc: '计算中...', rbx: '计算中...', mem: '无写入' },
+          caption: '对应 PPT Slide 61：Cycle 3 上升沿瞬间，第二条 irmovq 的结果正式写入状态（PC=0x014, %rdx=0x200）；组合逻辑刚刚开始对 addq %rdx,%rbx 做出反应。'
+        },
+        {
+          cycle: 3, phase: 'end', cursorX: 0.57,
+          title: 'Cycle 3 末（Slide 62 点 k）：addq 运算完成，等待上升沿',
+          state: { pc: '0x014', cc: '100 (旧值!)', rbx: '0x100 (旧值!)', rdx: '0x200', mem: '0x000' },
+          pending: { pc: '0x016', cc: '000 (Z=0)', rbx: '%rbx<-0x300', mem: '无写入' },
+          caption: '对应 PPT Slide 62 核心考点：虽然 ALU 已经算出 0x300 和新条件码 000，但在 Cycle 4 上升沿到来前，状态元件仍保持 PC=0x014、%rbx=0x100、CC=100！'
+        },
+        {
+          cycle: 4, phase: 'start', cursorX: 0.63, edgeFlash: true,
+          title: 'Cycle 4 初（Slide 63 点 l）：上升沿锁存 addq 结果！',
+          state: { pc: '0x016', cc: '000 (Z=0)', rbx: '0x300', rdx: '0x200', mem: '0x000' },
+          pending: { pc: '评估 je 中...', cc: '000 (不变)', rbx: '无写回', mem: '无写入' },
+          caption: '对应 PPT Slide 63：Cycle 4 时钟上升沿一举将 PC=0x016、CC=000、%rbx=0x300 同时锁存进状态寄存器，取指单元开始读取 0x016: je dest。'
+        },
+        {
+          cycle: 4, phase: 'end', cursorX: 0.77,
+          title: 'Cycle 4 末（Slide 64 点 m）：je dest 判定不跳转 (Not Taken)',
+          state: { pc: '0x016', cc: '000 (Z=0)', rbx: '0x300', rdx: '0x200', mem: '0x000' },
+          pending: { pc: '0x01f (valP)', cc: '000 (不变)', rbx: '无写回', mem: '无写入' },
+          caption: '对应 PPT Slide 64：cond 单元读取 CC=000 (ZF=0)，输出 Cnd=0；New PC 选择顺序地址 valP = 0x016 + 9 = 0x01f 等待 Cycle 5 上升沿。'
+        },
+        {
+          cycle: 5, phase: 'start', cursorX: 0.83, edgeFlash: true,
+          title: 'Cycle 5 初：上升沿更新 PC=0x01f，开始执行 rmmovq',
+          state: { pc: '0x01f', cc: '000 (Z=0)', rbx: '0x300', rdx: '0x200', mem: '0x000' },
+          pending: { pc: '0x029', cc: '000 (不变)', rbx: '无写回', mem: 'M[0x200]<-0x300' },
+          caption: 'Cycle 5 上升沿将 PC 置为 0x01f，开始执行 rmmovq %rbx, 0(%rdx)，ALU 计算有效地址 0x200 + 0 = 0x200。'
+        },
+        {
+          cycle: 5, phase: 'end', cursorX: 0.96,
+          title: 'Cycle 5 末（完结）：数据内存待写入 M8[0x200] <-- 0x300',
+          state: { pc: '0x01f', cc: '000 (Z=0)', rbx: '0x300', rdx: '0x200', mem: '0x000 (待上升沿写)' },
+          pending: { pc: '0x029', cc: '000 (不变)', rbx: '无写回', mem: 'M[0x200]=0x300' },
+          caption: '在 Cycle 5 结束后的下一个时钟上升沿，数据内存地址 0x200 正式写入 0x300，PC 更新为 0x029，5 条指令全部精确执行完毕！'
+        }
+      ];
+
+      function drawRoundRect(ctx, x, y, w, h, r, fill, stroke, sw) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw || 1.5; ctx.stroke(); }
+      }
+
+      function drawWaveCanvas() {
+        if (!cwCanvas) return;
+        var ctx = cwCanvas.getContext('2d');
+        var W = cwCanvas.width;
+        var H = cwCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        // Dark oscilloscope background
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, W, H);
+
+        if (cwMode === 'trace') {
+          var st = traceSteps[cwStep];
+          document.getElementById('cw-phase-title').textContent = st.title;
+          document.getElementById('cw-step-num').textContent = (cwStep + 1) + ' / ' + traceSteps.length;
+          document.getElementById('cw-caption').textContent = st.caption;
+
+          // 1. Draw 5-Cycle Square Clock Waveform on top
+          var waveLeft = 80;
+          var waveW = W - 110;
+          var cycW = waveW / 5;
+          ctx.font = 'bold 12px monospace';
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText('CLOCK', 18, 55);
+
+          for (var c = 0; c < 5; c++) {
+            var cx = waveLeft + c * cycW;
+            if (c + 1 === st.cycle) {
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.13)';
+              ctx.fillRect(cx, 16, cycW, 68);
+            }
+            ctx.fillStyle = (c + 1 === st.cycle) ? '#34d399' : '#64748b';
+            ctx.fillText('Cycle ' + (c + 1), cx + cycW / 2 - 26, 30);
+
+            // Square wave: rises at cx, high for half cycle, low for second half
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(cx, 72);
+            ctx.lineTo(cx, 42);
+            ctx.lineTo(cx + cycW * 0.5, 42);
+            ctx.lineTo(cx + cycW * 0.5, 72);
+            ctx.lineTo(cx + cycW, 72);
+            ctx.stroke();
+
+            // Rising edge upward arrow
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillText('↑', cx - 4, 62);
+          }
+
+          // Vertical Time Cursor
+          var curPx = waveLeft + st.cursorX * waveW;
+          ctx.strokeStyle = st.edgeFlash ? '#f59e0b' : '#10b981';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(curPx, 16);
+          ctx.lineTo(curPx, 92);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 2. Draw Left Latched State Boxes -> Center Combinational Cloud -> Right Pending D-Inputs
+          drawRoundRect(ctx, 28, 108, 255, 242, 12, '#111827', st.edgeFlash ? '#f59e0b' : '#0284c7', st.edgeFlash ? 2.8 : 1.8);
+          ctx.fillStyle = st.edgeFlash ? '#fcd34d' : '#38bdf8';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText(st.edgeFlash ? '⚡ 时钟上升沿刚刚锁存的硬件状态' : '当前周期已锁存状态 (State)', 44, 132);
+
+          var sRows = [
+            ['PC 寄存器', st.state.pc],
+            ['条件码 CC', st.state.cc],
+            ['Reg [%rbx]', st.state.rbx],
+            ['Reg [%rdx]', st.state.rdx],
+            ['Mem [0x200]', st.state.mem]
+          ];
+          sRows.forEach(function (r, idx) {
+            var ry = 148 + idx * 38;
+            drawRoundRect(ctx, 44, ry, 223, 30, 6, '#1e293b', '#334155', 1);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px monospace';
+            ctx.fillText(r[0], 54, ry + 19);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(r[1], 152, ry + 19);
+          });
+
+          // Center Combinational Logic Block
+          drawRoundRect(ctx, 332, 138, 236, 182, 16, '#172554', '#3b82f6', 2.2);
+          ctx.fillStyle = '#93c5fd';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.fillText('组合逻辑网络 (Combinational)', 352, 174);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '12px monospace';
+          var instMap = {
+            1: '0x000: irmovq $0x100,%rbx',
+            2: '0x00a: irmovq $0x200,%rdx',
+            3: '0x014: addq %rdx, %rbx',
+            4: '0x016: je dest (NotTaken)',
+            5: '0x01f: rmmovq %rbx,0(%rdx)'
+          };
+          ctx.fillStyle = '#34d399';
+          ctx.fillText(instMap[st.cycle], 350, 206);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px sans-serif';
+          ctx.fillText('• 指令内存读 + 寄存器读', 354, 236);
+          ctx.fillText('• ALU 运算 + HCL 控制逻辑', 354, 258);
+          ctx.fillText('• 永不回读当前周期新状态！', 354, 280);
+
+          // Arrows State -> Comb -> Pending
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(283, 228); ctx.lineTo(330, 228);
+          ctx.moveTo(568, 228); ctx.lineTo(615, 228);
+          ctx.stroke();
+
+          // Right Pending Next-Edge Inputs
+          drawRoundRect(ctx, 617, 108, 255, 242, 12, '#111827', '#10b981', 1.8);
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText('待下个上升沿写入的新值 (D输入)', 632, 132);
+
+          var pRows = [
+            ['newPC ->', st.pending.pc],
+            ['newCC ->', st.pending.cc],
+            ['RegWrite ->', st.pending.rbx],
+            ['MemWrite ->', st.pending.mem]
+          ];
+          pRows.forEach(function (r, idx) {
+            var ry = 156 + idx * 44;
+            drawRoundRect(ctx, 633, ry, 223, 33, 6, '#064e3b', '#059669', 1.2);
+            ctx.fillStyle = '#a7f3d0';
+            ctx.font = '11px monospace';
+            ctx.fillText(r[0], 642, ry + 21);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(r[1], 725, ry + 21);
+          });
+        } else {
+          // Mode B: Slide 65 Critical Path & Hardware Utilization Analyzer
+          var tImem = parseInt(document.getElementById('sl-timem').value, 10);
+          var tReg = parseInt(document.getElementById('sl-treg').value, 10);
+          var tAlu = parseInt(document.getElementById('sl-talu').value, 10);
+          var tDmem = parseInt(document.getElementById('sl-tdmem').value, 10);
+          var tSetup = 30;
+          var tTotal = tImem + tReg + tAlu + tDmem + tSetup;
+          var freqGHz = (1000 / tTotal).toFixed(2);
+          var maxStage = Math.max(tImem, tReg, tAlu, tDmem);
+          var pipeFreqGHz = (1000 / (maxStage + tSetup)).toFixed(2);
+
+          document.getElementById('lbl-timem').textContent = tImem + ' ps';
+          document.getElementById('lbl-treg').textContent = tReg + ' ps';
+          document.getElementById('lbl-talu').textContent = tAlu + ' ps';
+          document.getElementById('lbl-tdmem').textContent = tDmem + ' ps';
+          document.getElementById('cw-caption').textContent =
+            'Slide 65 定量结论：当前 SEQ 单周期关键路径总延迟 T_cycle = ' + tTotal + ' ps（最高主频仅 ' + freqGHz + ' GHz），各主要硬件单元平均超过 70% 的时间处于空闲等待状态；若切分为流水线，理论主频可提升至 ~' + pipeFreqGHz + ' GHz！';
+
+          // Header KPI Bar inside Canvas
+          drawRoundRect(ctx, 30, 20, W - 60, 54, 10, '#1e293b', '#334155', 1.5);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 14px monospace';
+          ctx.fillText('SEQ 最小周期 T_min = ' + tTotal + ' ps (含锁存建立 30ps)', 48, 52);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('SEQ 极限主频 = ' + freqGHz + ' GHz', 475, 52);
+          ctx.fillStyle = '#34d399';
+          ctx.fillText('流水线潜力 ≈ ' + pipeFreqGHz + ' GHz', 690, 52);
+
+          // Gantt rows for 4 hardware units
+          var units = [
+            { name: 'Instruction Mem', dur: tImem, start: 0, color: '#3b82f6' },
+            { name: 'Register File Read', dur: tReg, start: tImem, color: '#6366f1' },
+            { name: 'ALU Execute', dur: tAlu, start: tImem + tReg, color: '#a855f7' },
+            { name: 'Data Memory', dur: tDmem, start: tImem + tReg + tAlu, color: '#10b981' }
+          ];
+          var barLeft = 185;
+          var barMaxW = W - 315;
+
+          units.forEach(function (u, idx) {
+            var y = 102 + idx * 56;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(u.name, 32, y + 22);
+
+            // Full cycle idle track
+            drawRoundRect(ctx, barLeft, y, barMaxW, 34, 6, '#111827', '#334155', 1);
+
+            // Active slice
+            var sx = barLeft + (u.start / tTotal) * barMaxW;
+            var sw = (u.dur / tTotal) * barMaxW;
+            drawRoundRect(ctx, sx, y, Math.max(sw, 8), 34, 6, u.color, '#ffffff', 1);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px monospace';
+            if (sw > 52) ctx.fillText(u.dur + ' ps', sx + 8, y + 21);
+
+            // Utilization %
+            var duty = Math.round((u.dur / tTotal) * 100);
+            ctx.fillStyle = duty < 35 ? '#fb7185' : '#fcd34d';
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText('活跃 ' + duty + '%', barLeft + barMaxW + 16, y + 22);
+          });
+
+          // Setup latch bar at end
+          var setX = barLeft + ((tTotal - tSetup) / tTotal) * barMaxW;
+          var setW = (tSetup / tTotal) * barMaxW;
+          drawRoundRect(ctx, setX, 102, Math.max(setW, 6), 202, 4, '#f59e0b', null, 0);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px sans-serif';
+          ctx.fillText('时间轴 (0 ps  ─────────────────────────  串行信号传播路径  ─────────────────────────▶  ' + tTotal + ' ps 锁存上升沿)', barLeft, 344);
+        }
+      }
+
+      document.getElementById('cw-mode-trace').addEventListener('click', function () {
+        cwMode = 'trace';
+        document.getElementById('cw-controls-trace').classList.remove('hidden');
+        document.getElementById('cw-controls-delay').classList.add('hidden');
+        this.className = 'px-3 py-1 rounded-md bg-white text-emerald-900 font-bold transition';
+        document.getElementById('cw-mode-delay').className = 'px-3 py-1 rounded-md text-white hover:bg-white/15 font-semibold transition';
+        drawWaveCanvas();
+      });
+
+      document.getElementById('cw-mode-delay').addEventListener('click', function () {
+        cwMode = 'delay';
+        if (cwTimer) { clearInterval(cwTimer); cwTimer = null; document.getElementById('cw-auto-btn').textContent = '▶ 自动演进'; }
+        document.getElementById('cw-controls-trace').classList.add('hidden');
+        document.getElementById('cw-controls-delay').classList.remove('hidden');
+        this.className = 'px-3 py-1 rounded-md bg-white text-emerald-900 font-bold transition';
+        document.getElementById('cw-mode-trace').className = 'px-3 py-1 rounded-md text-white hover:bg-white/15 font-semibold transition';
+        drawWaveCanvas();
+      });
+
+      var cwSlider = document.getElementById('cw-step-slider');
+      cwSlider.addEventListener('input', function () {
+        cwStep = parseInt(cwSlider.value, 10);
+        drawWaveCanvas();
+      });
+      document.getElementById('cw-prev-step').addEventListener('click', function () {
+        cwStep = (cwStep + traceSteps.length - 1) % traceSteps.length;
+        cwSlider.value = cwStep;
+        drawWaveCanvas();
+      });
+      document.getElementById('cw-next-step').addEventListener('click', function () {
+        cwStep = (cwStep + 1) % traceSteps.length;
+        cwSlider.value = cwStep;
+        drawWaveCanvas();
+      });
+      document.getElementById('cw-auto-btn').addEventListener('click', function () {
+        var btn = this;
+        if (cwTimer) {
+          clearInterval(cwTimer);
+          cwTimer = null;
+          btn.textContent = '▶ 自动演进';
+        } else {
+          btn.textContent = '⏸ 暂停演进';
+          cwTimer = setInterval(function () {
+            cwStep = (cwStep + 1) % traceSteps.length;
+            cwSlider.value = cwStep;
+            drawWaveCanvas();
+          }, 1800);
+        }
+      });
+
+      ['sl-timem', 'sl-treg', 'sl-talu', 'sl-tdmem'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', drawWaveCanvas);
+      });
+      drawWaveCanvas();
+
+      /* =========================================================
+       * 8. Comprehensive Final Quiz Engine (12 Questions)
+       * ========================================================= */
+      var finalQuestions = [
+        {
+          id: 1, type: 'mcq', tag: '单选题 • 指令编码',
+          q: '在 Y86-64 指令集中，下列哪组指令包含 8 字节常数字 valC（即 Exercise 4.19 中 need_valC 为 1），但【不包含】寄存器指示符字节 rA:rB（总长度为 9 字节）？',
+          options: [
+            'A. irmovq 与 rmmovq',
+            'B. jXX 与 call',
+            'C. pushq 与 popq',
+            'D. cmovXX 与 ret'
+          ],
+          ans: 1,
+          exp: 'need_valC 为真的 5 类指令是 irmovq, rmmovq, mrmovq, jXX, call；其中前 3 类有寄存器字节（10 字节），而 jXX 和 call 没有寄存器字节，8 字节目标地址 Dest 紧跟在 Byte 0 之后，总长为 9 字节。'
+        },
+        {
+          id: 2, type: 'mcq', tag: '单选题 • Execute 阶段运算',
+          q: '当 SEQ 处理器执行指令 subq %rax, %rdx（rA=%rax, rB=%rdx）时，Decode 阶段读出 valA = R[%rax]、valB = R[%rdx]，Execute 阶段 ALU 实际计算的表达式是？',
+          options: [
+            'A. valE = valA - valB，且不修改条件码 CC',
+            'B. valE = valB - valA，且置 set_cc = 1 更新条件码 CC',
+            'C. valE = valA - valB，且置 set_cc = 1 更新条件码 CC',
+            'D. valE = valB + valA，并设置 Cnd 标志'
+          ],
+          ans: 1,
+          exp: 'AT&T 语法下 subq rA, rB 表示 R[rB] <- R[rB] - R[rA]，故 ALU 执行 valB OP valA = valB - valA；同时因为 icode == IOPQ，set_cc 为 1，在时钟上升沿更新 CC。'
+        },
+        {
+          id: 3, type: 'mcq', tag: '单选题 • 双端口栈操作',
+          q: '在 SEQ 中执行 popq %rax 指令时，为什么 Decode 阶段要令 srcA = RRSP 且 srcB = RRSP，把栈指针寄存器 %rsp 同时读两遍？',
+          options: [
+            'A. 为了校验寄存器文件两个读端口的数据一致性',
+            'B. 因为 ALU 需要计算 %rsp + %rsp 实现双倍地址对齐',
+            'C. valB 送入 ALU 计算加 8 后的新栈指针 valE，而 valA 保留加 8 前的旧栈顶地址送往 Data Memory 读取数据',
+            'D. 因为 Y86-64 规定两个读端口不允许同时闲置为 RNONE'
+          ],
+          ans: 2,
+          exp: 'popq 先从旧栈顶读数据、再将 %rsp 加 8。由于 SEQ 在同一周期组合逻辑内完成计算，Execute 用 valB 算出 valE = valB + 8，而 Memory 阶段必须使用未被修改的旧栈顶地址 valA 去读取 M8[valA]。'
+        },
+        {
+          id: 4, type: 'mcq', tag: '单选题 • 条件传送控制 (Slide 25 & 48)',
+          q: '在 SEQ 硬件实现中，若条件传送指令 cmovle rA, rB 在 Execute 阶段经 cond 单元判定条件【不成立】（Cnd = 0），硬件是如何阻止目标寄存器 rB 被改写的？',
+          options: [
+            'A. 将写端口目标寄存器号 dstE 通过 HCL 置为 0xF (RNONE)，从而禁用寄存器写操作',
+            'B. 将 ALU 输出 valE 强制清零为 0',
+            'C. 阻塞下一个时钟上升沿，跳过 Write-back 阶段',
+            'D. 在 Decode 阶段预先读取 R[rB] 再原样写回 R[rB]'
+          ],
+          ans: 0,
+          exp: 'Slide 48 的 dstE HCL 为：icode in { IRRMOVQ } && Cnd : rB; ... 1 : RNONE;。当 Cnd=0 时，dstE 自动变为 0xF (RNONE)，寄存器文件写端口 E 不执行任何写入。'
+        },
+        {
+          id: 5, type: 'mcq', tag: '单选题 • 访存数据源 (Exercise 4.25)',
+          q: '在 SEQ 的 Memory 阶段，写入数据内存的数据输入信号 int mem_data 的取值来源共有哪两种？',
+          options: [
+            'A. valE（供 rmmovq/pushq 使用）与 valC（供 call 使用）',
+            'B. valA（供 rmmovq/pushq 使用）与 valP（供 call 压入返回地址使用）',
+            'C. valB（供 rmmovq 使用）与 valP（供 ret 使用）',
+            'D. valA（供所有写内存指令统一使用）'
+          ],
+          ans: 1,
+          exp: '只有三条指令写数据内存：rmmovq 写入 R[rA] (valA)，pushq 写入 R[rA] (valA)，而 call 需要把顺序下一条指令的地址（返回地址 valP = PC + 9）压入栈内存！'
+        },
+        {
+          id: 6, type: 'mcq', tag: '单选题 • 异常状态优先级 (Slide 54)',
+          q: '假设当前 PC 指向了一个非法内存地址（触发 imem_error = 1），且指令内存端口默认返回全 0 字节（恰好对应 halt 的编码 0x00）。此时 SEQ 的状态码逻辑 int Stat 输出什么？',
+          options: [
+            'A. SHLT（因为字节编码是 0x00）',
+            'B. SAOK（因为 Fetch 已将 icode 替换为 INOP）',
+            'C. SINS（非法指令异常）',
+            'D. SADR（地址异常，在 Stat 的 Case 表达式中排在第一行最高优先级）'
+          ],
+          ans: 3,
+          exp: 'Slide 54 中 int Stat 的第一行就是 imem_error || dmem_error : SADR;。HCL Case 按顺序求值，因此取指地址越界具有最高优先级，直接报告 SADR。'
+        },
+        {
+          id: 7, type: 'mcq', tag: '单选题 • PC 更新来源 (Slide 59)',
+          q: '在 PC Update 阶段，下列哪条指令会将新程序计数器 new_pc 设置为刚从数据内存读出的信号 valM？',
+          options: [
+            'A. call Dest',
+            'B. jmp Dest',
+            'C. ret',
+            'D. mrmovq D(rB), rA'
+          ],
+          ans: 2,
+          exp: 'int new_pc 中：call 与跳转成功的 jXX 选择指令中的常数字 valC；只有 ret 指令从栈顶内存弹出返回地址到 valM，并将 new_pc 设为 valM。'
+        },
+        {
+          id: 8, type: 'tf', tag: '判断题 • 存储元件时序',
+          q: '判断正误：在 SEQ 处理器中，寄存器文件的读操作（输出 valA, valB）与写操作（写入 valE, valM）都必须等待时钟上升沿到来才能执行。',
+          options: ['正确 (True)', '错误 (False)'],
+          ans: 1,
+          exp: '错误！Slide 06 与 Slide 60 明确指出：只有【写入】状态元件（PC、CC、寄存器文件写端口、数据内存写）受时钟上升沿控制；而寄存器文件读端口、指令内存读、数据内存读均表现为异步组合逻辑，地址输入变化后输出立即随之传播响应。'
+        },
+        {
+          id: 9, type: 'tf', tag: '判断题 • ALU 透传机制 (Exercise 4.23)',
+          q: '判断正误：在 SEQ 中执行 irmovq V, rB 时，因为不需要算术运算，立即数 valC 绕过了 ALU 直接连线送到寄存器文件的写端口 E。',
+          options: ['正确 (True)', '错误 (False)'],
+          ans: 1,
+          exp: '错误！为了保持极简一致的数据通路（写端口 E 的数据输入固定接在 ALU 输出 valE 上），irmovq 将 aluA 设为 valC、aluB 设为 0、alufun 设为 ALUADD，通过 ALU 计算 0 + valC 将立即数送到 valE。'
+        },
+        {
+          id: 10, type: 'tf', tag: '判断题 • SEQ 性能瓶颈 (Slide 65)',
+          q: '判断正误：SEQ 顺序实现不切实际（Too slow to be practical）的根本原因是单周期内信号必须依次串行穿过指令内存、寄存器文件、ALU 和数据内存，导致时钟周期被迫拉得极长且各硬件部件绝大部分时间处于空闲状态。',
+          options: ['正确 (True)', '错误 (False)'],
+          ans: 0,
+          exp: '正确！这正是 Slide 65 总结的核心局限性，也是下一讲引入流水线寄存器（Pipelining）来切分关键路径、提高吞吐率的直接动因。'
+        },
+        {
+          id: 11, type: 'short', tag: 'HCL 设计实战 • Exercise 4.20',
+          q: '请写出 Decode 阶段寄存器文件读端口 B 地址控制信号 int srcB 的完整 HCL 代码（提示：哪些指令需要读 rB？哪些栈/过程指令需要读栈指针 RRSP？默认返回什么？）。',
+          keywords: ['IOPQ', 'IRMMOVQ', 'IMRMOVQ', 'RRSP', 'RNONE'],
+          modelAns: 'int srcB = [\n    icode in { IOPQ, IRMMOVQ, IMRMOVQ } : rB;\n    icode in { IPUSHQ, IPOPQ, ICALL, IRET } : RRSP;\n    1 : RNONE; # 其余指令（含 rrmovq/irmovq/jXX）无需读端口 B\n];',
+          exp: '关键核对点：① 需要 rB 的只有算术运算 IOPQ 和两条内存基址寻址指令 IRMMOVQ、IMRMOVQ（注意 IRRMOVQ 和 IIRMOVQ 的目标虽然是 rB，但译码阶段无需读取 rB 原值！）；② 四条栈相关指令 IPUSHQ, IPOPQ, ICALL, IRET 均需通过端口 B 读取 RRSP 送给 ALU 做 ±8；③ 默认兜底分支 1 : RNONE;。'
+        },
+        {
+          id: 12, type: 'short', tag: '场景与架构深度简答 • Slide 60',
+          q: 'SEQ 处理器内部没有任何微程序计数器或“阶段顺序状态机”，全部电路在同一时钟周期内作为一整片组合逻辑并发工作。请简述“永不回读（No Reading Back）”原则是如何保证这种无状态机设计仍然能正确按序完成每条指令的？',
+          keywords: ['时钟', '上升沿', '状态', '当前指令'],
+          modelAns: '“永不回读”原则是指：处理器永远不需要为了完成当前指令的后续步骤而去读取由【当前指令自己】修改后的状态（例如 popq/ret 读旧 %rsp，pushq %rsp 压入旧 %rsp）。在硬件上，四大状态单元（PC、CC、寄存器文件、数据内存）的更新全部推迟到本周期结束时的【下一个时钟上升沿】才统一锁存；因此在整个时钟周期内，组合逻辑读取到的始终是上一条指令留下的稳定旧状态，信号自然沿数据通路单向传播直至稳定，无需分步状态机调度。',
+          exp: '只要答出：① 当前指令执行过程中绝不依赖自己产生的新状态值；② 四大状态元件（PC、CC、RegFile、DataMem）仅在周期末尾的时钟上升沿同步写入，即可得满分！'
+        }
+      ];
+
+      var quizState = {}; // id -> { answered: bool, correct: bool, userChoice: any, userText: string }
+      var wrongOnlyFilter = false;
+
+      function updateQuizStats() {
+        var score = 0;
+        var answered = 0;
+        var wrongCount = 0;
+        finalQuestions.forEach(function (q) {
+          var st = quizState[q.id];
+          if (st && st.answered) {
+            answered++;
+            if (st.correct) score++;
+            else wrongCount++;
+          }
+        });
+        document.getElementById('quiz-score-num').textContent = score;
+        document.getElementById('quiz-total-num').textContent = finalQuestions.length;
+        document.getElementById('quiz-answered-num').textContent = answered + ' / ' + finalQuestions.length;
+        var wfBtn = document.getElementById('quiz-wrong-filter-btn');
+        wfBtn.textContent = (wrongOnlyFilter ? '✔ 仅看错题中 (' : '仅看错题 (') + wrongCount + ')';
+        if (wrongOnlyFilter) {
+          wfBtn.classList.add('bg-amber-500', 'text-white', 'border-amber-500');
+        } else {
+          wfBtn.classList.remove('bg-amber-500', 'text-white', 'border-amber-500');
+        }
+      }
+
+      function renderFinalQuiz() {
+        var box = document.getElementById('final-quiz-container');
+        if (!box) return;
+        box.innerHTML = '';
+
+        var visibleCount = 0;
+        finalQuestions.forEach(function (q) {
+          var st = quizState[q.id] || { answered: false, correct: false };
+          if (wrongOnlyFilter && (!st.answered || st.correct)) return;
+          visibleCount++;
+
+          var card = document.createElement('div');
+          var borderCls = !st.answered
+            ? 'border-slate-200 dark:border-slate-800'
+            : (st.correct ? 'border-emerald-400 dark:border-emerald-700' : 'border-rose-400 dark:border-rose-700');
+          card.className = 'rounded-xl border-2 p-5 bg-slate-50/60 dark:bg-slate-800/40 space-y-3.5 transition ' + borderCls;
+
+          var head = document.createElement('div');
+          head.className = 'flex flex-wrap items-center justify-between gap-2';
+          var statusBadge = !st.answered
+            ? '<span class="text-xs text-slate-400 font-mono">未作答</span>'
+            : (st.correct
+              ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 text-xs font-bold">✔ 正确 (+1)</span>'
+              : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200 text-xs font-bold">✘ 待订正</span>');
+          head.innerHTML = '<span class="px-2.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 text-xs font-bold">Q' + q.id + ' • ' + q.tag + '</span>' + statusBadge;
+          card.appendChild(head);
+
+          var qTitle = document.createElement('p');
+          qTitle.className = 'text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed';
+          qTitle.textContent = q.q;
+          card.appendChild(qTitle);
+
+          if (q.type === 'mcq' || q.type === 'tf') {
+            var optGrid = document.createElement('div');
+            optGrid.className = q.type === 'tf' ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' : 'grid grid-cols-1 gap-2';
+            q.options.forEach(function (optText, oIdx) {
+              var ob = document.createElement('button');
+              ob.type = 'button';
+              var chosen = st.answered && st.userChoice === oIdx;
+              var isAns = oIdx === q.ans;
+              var oCls = 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500';
+              if (st.answered) {
+                if (isAns) oCls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 font-semibold text-emerald-900 dark:text-emerald-200';
+                else if (chosen && !isAns) oCls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200';
+              }
+              ob.className = 'text-left px-3.5 py-2.5 rounded-lg border text-xs sm:text-sm transition ' + oCls;
+              ob.textContent = optText;
+              ob.addEventListener('click', function () {
+                quizState[q.id] = { answered: true, correct: oIdx === q.ans, userChoice: oIdx };
+                updateQuizStats();
+                renderFinalQuiz();
+              });
+              optGrid.appendChild(ob);
+            });
+            card.appendChild(optGrid);
+          } else {
+            // Short answer / HCL coding
+            var ta = document.createElement('textarea');
+            ta.rows = 3;
+            ta.placeholder = '在此输入你的 HCL 代码或分析要点，点击下方“提交核对”即时检验...';
+            ta.value = st.userText || '';
+            ta.className = 'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 text-xs sm:text-sm font-mono focus:outline-none focus:border-indigo-500';
+            card.appendChild(ta);
+
+            var actRow = document.createElement('div');
+            actRow.className = 'flex flex-wrap items-center gap-2';
+            var subBtn = document.createElement('button');
+            subBtn.type = 'button';
+            subBtn.textContent = '提交核对并查看标准解答';
+            subBtn.className = 'px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition';
+            subBtn.addEventListener('click', function () {
+              var txt = ta.value.trim();
+              var hitCount = 0;
+              q.keywords.forEach(function (kw) {
+                if (txt.toUpperCase().indexOf(kw.toUpperCase()) !== -1) hitCount++;
+              });
+              var pass = txt.length >= 12 && hitCount >= Math.ceil(q.keywords.length * 0.6);
+              quizState[q.id] = { answered: true, correct: pass, userText: txt, hitCount: hitCount };
+              updateQuizStats();
+              renderFinalQuiz();
+            });
+            actRow.appendChild(subBtn);
+
+            if (st.answered) {
+              var markOkBtn = document.createElement('button');
+              markOkBtn.type = 'button';
+              markOkBtn.textContent = st.correct ? '改判为待订正' : '对照无误，标记为已答对';
+              markOkBtn.className = 'px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+              markOkBtn.addEventListener('click', function () {
+                quizState[q.id].correct = !quizState[q.id].correct;
+                updateQuizStats();
+                renderFinalQuiz();
+              });
+              actRow.appendChild(markOkBtn);
+            }
+            card.appendChild(actRow);
+          }
+
+          if (st.answered) {
+            var expDiv = document.createElement('div');
+            expDiv.className = 'rounded-xl p-4 text-xs leading-relaxed space-y-2 ' +
+              (st.correct ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70' : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70');
+            var modelBlock = q.modelAns
+              ? '<div class="font-bold text-slate-800 dark:text-slate-100">参考标准答案：</div><pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg code-panel text-[11px] overflow-x-auto">' + q.modelAns.replace(/</g, '&lt;') + '</pre>'
+              : '';
+            expDiv.innerHTML = modelBlock + '<div class="text-slate-700 dark:text-slate-200"><strong>知识点解析：</strong>' + q.exp + '</div>';
+            card.appendChild(expDiv);
+          }
+
+          box.appendChild(card);
+        });
+
+        if (visibleCount === 0) {
+          box.innerHTML = '<div class="text-center py-10 text-sm text-slate-500 dark:text-slate-400">🎉 当前没有错题记录！点击右上角“仅看错题”按钮可切回全部题目视图。</div>';
+        }
+      }
+
+      document.getElementById('quiz-wrong-filter-btn').addEventListener('click', function () {
+        wrongOnlyFilter = !wrongOnlyFilter;
+        updateQuizStats();
+        renderFinalQuiz();
+      });
+
+      document.getElementById('quiz-reset-btn').addEventListener('click', function () {
+        quizState = {};
+        wrongOnlyFilter = false;
+        updateQuizStats();
+        renderFinalQuiz();
+      });
+
+      updateQuizStats();
+      renderFinalQuiz();
+
+      /* =========================================================
+       * 9. Safe KaTeX Math Rendering (No single-$ delimiter conflict)
+       * ========================================================= */
+      function tryRenderMath() {
+        if (typeof window.renderMathInElement === 'function') {
+          try {
+            window.renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '\\(', right: '\\)', display: false }
+              ],
+              ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+              throwOnError: false
+            });
+          } catch (e) {}
+        }
+      }
+      if (document.readyState === 'complete') {
+        tryRenderMath();
+      } else {
+        window.addEventListener('load', tryRenderMath);
+      }
+    })();
+  </script>
+</body>
+</html>

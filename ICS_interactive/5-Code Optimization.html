@@ -1,0 +1,3020 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS:APP 第5章 · 代码优化 (Code Optimization) — 深度交互式学习课件</title>
+
+  <!-- Tailwind CSS CDN (Strictly loaded BEFORE tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            },
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                900: '#312e81'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Highlight.js CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <style>
+    /* Offline fallback & custom academic UI refinements */
+    :root {
+      --bg-base: #f8fafc;
+      --text-base: #0f172a;
+    }
+    .dark {
+      --bg-base: #0b1120;
+      --text-base: #f1f5f9;
+    }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-base);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    pre code.hljs {
+      border-radius: 0.75rem;
+      padding: 1.1rem 1.25rem;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    pre {
+      margin: 0;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    .toc-link.active {
+      background: rgba(79, 70, 229, 0.12);
+      color: #4f46e5;
+      border-left-color: #4f46e5;
+      font-weight: 600;
+    }
+    .dark .toc-link.active {
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      border-left-color: #818cf8;
+    }
+    .code-line-added {
+      background-color: rgba(16, 185, 129, 0.18);
+      border-left: 3px solid #10b981;
+    }
+    .code-line-removed {
+      background-color: rgba(244, 63, 94, 0.14);
+      border-left: 3px solid #f43f5e;
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+    .svg-zoomable {
+      cursor: zoom-in;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .svg-zoomable:hover {
+      box-shadow: 0 8px 25px -5px rgba(79, 70, 229, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <button id="sidebarToggleBtn" aria-label="切换侧边目录" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-sm">05</span>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Code Optimization · 代码优化</h1>
+            <p class="hidden sm:block text-xs text-slate-500 dark:text-slate-400">CS:APP 41 页全量精讲 · 机器无关优化 / 优化阻碍 / ILP 与 CPE</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Mastery Progress & Quick Actions -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <div class="hidden md:flex items-center gap-3 bg-slate-100 dark:bg-slate-800/90 px-3.5 py-1.5 rounded-full border border-slate-200/70 dark:border-slate-700/70">
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-300">学习掌握进度</span>
+          <div class="w-28 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="headerProgressText" class="text-xs font-bold font-mono text-indigo-600 dark:text-indigo-400">0/6</span>
+        </div>
+
+        <a href="#sec-quiz" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200/60 dark:border-indigo-800/60 transition">
+          <span>综合通关测验 (12题)</span>
+        </a>
+
+        <button id="themeToggleBtn" aria-label="切换亮暗主题" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm">
+          <svg id="iconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" /><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout Wrapper -->
+  <div class="max-w-[1600px] mx-auto flex relative">
+
+    <!-- Collapsible Left TOC Sidebar -->
+    <aside id="tocSidebar" class="fixed lg:sticky top-16 left-0 z-30 w-80 h-[calc(100vh-4rem)] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto transition-transform duration-300 -translate-x-full lg:translate-x-0">
+      <div class="p-4 space-y-4">
+        <!-- Sidebar Progress Card -->
+        <div class="p-3.5 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-violet-50 dark:from-slate-800 dark:via-slate-800/90 dark:to-indigo-950/40 border border-indigo-100 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">章节掌握追踪</span>
+            <button id="resetProgressBtn" class="text-[11px] text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline">重置进度</button>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-1.5">
+            <div id="sidebarProgressBar" class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-600 dark:text-slate-400">
+            <span id="sidebarProgressPercent">已完成 0%</span>
+            <span>共 41 页 PPT 全覆盖</span>
+          </div>
+        </div>
+
+        <!-- Collapsible TOC Groups -->
+        <nav aria-label="课程章节导航" class="space-y-1.5 text-sm">
+          <!-- Group 1 -->
+          <div class="toc-group">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-ch1" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+                1. 性能现实与优化编译器 <span class="text-[11px] text-slate-400 font-mono">S01-04</span>
+              </a>
+              <input type="checkbox" data-chapter="ch1" title="标记本章已掌握" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+            <div class="pl-5 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <a href="#sub-realities" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">1.1 常数因子与多层级系统观</a>
+              <a href="#sub-compilers" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">1.2 优化编译器的职责与软肋</a>
+            </div>
+          </div>
+
+          <!-- Group 2 -->
+          <div class="toc-group">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-ch2" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+                2. 通用机器无关优化 <span class="text-[11px] text-slate-400 font-mono">S05-09</span>
+              </a>
+              <input type="checkbox" data-chapter="ch2" title="标记本章已掌握" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+            <div class="pl-5 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <a href="#sub-codemotion" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">2.1 代码移动与 set_row (-O1)</a>
+              <a href="#sub-strength" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">2.2 强度削减与乘积序列转化</a>
+              <a href="#sub-cse" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">2.3 公共子表达式与浮点结合律陷阱</a>
+            </div>
+          </div>
+
+          <!-- Group 3 -->
+          <div class="toc-group">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-ch3" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+                3. 实例：Bubblesort 蜕变 <span class="text-[11px] text-slate-400 font-mono">S10-18</span>
+              </a>
+              <input type="checkbox" data-chapter="ch3" title="标记本章已掌握" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+            <div class="pl-5 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <a href="#sub-bubble-problem" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">3.1 静态数组存储假设与直译伪码</a>
+              <a href="#lab-bubblesort" class="block py-1 font-medium text-indigo-600 dark:text-indigo-400">★ 交互实验 1：五阶优化剖析器</a>
+            </div>
+          </div>
+
+          <!-- Group 4 -->
+          <div class="toc-group">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-ch4" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+                4. 两大优化阻碍因素 <span class="text-[11px] text-slate-400 font-mono">S19-33</span>
+              </a>
+              <input type="checkbox" data-chapter="ch4" title="标记本章已掌握" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+            <div class="pl-5 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <a href="#sub-compiler-limits" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">4.1 保守约束与 twiddle1 悖论</a>
+              <a href="#sub-blocker-proc" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">4.2 阻碍 #1：过程调用 (lower1/2)</a>
+              <a href="#sub-blocker-alias" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">4.3 阻碍 #2：内存别名 (sum_rows)</a>
+              <a href="#lab-aliasing" class="block py-1 font-medium text-indigo-600 dark:text-indigo-400">★ 交互实验 2：内存重叠单步沙盒</a>
+              <a href="#sub-foo-quiz" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">4.4 汇编辨析：foo1 vs foo2</a>
+            </div>
+          </div>
+
+          <!-- Group 5 -->
+          <div class="toc-group">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-ch5" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+                5. 指令级并行与 CPE 基准 <span class="text-[11px] text-slate-400 font-mono">S34-41</span>
+              </a>
+              <input type="checkbox" data-chapter="ch5" title="标记本章已掌握" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+            <div class="pl-5 space-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <a href="#sub-ilp-vec" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">5.1 处理器并行与向量 ADT</a>
+              <a href="#sub-cpe-model" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">5.2 CPE 每元素周期数线性模型</a>
+              <a href="#sub-combine" class="block py-1 hover:text-indigo-600 dark:hover:text-indigo-400">5.3 combine1 → combine4 演进表</a>
+              <a href="#lab-cpe" class="block py-1 font-medium text-indigo-600 dark:text-indigo-400">★ 交互实验 3：CPE 拟合与依赖实验室</a>
+            </div>
+          </div>
+
+          <!-- Group 6 -->
+          <div class="toc-group pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between px-2 py-1">
+              <a href="#sec-quiz" class="toc-link flex-1 py-1.5 pl-2.5 border-l-2 border-transparent rounded-r-lg font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition">
+                6. 综合通关测验 (12 题)
+              </a>
+              <input type="checkbox" data-chapter="ch6" title="标记通关测验已完成" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer ml-1" />
+            </div>
+          </div>
+        </nav>
+
+        <!-- Quick Legend -->
+        <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-400 space-y-1.5">
+          <div class="font-semibold text-slate-700 dark:text-slate-300">交互组件快速索引</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span> 3 个原生 SVG/Canvas 动态实验台</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> 5 组随堂即时小测 + 12 题通关卷</div>
+          <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> 点击任意矢量架构图可放大检视</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-20 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- Main Content Area -->
+    <main id="mainContent" class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 max-w-5xl mx-auto space-y-16">
+<!-- AUTHOR_ATTRIBUTION_TOP -->
+      <div class="!mt-0 mb-6 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <a href="index.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/70 transition">← 返回课程总首页</a>
+      </div>
+
+      <!-- Hero Banner & Course Roadmap (Slides 01, 02, 19, 34) -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-7 sm:p-10 shadow-xl border border-indigo-500/20">
+        <div class="relative z-10 space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-indigo-500/25 border border-indigo-400/40 text-indigo-200">5-Code Optimization.pptx · Slides 01–41 全量精析</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200">x86-64 汇编级对照</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200">零依赖离线交互</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            编写高效程序：从编译器视角到微架构级代码优化
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+            渐近复杂度（Big-O）决定了算法的天花板，而对编译器局限性、内存别名与处理器指令级并行（ILP）的深刻理解，则决定了高达 <strong class="text-amber-300">10:1 乃至 18:1 的常数因子性能差距</strong>。本交互式讲义完整覆盖原课件全部 41 页知识点、伪码推导、x86-64 汇编剖析与 CPE 定量实验。
+          </p>
+
+          <!-- 4-Pillar Course Overview Roadmap from Slides 02 / 19 / 34 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+            <a href="#sec-ch2" class="group p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
+              <div class="text-xs font-mono text-indigo-300 mb-1">PART 01 · Slides 05–18</div>
+              <div class="font-bold text-sm group-hover:text-indigo-200">通用机器无关优化</div>
+              <p class="text-xs text-slate-300/90 mt-1">代码移动/预计算、强度削减、公共子表达式共享、Bubblesort 实例</p>
+            </a>
+            <a href="#sec-ch4" class="group p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
+              <div class="text-xs font-mono text-rose-300 mb-1">PART 02 · Slides 19–33</div>
+              <div class="font-bold text-sm group-hover:text-rose-200">优化阻碍因素 (Blockers)</div>
+              <p class="text-xs text-slate-300/90 mt-1">编译器保守性铁律、过程调用黑盒副作用、C 指针内存别名重叠</p>
+            </a>
+            <a href="#sec-ch5" class="group p-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition">
+              <div class="text-xs font-mono text-emerald-300 mb-1">PART 03 · Slides 34–41</div>
+              <div class="font-bold text-sm group-hover:text-emerald-200">挖掘指令级并行 (ILP)</div>
+              <p class="text-xs text-slate-300/90 mt-1">超标量并行与数据依赖、向量基准、CPE 斜率度量与 combine1→4</p>
+            </a>
+            <a href="#sub-conditionals-bridge" class="group p-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 transition">
+              <div class="text-xs font-mono text-amber-300 mb-1">PART 04 · 课程大纲衔接</div>
+              <div class="font-bold text-sm group-hover:text-amber-200">处理条件分支预告</div>
+              <p class="text-xs text-slate-300/80 mt-1">大纲第 4 板块 (Dealing with Conditionals) 与数据依赖界延展</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 1: PERFORMANCE REALITIES & OPTIMIZING COMPILERS (Slides 01-04) -->
+      <!-- ===================================================================== -->
+      <section id="sec-ch1" class="scroll-mt-20 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 01 · Slides 01–04</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">性能的现实与优化编译器概览</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+            <input type="checkbox" data-chapter="ch1" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 1.1 Performance Realities (Slide 03) -->
+        <div id="sub-realities" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">1.1 性能的现实（Performance Realities）</h3>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 03</span>
+          </div>
+
+          <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+            程序性能远不止渐近时间复杂度（Asymptotic Complexity，即 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-indigo-600 dark:text-indigo-400">Big-O</code>）！在实际工程中，<strong>常数因子（Constant Factors）同样至关重要</strong>：对于同一个渐近复杂度的算法，仅仅因为代码的编写方式不同，就极易观测到高达 <strong>10:1 的性能差距</strong>。
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Multi-level Optimization -->
+            <div class="p-5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 space-y-3">
+              <div class="font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-indigo-600 text-white text-xs flex items-center justify-center font-mono">4L</span>
+                <span>必须在多个层次上协同优化</span>
+              </div>
+              <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                <li class="flex items-start gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">① 算法层 (Algorithm)：</span>决定渐近操作次数上界（如 \(O(N \log N)\) vs \(O(N^2)\)）。</li>
+                <li class="flex items-start gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">② 数据表示层 (Data Representations)：</span>选择紧凑、缓存友好且契合硬件字长的数据结构（如连续向量 vs 链表）。</li>
+                <li class="flex items-start gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">③ 过程层 (Procedures)：</span>控制函数调用开销、边界检查频率，兼顾抽象边界与执行效率。</li>
+                <li class="flex items-start gap-2"><span class="font-bold text-indigo-600 dark:text-indigo-400">④ 循环层 (Loops)：</span>程序绝大部分时间消耗于核心内层循环，消除冗余与挖掘指令级并行在此决胜。</li>
+              </ul>
+            </div>
+
+            <!-- Understand System -->
+            <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/70 space-y-3">
+              <div class="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-slate-800 dark:bg-slate-700 text-white text-xs flex items-center justify-center font-mono">SYS</span>
+                <span>必须深入理解系统才能科学优化</span>
+              </div>
+              <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">▸</span> <span><strong>编译与执行机制：</strong>高级语言代码如何被编译器翻译为机器指令并被执行。</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">▸</span> <span><strong>现代处理器与存储系统：</strong>超标量流水线、功能单元延迟及层次化存储如何运作。</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">▸</span> <span><strong>量化测量与瓶颈定位：</strong>如何准确测量程序性能（如 CPE）并识别真正的性能瓶颈。</span></li>
+                <li class="flex items-start gap-2"><span class="text-emerald-600 dark:text-emerald-400 font-bold">▸</span> <span><strong>工程美学底线：</strong>如何在提升性能的同时，<strong>不破坏代码的模块化（Modularity）与通用性（Generality）</strong>。</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1.2 Optimizing Compilers (Slide 04) -->
+        <div id="sub-compilers" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">1.2 优化编译器的能力边界（Optimizing Compilers）</h3>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 04</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
+                <tr>
+                  <th class="px-4 py-3 w-1/3">编译器擅长的自动映射</th>
+                  <th class="px-4 py-3 w-1/3">编译器通常做不到的事</th>
+                  <th class="px-4 py-3 w-1/3">难以逾越的“优化阻碍” (Blockers)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                <tr class="align-top">
+                  <td class="px-4 py-3.5 space-y-1.5">
+                    <div><strong class="text-emerald-600 dark:text-emerald-400">✓ 寄存器分配</strong> (Register allocation)：将高频变量驻留于高速寄存器。</div>
+                    <div><strong class="text-emerald-600 dark:text-emerald-400">✓ 代码选择与指令调度</strong> (Code selection &amp; ordering/scheduling)。</div>
+                    <div><strong class="text-emerald-600 dark:text-emerald-400">✓ 死代码消除</strong> (Dead code elimination)：剔除不可达或无用计算。</div>
+                    <div><strong class="text-emerald-600 dark:text-emerald-400">✓ 消除细微低效</strong> (Eliminating minor inefficiencies)。</div>
+                  </td>
+                  <td class="px-4 py-3.5 space-y-1.5">
+                    <div><strong class="text-amber-600 dark:text-amber-400">⚠ 通常无法改进渐近效率</strong> (Don't usually improve asymptotic efficiency)。</div>
+                    <div>编译器不会把你的冒泡排序自动替换成快速排序——<strong>选择最优整体算法是程序员的责任</strong>。</div>
+                    <div>Big-O 级别的节省往往比常数因子更重要，但常数因子同样不可忽视。</div>
+                  </td>
+                  <td class="px-4 py-3.5 space-y-1.5">
+                    <div><strong class="text-rose-600 dark:text-rose-400">✗ 潜在的内存别名</strong> (Potential memory aliasing)：两个不同指针可能指向同一内存单元。</div>
+                    <div><strong class="text-rose-600 dark:text-rose-400">✗ 潜在的过程副作用</strong> (Potential procedure side-effects)：函数调用可能读写全局状态，迫使编译器视其为黑盒。</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Inline Micro-Quiz #1 -->
+        <details class="group rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-3.5 cursor-pointer select-none font-semibold text-sm text-indigo-900 dark:text-indigo-200">
+            <span>⚡ 随堂小测 #1：检验你对编译器优化边界的理解（点击展开）</span>
+            <span class="text-xs font-mono text-indigo-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-3 text-sm" data-microquiz="mq1" data-answer="B">
+            <p class="font-medium text-slate-800 dark:text-slate-200">开启 GCC 最高级别优化（如 <code class="font-mono">-O3</code>）后，下列哪项工作<strong>仍然必须主要依靠程序员自己完成</strong>？</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-opt="A" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 将循环内的局部临时变量分配到通用寄存器</button>
+              <button type="button" data-opt="B" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 选择渐近复杂度更优的算法并消除跨指针潜在内存别名</button>
+              <button type="button" data-opt="C" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 删除永远不会被执行的死代码分支</button>
+              <button type="button" data-opt="D" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">D. 针对目标机器调整相邻机器指令的调度顺序</button>
+            </div>
+            <div class="mq-feedback hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 2: GENERALLY USEFUL OPTIMIZATIONS (Slides 05-09)              -->
+      <!-- ===================================================================== -->
+      <section id="sec-ch2" class="scroll-mt-20 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 02 · Slides 05–09</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">通用机器无关优化技术</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+            <input type="checkbox" data-chapter="ch2" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+          所谓<strong>通用有效优化（Generally Useful Optimizations）</strong>，是指无论目标处理器微架构或编译器型号如何，程序员或编译器都应当实施的<strong>机器无关优化（Machine-Independent Optimizations）</strong>。主要包括三大经典手段：<strong>代码移动（Code Motion）</strong>、<strong>强度削减（Strength Reduction）</strong>和<strong>公共子表达式共享（Sharing of Common Subexpressions）</strong>。
+        </p>
+
+        <!-- 2.1 Code Motion (Slides 05-06) -->
+        <div id="sub-codemotion" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">2.1 代码移动 / 预计算（Code Motion / Precomputation）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">如果某项计算在每次执行时总是产生相同的结果，应降低其执行频率——尤其是将其移出循环外。</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 05–06</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wide">优化前：循环内重复计算 n*i</div>
+              <pre><code class="language-c">void set_row(double *a, double *b,
+             long i, long n)
+{
+    long j;
+    for (j = 0; j &lt; n; j++)
+        a[n*i + j] = b[j];
+}</code></pre>
+            </div>
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">手工代码移动 vs 编译器 (-O1) 等价变换</div>
+              <pre><code class="language-c">/* 程序员手工提取 ni = n*i (Slide 05) */
+long j;
+long ni = n * i;
+for (j = 0; j &lt; n; j++)
+    a[ni + j] = b[j];
+
+/* GCC -O1 进一步生成的指针基址预计算等价形式 (Slide 06) */
+long ni = n * i;
+double *rowp = a + ni;
+for (j = 0; j &lt; n; j++)
+    *rowp++ = b[j];</code></pre>
+            </div>
+          </div>
+
+          <!-- GCC -O1 Assembly Walkthrough (Slide 06) -->
+          <div class="p-4 rounded-xl bg-slate-900 text-slate-100 space-y-3 border border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-indigo-300">GCC -O1 自动生成的 x86-64 汇编代码（Slide 06 原版逐行精注）</span>
+              <span class="font-mono text-slate-400">参数寄存器：%rdi=a, %rsi=b, %rdx=i, %rcx=n</span>
+            </div>
+            <pre><code class="language-x86asm">set_row:
+    testq   %rcx, %rcx              # 测试 n (判断 n &lt;= 0)
+    jle     .L1                     # 若 n &lt;= 0，直接跳转至 .L1 结束
+    imulq   %rcx, %rdx              # 【代码移动！】在循环外一次性计算 ni = n * i (存入 %rdx)
+    leaq    (%rdi,%rdx,8), %rdx     # 【预计算行首地址！】rowp = a + ni*8 (double 占 8 字节)
+    movl    $0, %eax                # j = 0 (%rax 清零)
+.L3:                                # &lt;-- 内层循环体仅 5 条轻量指令，零乘法！
+    movsd   (%rsi,%rax,8), %xmm0    # t = b[j] (8字节浮点加载)
+    movsd   %xmm0, (%rdx,%rax,8)    # M[rowp + j*8] = t (即 a[n*i + j] = b[j])
+    addq    $1, %rax                # j++
+    cmpq    %rcx, %rax              # 比较 j : n
+    jne     .L3                     # 若 j != n，继续循环
+.L1:                                # done:
+    rep ; ret</code></pre>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-emerald-400">关键洞察：</strong>现代编译器在 <code class="font-mono">-O1</code> 级别即可非常娴熟地识别纯算术循环不变量（如 <code class="font-mono">n*i</code> 无指针解引用、无函数调用），自动将高开销的 <code class="font-mono">imulq</code> 和行首地址计算 <code class="font-mono">leaq</code> 提升到 <code class="font-mono">.L3</code> 循环之外！
+            </p>
+          </div>
+        </div>
+
+        <!-- 2.2 Reduction in Strength (Slide 07) -->
+        <div id="sub-strength" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">2.2 强度削减（Reduction in Strength）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">用等价但硬件开销更低的操作（移位、加减）替代昂贵操作（乘法、除法）。</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 07</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold text-slate-900 dark:text-white mb-1">移位/加法替代乘除</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                经典变换：<code class="font-mono text-indigo-600 dark:text-indigo-400">16 * x  --&gt;  x &lt;&lt; 4</code>。<br/>
+                将乘以 2 的幂次转化为逻辑/算术左移，或用 <code class="font-mono">leaq</code> 组合小常数倍加。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold text-slate-900 dark:text-white mb-1">收益具有机器相关性</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                优化收益取决于具体 CPU 的乘/除指令延迟。例如在 <strong>Intel Nehalem</strong> 处理器上，<strong>整数乘法需要 3 个 CPU 时钟周期</strong>（而加减/移位仅需 1 周期）。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold text-slate-900 dark:text-white mb-1">识别乘积序列（归纳变量）</div>
+              <p class="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                当循环变量 <code class="font-mono">i</code> 从 <code class="font-mono">0</code> 递增时，连续乘积 <code class="font-mono">n*i</code> 构成公差为 <code class="font-mono">n</code> 的等差数列，可用累加 <code class="font-mono">ni += n</code> 完全消除乘法！
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold text-rose-600 dark:text-rose-400">原始嵌套循环：每次外层迭代执行一次乘法 n*i</div>
+              <pre><code class="language-c">for (i = 0; i &lt; n; i++) {
+    int ni = n * i;          // 每次执行整数乘法 (3 cycles)
+    for (j = 0; j &lt; n; j++)
+        a[ni + j] = b[j];
+}</code></pre>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">强度削减后：用单次加法 ni += n 替代乘积序列</div>
+              <pre><code class="language-c">int ni = 0;                  // 初始 0 * n = 0
+for (i = 0; i &lt; n; i++) {
+    for (j = 0; j &lt; n; j++)
+        a[ni + j] = b[j];
+    ni += n;                 // 整数加法替代乘法 (1 cycle)
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.3 Share Common Subexpressions & FP Limitation (Slides 08-09) -->
+        <div id="sub-cse" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">2.3 共享公共子表达式（Share Common Subexpressions）与浮点陷阱</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">复用多个表达式中相同的中间计算部分；同时警惕 IEEE 754 浮点不精确性对编译器的束缚。</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 08–09</span>
+          </div>
+
+          <!-- Neighbors of (i,j) C + Assembly side by side -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-rose-700 dark:text-rose-300">朴素写法 &amp; GCC -O1 实际生成：3 次乘法！</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200">3 × imulq</span>
+              </div>
+              <pre><code class="language-c">/* Sum neighbors of i,j */
+up    = val[(i-1)*n + j  ];
+down  = val[(i+1)*n + j  ];
+left  = val[i*n     + j-1];
+right = val[i*n     + j+1];
+sum = up + down + left + right;</code></pre>
+              <pre><code class="language-x86asm"># 汇编包含 3 条乘法指令：i*n, (i+1)*n, (i-1)*n
+leaq   1(%rsi), %rax   # i+1
+leaq   -1(%rsi), %r8   # i-1
+imulq  %rcx, %rsi      # 乘法 #1: i*n
+imulq  %rcx, %rax      # 乘法 #2: (i+1)*n
+imulq  %rcx, %r8       # 乘法 #3: (i-1)*n
+addq   %rdx, %rsi      # i*n + j
+addq   %rdx, %rax      # (i+1)*n + j
+addq   %rdx, %r8       # (i-1)*n + j</code></pre>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">手工提取公共子表达式 inj：仅 1 次乘法！</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">1 × imulq</span>
+              </div>
+              <pre><code class="language-c">/* 利用代数分配律 (i±1)*n + j = (i*n + j) ± n */
+long inj = i*n + j;
+up    = val[inj - n];
+down  = val[inj + n];
+left  = val[inj - 1];
+right = val[inj + 1];
+sum = up + down + left + right;</code></pre>
+              <pre><code class="language-x86asm"># 汇编仅需 1 条乘法指令：i*n
+imulq  %rcx, %rsi        # 唯一乘法: i*n
+addq   %rdx, %rsi        # inj = i*n + j
+movq   %rsi, %rax        # 复制 inj
+subq   %rcx, %rax        # inj - n  (up 索引)
+leaq   (%rsi,%rcx), %rcx # inj + n  (down 索引)</code></pre>
+            </div>
+          </div>
+
+          <!-- Slide 09: Floating-Point Associativity Trap -->
+          <div class="p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-amber-900 dark:text-amber-200 text-sm sm:text-base">
+                ⚠️ GCC 的局限性：为什么编译器不敢随意重排浮点公共子表达式？（Slide 09 实验）
+              </div>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200">IEEE 754 非结合性</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              <div class="lg:col-span-6">
+                <pre><code class="language-c">double a = 1e100;
+double b = 1e100;
+double c = 1.0;
+double d = a - b + c;   // ((1e100 - 1e100) + 1.0)
+double e = a + c - b;   // ((1e100 + 1.0) - 1e100)
+printf("result is %lf, %lf\n", d, e);
+
+// 输出结果：
+// result is 1.000000, 0.000000</code></pre>
+              </div>
+              <div class="lg:col-span-6 text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
+                <p>
+                  尽管在实数数学中 \((a - b) + c = (a + c) - b\)，但在 IEEE 754 双精度浮点数中，尾数仅有 53 位有效精度（约十进制 15~17 位）。
+                </p>
+                <p>
+                  计算 <code class="font-mono">e = a + c - b</code> 时，第一步 <code class="font-mono">1e100 + 1.0</code> 发生<strong>“大数吃小数（吸收现象）”</strong>，舍入后严格等于 <code class="font-mono">1e100</code>，再减去 <code class="font-mono">1e100</code> 得到 <strong><code class="font-mono">0.000000</code></strong>；而 <code class="font-mono">d = a - b + c</code> 先抵消大数得到 <code class="font-mono">0.0 + 1.0 = 1.000000</code>。
+                </p>
+                <p class="text-amber-800 dark:text-amber-300 font-medium">
+                  结论：浮点运算并非完全精确，<strong>表达式求值顺序会改变程序结果</strong>，因此遵循标准的编译器绝不敢将 <code class="font-mono">a - b</code> 作为公共子表达式跨顺序合并！（注：课件实测指出即便尝试 <code class="font-mono">-ffast-math</code>，在特定平台/编译器配置下也未必对该代码生效，更凸显手工控制表达式结构的必要性。）
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Micro-Quiz #2 -->
+        <details class="group rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-3.5 cursor-pointer select-none font-semibold text-sm text-indigo-900 dark:text-indigo-200">
+            <span>⚡ 随堂小测 #2：检验代码移动、强度削减与公共子表达式（点击展开）</span>
+            <span class="text-xs font-mono text-indigo-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-3 text-sm" data-microquiz="mq2" data-answer="C">
+            <p class="font-medium text-slate-800 dark:text-slate-200">在二维网格四邻域求和代码中（<code class="font-mono">val[(i-1)*n+j]</code>、<code class="font-mono">val[(i+1)*n+j]</code>、<code class="font-mono">val[i*n+j-1]</code>、<code class="font-mono">val[i*n+j+1]</code>），程序员显式定义 <code class="font-mono">long inj = i*n + j;</code> 改写四个下标后，整数乘法指令 <code class="font-mono">imulq</code> 的数量如何变化？</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-opt="A" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 从 4 条减少到 2 条</button>
+              <button type="button" data-opt="B" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 从 3 条减少到 0 条</button>
+              <button type="button" data-opt="C" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 从 3 条减少到 1 条</button>
+              <button type="button" data-opt="D" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">D. 不变，因为 GCC -O1 原本就只生成 1 条</button>
+            </div>
+            <div class="mq-feedback hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 3: OPTIMIZATION EXAMPLE — BUBBLESORT (Slides 10-18)           -->
+      <!-- ===================================================================== -->
+      <section id="sec-ch3" class="scroll-mt-20 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 03 · Slides 10–18</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">综合实战：Bubblesort 伪代码五阶机器无关优化</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+            <input type="checkbox" data-chapter="ch3" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 3.1 Bubblesort Setup (Slide 10) -->
+        <div id="sub-bubble-problem" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">3.1 问题设定与地址映射规则（Slide 10）</h3>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 10</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-6 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+              <p>考察对分配在<strong>静态存储区（Static Storage）</strong>中的数组 <code class="font-mono">A</code> 进行冒泡排序的程序，机器环境满足以下三条约定：</p>
+              <ul class="space-y-1.5 list-disc list-inside">
+                <li>目标机器按<strong>字节编址（Byte-addressed）</strong>，数组 <code class="font-mono">A</code> 的每个元素占 <strong>4 字节</strong>；</li>
+                <li>数组元素采用 <strong>1-based 编号</strong>：从 <code class="font-mono">1</code> 到 <code class="font-mono">n</code>（其中 <code class="font-mono">n</code> 是变量）；</li>
+                <li>因此，元素 <code class="font-mono">A[j]</code> 的内存字节地址为：<span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">&amp;A + 4 * (j - 1)</span>，而 <code class="font-mono">A[j+1]</code> 的朴素翻译地址为 <span class="font-mono text-rose-600 dark:text-rose-400">&amp;A + 4 * ((j + 1) - 1)</span>！</li>
+              </ul>
+            </div>
+            <div class="lg:col-span-6">
+              <pre><code class="language-c">for (i = n - 1; i &gt;= 1; i--) {
+    for (j = 1; j &lt;= i; j++)
+        if (A[j] &gt; A[j+1]) {
+            temp   = A[j];
+            A[j]   = A[j+1];
+            A[j+1] = temp;
+        }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #1: BUBBLESORT 5-STAGE OPTIMIZER (Slides 11-18) -->
+        <div id="lab-bubblesort" class="scroll-mt-20 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-500/30 dark:border-indigo-500/40 shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-widest text-indigo-200">Interactive Lab 01 · Native SVG + Stepper · Slides 11–18</div>
+              <h3 class="text-lg font-bold">Bubblesort 中间伪代码五阶优化演进与指令计数实时剖析器</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="bsPrevBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">◀ 上一阶</button>
+              <button id="bsPlayBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">▶ 自动播放演进</button>
+              <button id="bsNextBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">下一阶 ▶</button>
+            </div>
+          </div>
+
+          <!-- Stage Tabs -->
+          <div class="px-6 pt-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2" id="bsStageTabs">
+            <button type="button" data-stage="0" class="bs-tab px-3 py-2 rounded-t-xl text-xs font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-900">Stage 0 · 初始直译 (29 / 25)</button>
+            <button type="button" data-stage="1" class="bs-tab px-3 py-2 rounded-t-xl text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-indigo-600">Stage 1 · 消除地址冗余 (20 / 16)</button>
+            <button type="button" data-stage="2" class="bs-tab px-3 py-2 rounded-t-xl text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-indigo-600">Stage 2 · 消除重复访存 (15 / 11)</button>
+            <button type="button" data-stage="3" class="bs-tab px-3 py-2 rounded-t-xl text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-indigo-600">Stage 3 · 循环归纳乘转加 (15 / 9)</button>
+            <button type="button" data-stage="4" class="bs-tab px-3 py-2 rounded-t-xl text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-indigo-600">Stage 4 · 最终移位削减 (15 / 9)</button>
+          </div>
+
+          <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Dynamic Pseudo Code Viewer -->
+            <div class="lg:col-span-6 space-y-3">
+              <div class="flex items-center justify-between text-xs">
+                <span id="bsStageBadge" class="font-bold text-indigo-600 dark:text-indigo-400">Slides 11–12：直译四地址伪码</span>
+                <label class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer">
+                  <input id="bsShowDiffToggle" type="checkbox" checked class="rounded text-indigo-600" />
+                  <span>高亮本阶消除/改写行</span>
+                </label>
+              </div>
+              <div id="bsCodeContainer" class="rounded-xl bg-slate-950 text-slate-100 font-mono text-xs p-4 overflow-x-auto leading-relaxed border border-slate-800 min-h-[380px]"></div>
+            </div>
+
+            <!-- Right: Live SVG Bar Chart + Dynamic Execution Estimator -->
+            <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                <div id="bsExplainTitle" class="font-bold text-sm text-slate-900 dark:text-white"></div>
+                <p id="bsExplainDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+              </div>
+
+              <!-- Native SVG Comparison Chart -->
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="font-bold text-slate-700 dark:text-slate-200">静态伪指令数演进对比（Outer vs Inner Loop）</span>
+                  <span class="text-[11px] text-slate-400">点击图表可放大</span>
+                </div>
+                <svg id="bsSvgChart" data-caption="Bubblesort 五阶机器无关优化：外层循环从 29 条降至 15 条 (-48.3%)，内层循环从 25 条降至 9 条 (-64.0%)" class="svg-zoomable w-full h-52" viewBox="0 0 500 205" xmlns="http://www.w3.org/2000/svg"></svg>
+              </div>
+
+              <!-- Array Size N Slider for Dynamic Instruction Savings -->
+              <div class="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-indigo-900 dark:text-indigo-200">数组规模 \(n\) 动态总执行指令数模拟（最坏逆序交换）：</span>
+                  <span class="font-mono font-bold text-indigo-700 dark:text-indigo-300">n = <span id="bsNVal">1000</span></span>
+                </div>
+                <input id="bsNSlider" type="range" min="100" max="5000" step="100" value="1000" class="w-full accent-indigo-600 cursor-pointer" />
+                <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                  <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-500">初始 Stage 0 总指令</div>
+                    <div id="bsStatInit" class="font-mono font-bold text-xs text-rose-600 dark:text-rose-400">12.49M</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-500">当前阶段总指令</div>
+                    <div id="bsStatCurr" class="font-mono font-bold text-xs text-indigo-600 dark:text-indigo-400">12.49M</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[10px] text-slate-500">累计削减比例</div>
+                    <div id="bsStatSaved" class="font-mono font-bold text-xs text-emerald-600 dark:text-emerald-400">0.0%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide 18 Summary Footer -->
+          <div class="px-6 py-3.5 bg-slate-100 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Slide 18 核心总结：</strong>以上 4 步变换全部属于<strong>机器无关优化（Machine-Independent Optimizations）</strong>。</span>
+            <span>下一流水阶段：<strong>机器相关优化（Machine-Dependent）</strong> → 将临时变量 <code class="font-mono">t2, t6, t3, t7, t19</code> 分配至物理寄存器并生成目标汇编代码。</span>
+          </div>
+        </div>
+
+        <!-- Summary Table of all 5 Bubblesort Stages -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+              <tr>
+                <th class="px-4 py-3">优化阶段 (对应页码)</th>
+                <th class="px-4 py-3">运用的优化技术</th>
+                <th class="px-4 py-3">核心消除对象</th>
+                <th class="px-4 py-3 text-center">外层循环指令</th>
+                <th class="px-4 py-3 text-center">内层循环指令</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+              <tr>
+                <td class="px-4 py-2.5 font-semibold">Stage 0 (Slides 11–12)</td>
+                <td class="px-4 py-2.5">未优化（语法树直接翻译）</td>
+                <td class="px-4 py-2.5">6 次完整地址计算，含 <code class="font-mono">(j+1)-1</code> 笨拙抵消</td>
+                <td class="px-4 py-2.5 text-center font-mono font-bold text-rose-600">29</td>
+                <td class="px-4 py-2.5 text-center font-mono font-bold text-rose-600">25</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-semibold">Stage 1 (Slides 12–13)</td>
+                <td class="px-4 py-2.5">代数化简 + 局部地址 CSE</td>
+                <td class="px-4 py-2.5"><code class="font-mono">A[j+1]</code> 直接用 <code class="font-mono">4*j</code>；交换写回复用 <code class="font-mono">t9, t12</code></td>
+                <td class="px-4 py-2.5 text-center font-mono">20</td>
+                <td class="px-4 py-2.5 text-center font-mono">16</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-semibold">Stage 2 (Slides 14–15)</td>
+                <td class="px-4 py-2.5">跨基本块 CSE + 冗余访存消除</td>
+                <td class="px-4 py-2.5">交换直接复用比较已读出的 <code class="font-mono">t3(old_A[j]), t7(A[j+1])</code> 与 <code class="font-mono">t2, t6</code></td>
+                <td class="px-4 py-2.5 text-center font-mono">15</td>
+                <td class="px-4 py-2.5 text-center font-mono">11</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-semibold">Stage 3 (Slides 16–17)</td>
+                <td class="px-4 py-2.5">归纳变量强度削减 + 代码移动</td>
+                <td class="px-4 py-2.5"><code class="font-mono">t2:=0, t6:=4, t19:=4*i</code> 外提；内层乘法变 <code class="font-mono">t2+4, t6+4</code>，消去 <code class="font-mono">j</code></td>
+                <td class="px-4 py-2.5 text-center font-mono">15</td>
+                <td class="px-4 py-2.5 text-center font-mono text-emerald-600 font-bold">9</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5 font-semibold">Stage 4 (Slide 18)</td>
+                <td class="px-4 py-2.5">外层移位强度削减</td>
+                <td class="px-4 py-2.5">外层 <code class="font-mono">t19 := 4*i</code> 替换为左移 <code class="font-mono">t19 := i &lt;&lt; 2</code></td>
+                <td class="px-4 py-2.5 text-center font-mono text-emerald-600 font-bold">15 (-48%)</td>
+                <td class="px-4 py-2.5 text-center font-mono text-emerald-600 font-bold">9 (-64%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Inline Micro-Quiz #3 -->
+        <details class="group rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-3.5 cursor-pointer select-none font-semibold text-sm text-indigo-900 dark:text-indigo-200">
+            <span>⚡ 随堂小测 #3：检验 Bubblesort 归纳变量强度削减细节（点击展开）</span>
+            <span class="text-xs font-mono text-indigo-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-3 text-sm" data-microquiz="mq3" data-answer="D">
+            <p class="font-medium text-slate-800 dark:text-slate-200">在 Bubblesort 最终伪代码（Slide 18）中，内层循环完全消除了下标变量 <code class="font-mono">j</code>，改用字节偏移 <code class="font-mono">t2</code>（初值 0）和 <code class="font-mono">t6</code>（初值 4）每次递增 4。此时内层循环的终止判断 <code class="font-mono">if j &gt; i goto L2</code> 被等价替换为了什么？</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-opt="A" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. <code class="font-mono">if t2 &gt; i goto L2</code></button>
+              <button type="button" data-opt="B" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. <code class="font-mono">if t2 &gt; (i &lt;&lt; 2) goto L2</code>（每次内层重算移位）</button>
+              <button type="button" data-opt="C" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. <code class="font-mono">if t6 &gt;= t2 goto L2</code></button>
+              <button type="button" data-opt="D" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">D. 外层预计算 <code class="font-mono">t19 := i &lt;&lt; 2</code>，内层判断 <code class="font-mono">if t6 &gt; t19 goto L2</code></button>
+            </div>
+            <div class="mq-feedback hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 4: OPTIMIZATION BLOCKERS (Slides 19-33)                       -->
+      <!-- ===================================================================== -->
+      <section id="sec-ch4" class="scroll-mt-20 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold font-mono uppercase tracking-wider text-rose-600 dark:text-rose-400">Chapter 04 · Slides 19–33</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">优化编译器的局限与两大“优化阻碍”</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+            <input type="checkbox" data-chapter="ch4" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 4.1 Limitations of Optimizing Compilers & twiddle1 (Slide 20) -->
+        <div id="sub-compiler-limits" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">4.1 编译器的根本约束与保守性原则（Limitations of Optimizing Compilers）</h3>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 20</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="font-bold text-slate-900 dark:text-white">三大固有局限</div>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                <li><strong>① 行为等价铁律：</strong>绝不能改变程序的任何可观测行为——哪怕某项优化仅仅在极罕见的<strong>病态边界条件（Pathological conditions）</strong>下才会改变结果，编译器也必须放弃！</li>
+                <li><strong>② 分析视野受限：</strong>绝大多数分析仅在<strong>单个过程内部</strong>进行（全程序分析代价太高）；新版 GCC 虽可在<strong>单个源文件内</strong>进行过程间分析，但无法跨越不同文件的代码。</li>
+                <li><strong>③ 仅依赖静态信息：</strong>难以预测运行时动态输入。<strong>拿不准时，编译器必须保守（When in doubt, the compiler must be conservative）！</strong></li>
+              </ul>
+            </div>
+
+            <!-- twiddle1 vs twiddle2 -->
+            <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-rose-800 dark:text-rose-200 text-sm">经典反例：为什么这两段代码不等价？</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-200/70 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200">x == y 时结果不同</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <pre><code class="language-c">void twiddle1(long *x,
+              long *y) {
+    *x += *y;
+    *x += *y;
+}</code></pre>
+                <pre><code class="language-c">void twiddle2(long *x,
+              long *y) {
+    *x += 2 * *y;
+}</code></pre>
+              </div>
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                看似 <code class="font-mono">twiddle2</code> 少了一次内存读写，更加高效；但<strong>当调用者传入相同指针 <code class="font-mono">x == y</code>（初值为 \(x_0\)）时</strong>：<br/>
+                • <code class="font-mono">twiddle1</code>：第 1 步 <code class="font-mono">*x += *x</code> 变为 \(2x_0\)；第 2 步再执行 <code class="font-mono">*x += *x</code> 变为 <strong>\(4x_0\)</strong>！<br/>
+                • <code class="font-mono">twiddle2</code>：计算 \(x_0 + 2x_0\)，最终只得到 <strong>\(3x_0\)</strong>！因此编译器绝不敢将前者优化为后者。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.2 Optimization Blocker #1: Procedure Calls (Slides 21-27) -->
+        <div id="sub-blocker-proc" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">4.2 优化阻碍 #1：过程调用（Procedure Calls — <code class="font-mono">lower1</code> vs <code class="font-mono">lower2</code>）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">一句看似无害的循环条件 <code class="font-mono">i &lt; strlen(s)</code>，如何让线性字符串算法退化为灾难性的 \(O(N^2)\)？</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 21–27</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-rose-600 dark:text-rose-400">① 原始代码 lower1 (Slide 21)</div>
+              <pre><code class="language-c">void lower1(char *s)
+{
+    size_t i;
+    for (i = 0; i &lt; strlen(s); i++)
+        if (s[i] &gt;= 'A' &amp;&amp; s[i] &lt;= 'Z')
+            s[i] -= ('A' - 'a');
+}</code></pre>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-amber-600 dark:text-amber-400">② Goto 展开真相 (Slide 23)</div>
+              <pre><code class="language-c">void lower1_goto(char *s) {
+    size_t i = 0;
+    if (i &gt;= strlen(s)) goto done;
+loop:
+    if (s[i] &gt;= 'A' &amp;&amp; s[i] &lt;= 'Z')
+        s[i] -= ('A' - 'a');
+    i++;
+    if (i &lt; strlen(s)) // 每次迭代都调!
+        goto loop;
+done:;
+}</code></pre>
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">③ 代码移动后 lower2 (Slide 25)</div>
+              <pre><code class="language-c">void lower2(char *s)
+{
+    size_t i;
+    size_t len = strlen(s); // 外提!
+    for (i = 0; i &lt; len; i++)
+        if (s[i] &gt;= 'A' &amp;&amp; s[i] &lt;= 'Z')
+            s[i] -= ('A' - 'a');
+}</code></pre>
+            </div>
+          </div>
+
+          <!-- Strlen Analysis & SVG Quadratic vs Linear Curve (Slides 22, 24, 26) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-6 space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="font-bold text-slate-900 dark:text-white">Slide 24：<code class="font-mono">strlen</code> 的扫描代价与 \(O(N^2)\) 成因</div>
+                <pre><code class="language-c">size_t strlen(const char *s) {
+    size_t length = 0;
+    while (*s != '\0') { s++; length++; }
+    return length;
+}</code></pre>
+                <p class="leading-relaxed">
+                  C 字符串以空字符 <code class="font-mono">'\0'</code> 结尾，求长度的唯一方式是遍历整个字符串。对长度为 \(N\) 的字符串，<code class="font-mono">lower1</code> 共发起 \(N\) 次 <code class="font-mono">strlen</code> 调用（按 Slide 24 剩余扫描量级 \(N, N-1, N-2, \dots, 1\) 或全长扫描 \(N \times N\) 计），总开销均为：
+                </p>
+                <div class="text-center py-1 font-semibold text-indigo-600 dark:text-indigo-400">
+                  $$\sum_{k=1}^{N} k = \frac{N(N+1)}{2} = \Theta(N^2)$$
+                </div>
+                <ul class="space-y-1 text-xs">
+                  <li>• <strong class="text-rose-600 dark:text-rose-400">lower1 (Slide 22)：</strong>字符串长度翻倍时，CPU 耗时<strong>翻四倍（Time quadruples）</strong>，二次曲线爆炸！</li>
+                  <li>• <strong class="text-emerald-600 dark:text-emerald-400">lower2 (Slide 26)：</strong>长度翻倍时耗时仅<strong>翻两倍（Time doubles）</strong>，恢复 \(O(N)\) 线性性能！</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Inline SVG Reconstructing Slides 22 & 26 Performance Graph -->
+            <div class="lg:col-span-6 p-4 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-slate-800 dark:text-slate-200">大小写转换实测趋势对比：lower1 vs lower2 (Slides 22 &amp; 26)</span>
+                <span class="text-[11px] text-slate-400">点击放大</span>
+              </div>
+              <svg data-caption="Slides 22 & 26 性能曲线：lower1 因每次循环调用 strlen 呈 O(N²) 二次方飙升；lower2 手工外提 strlen 后呈 O(N) 平坦线性增长" class="svg-zoomable w-full h-56" viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg">
+                <!-- Grid -->
+                <g stroke="#cbd5e1" stroke-opacity="0.35" stroke-dasharray="3 3">
+                  <line x1="58" y1="30" x2="430" y2="30" />
+                  <line x1="58" y1="70" x2="430" y2="70" />
+                  <line x1="58" y1="110" x2="430" y2="110" />
+                  <line x1="58" y1="150" x2="430" y2="150" />
+                </g>
+                <!-- Axes -->
+                <line x1="58" y1="185" x2="435" y2="185" stroke="#64748b" stroke-width="1.8" />
+                <line x1="58" y1="20" x2="58" y2="185" stroke="#64748b" stroke-width="1.8" />
+                <!-- Labels -->
+                <text x="245" y="212" text-anchor="middle" font-size="11" fill="#64748b" font-weight="600">String length N (chars)</text>
+                <text x="16" y="105" text-anchor="middle" font-size="11" fill="#64748b" font-weight="600" transform="rotate(-90 16 105)">CPU seconds</text>
+                <text x="58" y="200" text-anchor="middle" font-size="10" fill="#94a3b8">0</text>
+                <text x="150" y="200" text-anchor="middle" font-size="10" fill="#94a3b8">128K</text>
+                <text x="242" y="200" text-anchor="middle" font-size="10" fill="#94a3b8">256K</text>
+                <text x="334" y="200" text-anchor="middle" font-size="10" fill="#94a3b8">384K</text>
+                <text x="426" y="200" text-anchor="middle" font-size="10" fill="#94a3b8">512K</text>
+                <!-- lower1 Quadratic Curve -->
+                <path d="M 58 185 Q 210 175 426 26" fill="none" stroke="#f43f5e" stroke-width="3" stroke-linecap="round" />
+                <circle cx="150" cy="176" r="3.5" fill="#f43f5e" />
+                <circle cx="242" cy="148" r="3.5" fill="#f43f5e" />
+                <circle cx="334" cy="99" r="3.5" fill="#f43f5e" />
+                <circle cx="426" cy="26" r="4" fill="#f43f5e" />
+                <text x="345" y="45" font-size="11" font-weight="700" fill="#f43f5e">lower1: O(N²)</text>
+                <text x="315" y="60" font-size="9.5" fill="#f43f5e">长度×2 → 时间×4</text>
+                <!-- lower2 Linear Curve -->
+                <line x1="58" y1="185" x2="426" y2="181" stroke="#10b981" stroke-width="3" stroke-linecap="round" />
+                <circle cx="150" cy="184" r="3.5" fill="#10b981" />
+                <circle cx="242" cy="183" r="3.5" fill="#10b981" />
+                <circle cx="334" cy="182" r="3.5" fill="#10b981" />
+                <circle cx="426" cy="181" r="4" fill="#10b981" />
+                <text x="295" y="172" font-size="11" font-weight="700" fill="#10b981">lower2: O(N) 线性贴地飞行</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Slide 27: Why Compiler Couldn't Move strlen & Remedies -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 text-xs sm:text-sm space-y-1.5">
+              <div class="font-bold text-rose-800 dark:text-rose-200">❓ 为什么编译器不敢自己把 <code class="font-mono">strlen</code> 移出循环？（Slide 27）</div>
+              <ul class="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                <li><strong>可能有副作用（Side effects）：</strong>被调函数每次执行可能修改全局状态。</li>
+                <li><strong>相同参数未必返回相同值：</strong>返回值可能依赖全局状态，且 <code class="font-mono">lower</code> 在循环中修改了字符串 <code class="font-mono">s[i]</code>——把 <code class="font-mono">strlen</code> 视为<strong>黑盒（Black box）</strong>的编译器无法确认 <code class="font-mono">s</code> 的修改是否提前插入或覆盖了 <code class="font-mono">'\0'</code>！</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50 text-xs sm:text-sm space-y-1.5">
+              <div class="font-bold text-emerald-800 dark:text-emerald-200">🛠️ 工程破局与补救措施（Remedies）</div>
+              <ul class="list-disc list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                <li><strong>编译器侧：</strong>使用<strong>内联函数（Inline functions）或宏（Macros）</strong>——GCC 在 <code class="font-mono">-O1</code> 下支持对<strong>同一源文件内</strong>的函数进行自动内联，从而看清函数体内部逻辑。</li>
+                <li><strong>程序员侧（最可靠）：</strong><strong>自己动手做代码移动（Do your own code motion）</strong>，显式用局部变量缓存循环不变调用结果！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.3 Optimization Blocker #2: Memory Aliasing (Slides 28-32) -->
+        <div id="sub-blocker-alias" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">4.3 优化阻碍 #2：内存别名（Memory Aliasing — <code class="font-mono">sum_rows1</code> vs <code class="font-mono">sum_rows2</code>）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">当两个不同的指针可能指向同一块内存时，编译器被迫在每次循环迭代中反复读写内存。</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 28–32</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-rose-700 dark:text-rose-300">sum_rows1：每次内层迭代都读写内存 b[i] (Slide 28)</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200">2 Load + 1 Store / 步</span>
+              </div>
+              <pre><code class="language-c">void sum_rows1(double *a, double *b, long n) {
+    long i, j;
+    for (i = 0; i &lt; n; i++) {
+        b[i] = 0;
+        for (j = 0; j &lt; n; j++)
+            b[i] += a[i*n + j];
+    }
+}</code></pre>
+              <pre><code class="language-x86asm"># sum_rows1 inner loop (.L4)
+.L4:
+    movsd   (%rsi,%rax,8), %xmm0  # 1. FP load b[i]
+    addsd   (%rdi), %xmm0         # 2. FP add a[i*n+j]
+    movsd   %xmm0, (%rsi,%rax,8)  # 3. FP store 回 b[i] !
+    addq    $8, %rdi
+    cmpq    %rcx, %rdi
+    jne     .L4</code></pre>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">sum_rows2：引入局部变量 val 消除别名 (Slide 31)</span>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">仅 1 Load / 步</span>
+              </div>
+              <pre><code class="language-c">void sum_rows2(double *a, double *b, long n) {
+    long i, j;
+    for (i = 0; i &lt; n; i++) {
+        double val = 0;           // 局部寄存器累加器
+        for (j = 0; j &lt; n; j++)
+            val += a[i*n + j];
+        b[i] = val;               // 行末一次性写回
+    }
+}</code></pre>
+              <pre><code class="language-x86asm"># sum_rows2 inner loop (.L10)
+.L10:
+    addsd   (%rdi), %xmm0         # 仅 1 条 FP load + add!
+    addq    $8, %rdi              # 无中间内存写回 b[i]!
+    cmpq    %rax, %rdi
+    jne     .L10</code></pre>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong>Slide 32 编程箴言：</strong>C 语言允许指针算术与直接访问底层存储结构，<strong>内存别名（两个不同内存引用指向同一地址）</strong>极易出现。<strong>养成在循环内引入局部变量进行累加的习惯</strong>——这就是你向编译器发出的最明确承诺：“此处无需检查内存别名，请放心使用寄存器！”
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #2: MEMORY ALIASING STEP-BY-STEP SIMULATOR (Slide 30) -->
+        <div id="lab-aliasing" class="scroll-mt-20 rounded-3xl bg-white dark:bg-slate-900 border-2 border-rose-500/30 dark:border-rose-500/40 shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-r from-rose-600 to-indigo-700 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-widest text-rose-200">Interactive Lab 02 · Memory Overlap Sandbox · Slide 30</div>
+              <h3 class="text-lg font-bold">内存别名重叠单步沙盒：当 <code class="font-mono">B = A + 3</code> 时发生了什么？</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="alModeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition">当前：别名重叠模式 (B = A + 3)</button>
+              <button id="alResetBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">重置</button>
+              <button id="alPrevBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">◀ 上一步</button>
+              <button id="alPlayBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold transition">▶ 自动推演</button>
+              <button id="alNextBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition">下一步 ▶</button>
+            </div>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <!-- Step Progress & Quick Jump -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                推演进度：<span id="alStepLabel" class="font-mono text-rose-600 dark:text-rose-400 font-bold">Step 0 / 12 · 初始内存状态</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <button type="button" data-aljump="0" class="al-jump px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-rose-500 font-mono">init</button>
+                <button type="button" data-aljump="4" class="al-jump px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-rose-500 font-mono">i=0 结束</button>
+                <button type="button" data-aljump="8" class="al-jump px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-rose-500 font-mono font-bold text-rose-600 dark:text-rose-400">i=1 结束 (分歧点!)</button>
+                <button type="button" data-aljump="12" class="al-jump px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-rose-500 font-mono">i=2 结束</button>
+              </div>
+            </div>
+
+            <!-- Explanation Banner -->
+            <div id="alNarrative" class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></div>
+
+            <!-- Side-by-side Matrix Memory Comparison: sum_rows1 vs sum_rows2 -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Left: sum_rows1 -->
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-rose-700 dark:text-rose-300">sum_rows1(A, B, 3) · 每次直接写 b[i]</span>
+                  <span id="alMemOps1" class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200">访存: 0 次</span>
+                </div>
+                <div id="alGrid1" class="grid grid-cols-3 gap-2 font-mono text-center"></div>
+                <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <span>向量 <code class="font-mono font-bold">B[0..2]</code> 当前值：</span>
+                  <span id="alVecB1" class="font-mono font-bold text-rose-600 dark:text-rose-400">[4, 8, 16]</span>
+                </div>
+              </div>
+
+              <!-- Right: sum_rows2 -->
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-emerald-700 dark:text-emerald-300">sum_rows2(A, B, 3) · 寄存器 val 累加</span>
+                  <span id="alMemOps2" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">访存: 0 次</span>
+                </div>
+                <div id="alGrid2" class="grid grid-cols-3 gap-2 font-mono text-center"></div>
+                <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <span>寄存器 <code class="font-mono">val (%xmm0)</code>: <strong id="alRegVal2" class="text-indigo-600 dark:text-indigo-400">0</strong></span>
+                  <span>向量 <code class="font-mono font-bold">B[0..2]</code>: <strong id="alVecB2" class="font-mono text-emerald-600 dark:text-emerald-400">[4, 8, 16]</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.4 Slide 33 Quiz Deep Dive: foo1 vs foo2 -->
+        <div id="sub-foo-quiz" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">4.4 课堂灵魂拷问：<code class="font-mono">foo1</code> vs <code class="font-mono">foo2</code> 指针参数与按值传参汇编剖析</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">原课件提问：你能指望编译器在循环外只加载一次 <code class="font-mono">*value</code>，然后飞快地填充整个数组吗？</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 33</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- foo1 -->
+            <div class="p-4 rounded-xl bg-rose-50/40 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 space-y-3">
+              <div class="text-xs font-bold text-rose-700 dark:text-rose-300">foo1：传入指针 int *size, int *value（深陷别名泥潭）</div>
+              <pre><code class="language-c">void foo1(int *array, int *size, int *value) {
+    for (int i = 0; i &lt; *size; ++i) {
+        array[i] = 2 * *value;
+    }
+}</code></pre>
+              <pre><code class="language-x86asm">foo1:                        # %rdi=array, %rsi=size, %rdx=value
+    cmpl    $0, (%rsi)       # 初始检查 *size &lt;= 0
+    jle     .LBB0_3
+    xorl    %eax, %eax       # i = 0
+.LBB0_2:
+    movl    (%rdx), %ecx     # ❌ 每次循环被迫重载 *value !
+    addl    %ecx, %ecx       # ❌ 每次循环重算 2 * *value !
+    movl    %ecx, (%rdi,%rax,4) # array[i] = ...
+    incq    %rax             # ++i
+    cmpl    (%rsi), %eax     # ❌ 每次循环被迫重载 *size !
+    jl      .LBB0_2
+.LBB0_3:
+    ret</code></pre>
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>原因：</strong>编译器无法排除 <code class="font-mono">value == &amp;array[k]</code> 或 <code class="font-mono">size == &amp;array[m]</code> 的可能性！一旦某步 <code class="font-mono">array[i]</code> 的写入恰好改写了 <code class="font-mono">*value</code> 或循环上界 <code class="font-mono">*size</code>，后续迭代行为就会改变，因此每次迭代都必须老老实实访问内存！
+              </p>
+            </div>
+
+            <!-- foo2 -->
+            <div class="p-4 rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 space-y-3">
+              <div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">foo2：按值传递 int size, int value（彻底免疫别名）</div>
+              <pre><code class="language-c">void foo2(int *array, int size, int value) {
+    for (int i = 0; i &lt; size; ++i) {
+        array[i] = 2 * value;
+    }
+}</code></pre>
+              <pre><code class="language-x86asm">foo2:                        # %rdi=array, %esi=size, %edx=value
+    testl   %esi, %esi       # 检查 size &lt;= 0 (纯寄存器)
+    jle     .LBB0_3
+    addl    %edx, %edx       # ✅ 循环外一次性预计算 2 * value !
+.LBB0_2:
+    movl    %edx, (%rdi)     # ✅ 极速写入 array[i]，零内存读取!
+    addq    $4, %rdi         # 指针自增 +4
+    decl    %esi             # 倒计数 size--
+    jne     .LBB0_2
+.LBB0_3:
+    ret</code></pre>
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>原因：</strong>标量参数 <code class="font-mono">size</code> 与 <code class="font-mono">value</code> 位于独立寄存器（<code class="font-mono">%esi</code>、<code class="font-mono">%edx</code>）中，在函数内未取地址，<code class="font-mono">array[i]</code> 的内存写入<strong>绝无可能</strong>篡改它们，编译器得以施展极致的代码移动与归纳变量倒计数优化！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Micro-Quiz #4 -->
+        <details class="group rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-3.5 cursor-pointer select-none font-semibold text-sm text-indigo-900 dark:text-indigo-200">
+            <span>⚡ 随堂小测 #4：检验你对过程调用与内存别名阻碍的掌握（点击展开）</span>
+            <span class="text-xs font-mono text-indigo-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-3 text-sm" data-microquiz="mq4" data-answer="A">
+            <p class="font-medium text-slate-800 dark:text-slate-200">在 <code class="font-mono">foo1(int *array, int *size, int *value)</code> 中，如果程序员不能修改函数签名（仍需接收指针参数），如何在函数体内部仅加两行代码就获得与 <code class="font-mono">foo2</code> 几乎相同的极致汇编性能？</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-opt="A" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 循环前先拷贝到局部变量 <code class="font-mono">int n = *size, v2 = 2 * (*value);</code>（前提是业务语义允许无重叠）</button>
+              <button type="button" data-opt="B" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 将 <code class="font-mono">++i</code> 改成 <code class="font-mono">i++</code></button>
+              <button type="button" data-opt="C" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 把 <code class="font-mono">2 * *value</code> 改写为 <code class="font-mono">(*value) &lt;&lt; 1</code></button>
+              <button type="button" data-opt="D" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">D. 将 <code class="font-mono">for</code> 循环改写为 <code class="font-mono">while</code> 循环</button>
+            </div>
+            <div class="mq-feedback hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 5: EXPLOITING ILP & CPE BENCHMARK (Slides 34-41)              -->
+      <!-- ===================================================================== -->
+      <section id="sec-ch5" class="scroll-mt-20 space-y-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Chapter 05 · Slides 34–41</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">挖掘指令级并行（ILP）与向量 CPE 基准测试</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer">
+            <input type="checkbox" data-chapter="ch5" class="mastery-check w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 5.1 ILP Overview & Vector ADT (Slides 35-37) -->
+        <div id="sub-ilp-vec" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">5.1 现代超标量处理器并行与向量基准框架（Vector ADT）</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">硬件能同时并行执行多条指令，但受限于数据依赖链；我们先建立统一的向量归约基准模型。</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 35–37</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/50">
+              <div class="font-bold text-emerald-900 dark:text-emerald-200 mb-1">硬件指令级并行 (ILP)</div>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">现代乱序超标量处理器拥有多个功能单元，可在同一时钟周期内并行发射和执行多条无依赖指令。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50">
+              <div class="font-bold text-amber-900 dark:text-amber-200 mb-1">瓶颈在于数据依赖</div>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">若下一条指令的操作数依赖上一条指令的计算结果，流水线必须等待功能单元延迟（Latency）。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-900/50">
+              <div class="font-bold text-indigo-900 dark:text-indigo-200 mb-1">简单变换 → 巨大提速</div>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">编译器常因<strong>浮点算术缺乏结合律与分配律</strong>而不敢重排计算图，需程序员手工重构关键路径。</p>
+            </div>
+          </div>
+
+          <!-- Vector Struct Diagram (Slide 36) + Code (Slides 36-37) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-6 space-y-3">
+              <pre><code class="language-c">/* 向量数据结构 (Slide 36) */
+typedef struct {
+    size_t len;
+    data_t *data;
+} vec, *vec_ptr;
+
+/* 带边界检查的安全元素读取函数 */
+int get_vec_element(vec *v, size_t idx, data_t *val) {
+    if (idx &gt;= v-&gt;len)
+        return 0;
+    *val = v-&gt;data[idx];
+    return 1;
+}</code></pre>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <!-- Inline SVG Reconstructing Slide 36 Vector Memory Diagram -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <div class="flex justify-between text-xs mb-2">
+                  <span class="font-bold text-slate-700 dark:text-slate-300">Slide 36：<code class="font-mono">vec</code> 内存结构与测试参数矩阵</span>
+                  <span class="text-[11px] text-slate-400">点击放大</span>
+                </div>
+                <svg data-caption="Slide 36 向量抽象数据类型 (vec)：包含长度字段 len 与指向连续元素数组 0 .. len-1 的指针 data" class="svg-zoomable w-full h-28" viewBox="0 0 450 105" xmlns="http://www.w3.org/2000/svg">
+                  <!-- vec header struct -->
+                  <rect x="14" y="25" width="90" height="28" rx="4" fill="#6366f1" fill-opacity="0.16" stroke="#6366f1" stroke-width="1.6" />
+                  <text x="59" y="43" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" fill="#4f46e5">len</text>
+                  <rect x="14" y="53" width="90" height="28" rx="4" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1.6" />
+                  <text x="59" y="71" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" fill="#059669">data</text>
+                  <text x="59" y="16" text-anchor="middle" font-size="10.5" fill="#64748b" font-weight="600">vec struct</text>
+                  <!-- Pointer arrow -->
+                  <path d="M 104 67 C 135 67, 140 50, 172 50" fill="none" stroke="#10b981" stroke-width="2" />
+                  <polygon points="175,50 167,45 167,55" fill="#10b981" />
+                  <!-- Heap array elements 0, 1, ..., len-1 -->
+                  <rect x="178" y="34" width="52" height="34" fill="#e2e8f0" fill-opacity="0.4" stroke="#64748b" stroke-width="1.5" />
+                  <rect x="230" y="34" width="52" height="34" fill="#e2e8f0" fill-opacity="0.4" stroke="#64748b" stroke-width="1.5" />
+                  <rect x="282" y="34" width="90" height="34" fill="#e2e8f0" fill-opacity="0.2" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 2" />
+                  <rect x="372" y="34" width="62" height="34" fill="#e2e8f0" fill-opacity="0.4" stroke="#64748b" stroke-width="1.5" />
+                  <text x="204" y="27" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#64748b">0</text>
+                  <text x="256" y="27" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#64748b">1</text>
+                  <text x="327" y="55" text-anchor="middle" font-size="12" font-family="monospace" fill="#64748b">. . .</text>
+                  <text x="403" y="27" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#64748b">len-1</text>
+                  <text x="204" y="55" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">d[0]</text>
+                  <text x="256" y="55" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">d[1]</text>
+                  <text x="403" y="55" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">d[len-1]</text>
+                </svg>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <div class="font-bold text-slate-800 dark:text-slate-200 mb-1">4 种测试数据类型 (<code class="font-mono">data_t</code>)</div>
+                  <div class="font-mono text-indigo-600 dark:text-indigo-400">int · long · float · double</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <div class="font-bold text-slate-800 dark:text-slate-200 mb-1">2 种归约运算 (<code class="font-mono">OP / IDENT</code>)</div>
+                  <div class="font-mono text-emerald-600 dark:text-emerald-400">求和 (+ / 0) · 求积 (* / 1)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.2 Cycles Per Element (CPE) (Slide 38) -->
+        <div id="sub-cpe-model" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-4">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">5.2 性能核心度量：每元素周期数 CPE（Cycles Per Element）</h3>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slide 38</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-7 space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <p>
+                对于操作向量或列表（长度为 \(n\)）的循环程序，最科学的性能表达方式是<strong>每元素周期数（CPE，在本例中等价于每次运算 OP 消耗的时钟周期数）</strong>。总运行周期数 \(T(n)\) 遵循最小二乘线性拟合模型：
+              </p>
+              <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 text-center">
+                $$T(n) = \text{CPE} \times n + \text{Overhead}$$
+              </div>
+              <p class="text-xs sm:text-sm">
+                其中 \(\text{Overhead}\) 为过程调用、循环初始化等固定常数开销，而 <strong>\(\text{CPE}\) 就是总周期数关于元素个数 \(n\) 的直线斜率（Slope of line）</strong>！例如 Slide 38 前缀和对比：<code class="font-mono">psum1</code> 斜率 \(\text{CPE} = 9.0\)，优化后的 <code class="font-mono">psum2</code> 斜率降至 \(\text{CPE} = 6.0\)。
+              </p>
+            </div>
+            <div class="lg:col-span-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+              <div class="font-bold text-slate-900 dark:text-white">💡 回应 Slide 38 课堂提问：“How to draw this graph?”</div>
+              <ol class="list-decimal list-inside space-y-1 text-slate-700 dark:text-slate-300">
+                <li>选取一组不同规模的向量长度 \(n_1, n_2, \dots, n_k\)（如 \(100 \sim 1000\)）；</li>
+                <li>利用硬件周期计数器（如 x86 <code class="font-mono">rdtsc</code>）多次测量对应运行周期 \(T(n_i)\)；</li>
+                <li>对散点 \((n_i, T(n_i))\) 做<strong>最小二乘线性回归</strong>，拟合直线的截距即为 \(\text{Overhead}\)，<strong>斜率即为消除了固定开销干扰的纯净 \(\text{CPE}\)</strong>！（下方实验台 3 可亲手交互绘制）</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.3 combine1 -> combine4 & Full CPE Table (Slides 37, 39, 40, 41) -->
+        <div id="sub-combine" class="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">5.3 从 <code class="font-mono">combine1</code> 到 <code class="font-mono">combine4</code>：消除全部循环开销与阻碍</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">把前三章所学的代码移动、去边界检查、局部变量破除内存别名三剑合一，实现近 18 倍 CPE 飞跃！</p>
+            </div>
+            <span class="shrink-0 text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Slides 37, 39–41</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-rose-600 dark:text-rose-400">基准起点 combine1 (Slides 37 &amp; 39)：集三大阻碍于一身</div>
+              <pre><code class="language-c">void combine1(vec_ptr v, data_t *dest)
+{
+    long int i;
+    *dest = IDENT;
+    for (i = 0; i &lt; vec_length(v); i++) { // 阻碍1: 每次调 vec_length
+        data_t val;
+        get_vec_element(v, i, &amp;val);      // 阻碍2: 每次函数调用+越界检查
+        *dest = *dest OP val;             // 阻碍3: 每次读写指针 *dest(别名)
+    }
+}</code></pre>
+            </div>
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">基础优化巅峰 combine4 (Slides 40 &amp; 41)：三大改造一步到位</div>
+              <pre><code class="language-c">void combine4(vec_ptr v, data_t *dest)
+{
+    long i;
+    long length = vec_length(v);       // ① 代码移动：vec_length 移出循环
+    data_t *d = get_vec_start(v);      // ② 直接获取首地址：免除每次边界检查
+    data_t t = IDENT;                  // ③ 局部临时变量累加：破除 *dest 别名
+    for (i = 0; i &lt; length; i++)
+        t = t OP d[i];
+    *dest = t;                         // 循环结束一次性写回
+}</code></pre>
+            </div>
+          </div>
+
+          <!-- Complete Merged CPE Table from Slides 39 & 41 -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-700 dark:text-slate-300">📊 实测 CPE（Cycles Per Element）完整演进对照表（汇总 Slides 39 &amp; 41 全部原始数据）</div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-sm text-center">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold">
+                  <tr>
+                    <th rowspan="2" class="px-4 py-3 text-left border-r border-slate-200 dark:border-slate-700">实现版本与编译选项 (Method)</th>
+                    <th colspan="2" class="px-4 py-2 border-b border-r border-slate-200 dark:border-slate-700">Integer (<code class="font-mono">int / long</code>)</th>
+                    <th colspan="2" class="px-4 py-2 border-b border-slate-200 dark:border-slate-700">Double FP (<code class="font-mono">double</code>)</th>
+                  </tr>
+                  <tr class="text-xs">
+                    <th class="px-4 py-2 bg-slate-50 dark:bg-slate-800/70">Add (<code class="font-mono">+</code>)</th>
+                    <th class="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-r border-slate-200 dark:border-slate-700">Mult (<code class="font-mono">*</code>)</th>
+                    <th class="px-4 py-2 bg-slate-50 dark:bg-slate-800/70">Add (<code class="font-mono">+</code>)</th>
+                    <th class="px-4 py-2 bg-slate-50 dark:bg-slate-800/70">Mult (<code class="font-mono">*</code>)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-slate-700 dark:text-slate-300">
+                  <tr>
+                    <td class="px-4 py-2.5 text-left font-sans font-medium border-r border-slate-200 dark:border-slate-700">Combine1 unoptimized (未优化)</td>
+                    <td class="px-4 py-2.5 text-rose-600 dark:text-rose-400">22.68</td>
+                    <td class="px-4 py-2.5 text-rose-600 dark:text-rose-400 border-r border-slate-200 dark:border-slate-700">20.02</td>
+                    <td class="px-4 py-2.5 text-rose-600 dark:text-rose-400">19.98</td>
+                    <td class="px-4 py-2.5 text-rose-600 dark:text-rose-400">20.18</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 text-left font-sans font-medium border-r border-slate-200 dark:border-slate-700">Combine1 <code class="font-mono">-O1</code></td>
+                    <td class="px-4 py-2.5">10.12</td>
+                    <td class="px-4 py-2.5 border-r border-slate-200 dark:border-slate-700">10.12</td>
+                    <td class="px-4 py-2.5">10.17</td>
+                    <td class="px-4 py-2.5">11.14</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 text-left font-sans font-medium border-r border-slate-200 dark:border-slate-700">Combine1 <code class="font-mono">-O3</code></td>
+                    <td class="px-4 py-2.5 text-amber-600 dark:text-amber-400">4.50</td>
+                    <td class="px-4 py-2.5 text-amber-600 dark:text-amber-400 border-r border-slate-200 dark:border-slate-700">4.50</td>
+                    <td class="px-4 py-2.5 text-amber-600 dark:text-amber-400">6.00</td>
+                    <td class="px-4 py-2.5 text-amber-600 dark:text-amber-400">7.80</td>
+                  </tr>
+                  <tr class="bg-emerald-50/70 dark:bg-emerald-950/30 font-bold text-emerald-700 dark:text-emerald-300">
+                    <td class="px-4 py-3 text-left font-sans border-r border-slate-200 dark:border-slate-700">Combine4 (手工消除三大阻碍 + <code class="font-mono">-O1</code>)</td>
+                    <td class="px-4 py-3">1.27</td>
+                    <td class="px-4 py-3 border-r border-slate-200 dark:border-slate-700">3.01</td>
+                    <td class="px-4 py-3">3.01</td>
+                    <td class="px-4 py-3">5.01</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
+              <strong>微架构级洞察：</strong>即使开启激进的 <code class="font-mono">-O3</code>，编译器也无法替 <code class="font-mono">combine1</code> 跨越潜在的 <code class="font-mono">dest</code> 与 <code class="font-mono">v</code> 内存别名阻碍（停留在 <code class="font-mono">4.5 ~ 7.8</code>）；而程序员写出 <code class="font-mono">combine4</code> 后，CPE 直接触及单累加器串行依赖链 <code class="font-mono">t = t OP d[i]</code> 的<strong>硬件功能单元延迟界（Latency Bound）</strong>：整数加法 1 周期（实测 1.27）、整数乘法 3 周期（3.01）、双精度加法 3 周期（3.01）、双精度乘法 5 周期（5.01）！
+            </p>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #3: CPE CANVAS PLOTTER & DEPENDENCY EXPLORER (Slides 38-41) -->
+        <div id="lab-cpe" class="scroll-mt-20 rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-500/30 dark:border-emerald-500/40 shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-mono uppercase tracking-widest text-emerald-100">Interactive Lab 03 · HTML5 Canvas + Latency Chain · Slides 38–41</div>
+              <h3 class="text-lg font-bold">CPE 线性回归实验室与 <code class="font-mono">combine1</code>–<code class="font-mono">combine4</code> 依赖链剖析仪</h3>
+            </div>
+            <div class="flex flex-wrap gap-1.5" id="cpeOpTabs">
+              <button type="button" data-cpeop="int_add" class="cpe-op-btn px-3 py-1.5 rounded-lg bg-white text-emerald-900 text-xs font-bold">Integer Add</button>
+              <button type="button" data-cpeop="int_mul" class="cpe-op-btn px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">Integer Mult</button>
+              <button type="button" data-cpeop="dbl_add" class="cpe-op-btn px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">Double Add</button>
+              <button type="button" data-cpeop="dbl_mul" class="cpe-op-btn px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">Double Mult</button>
+            </div>
+          </div>
+
+          <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: HTML5 Canvas Linear Plotter T = CPE * n + Overhead -->
+            <div class="lg:col-span-7 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-slate-800 dark:text-slate-200">线性周期模型 \(T(n) = \text{CPE} \cdot n + \text{Overhead}\)（悬停画布读数）</span>
+                <label class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400 cursor-pointer">
+                  <input id="cpeShowPsum" type="checkbox" checked class="rounded text-emerald-600" />
+                  <span>叠加 Slide 38 psum1(9.0)/psum2(6.0)</span>
+                </label>
+              </div>
+
+              <div class="relative rounded-2xl bg-slate-950 p-3 border border-slate-800">
+                <canvas id="cpeCanvas" width="600" height="320" class="w-full h-64 sm:h-72 block cursor-crosshair"></canvas>
+              </div>
+
+              <!-- Sliders for N and Overhead -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+                <div>
+                  <div class="flex justify-between font-semibold mb-1">
+                    <span>最大向量长度 \(n_{\max}\)：</span>
+                    <span id="cpeNMaxLabel" class="font-mono text-emerald-600 dark:text-emerald-400">800</span>
+                  </div>
+                  <input id="cpeNMaxSlider" type="range" min="200" max="2000" step="100" value="800" class="w-full accent-emerald-600 cursor-pointer" />
+                </div>
+                <div>
+                  <div class="flex justify-between font-semibold mb-1">
+                    <span>固定开销 \(\text{Overhead}\) (cycles)：</span>
+                    <span id="cpeOverheadLabel" class="font-mono text-emerald-600 dark:text-emerald-400">40</span>
+                  </div>
+                  <input id="cpeOverheadSlider" type="range" min="0" max="300" step="10" value="40" class="w-full accent-emerald-600 cursor-pointer" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Dynamic Bar Breakdown & Data Dependency Critical Path -->
+            <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+              <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                  <span id="cpeOpTitle" class="font-bold text-slate-900 dark:text-white">Integer Add · CPE 阶梯下降</span>
+                  <span id="cpeSpeedupBadge" class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-mono font-bold">17.9× 加速</span>
+                </div>
+                <div id="cpeBarsContainer" class="space-y-2.5 text-xs"></div>
+              </div>
+
+              <!-- Critical Path Dependency Chain Box -->
+              <div class="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 space-y-2">
+                <div class="text-xs font-bold text-emerald-900 dark:text-emerald-200">🔗 combine4 关键路径依赖分析（为何停在当前 CPE？）</div>
+                <p id="cpeLatencyExplain" class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/60 dark:border-slate-800 font-mono text-[11px] text-center text-slate-700 dark:text-slate-300">
+                  t<sub>(i-1)</sub> ──[ <span id="cpeChainOp" class="font-bold text-emerald-600 dark:text-emerald-400">OP (1 cycle)</span> ]──▶ t<sub>(i)</sub> ──[ <span id="cpeChainOp2" class="font-bold text-emerald-600 dark:text-emerald-400">OP (1 cycle)</span> ]──▶ t<sub>(i+1)</sub>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.4 Course Overview Bridge: Next Steps in ILP & Dealing with Conditionals -->
+        <div id="sub-conditionals-bridge" class="scroll-mt-20 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 border border-amber-200/80 dark:border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 课程体系衔接：突破 <code class="font-mono">combine4</code> 延迟界与条件分支处理（Slides 02 / 19 / 34 大纲脉络）</h3>
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200">Overview 第 3–4 板块延伸</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+            在本讲 Slides 35–41 中，<code class="font-mono">combine4</code> 已消除了所有循环控制与内存别名开销，将 CPE 压至单条串行依赖链 <code class="font-mono">t = t OP d[i]</code> 的硬件延迟界（<code class="font-mono">1.27 / 3.01 / 3.01 / 5.01</code>）。在 CS:APP 代码优化大纲（Slides 02/19/34）的后续推进中：
+            <strong>① 进一步挖掘 ILP</strong> 将通过<strong>循环展开与多路并行累加（\(k \times k\) Loop Unrolling / Reassociation）</strong>打断单寄存器依赖链，逼近处理器吞吐量界（Throughput Bound）；
+            <strong>② 处理条件分支（Dealing with Conditionals）</strong>则将数据依赖型分支改写为<strong>条件数据传送（Conditional Move，<code class="font-mono">cmov</code>）</strong>，避免现代深流水线高达十余周期的分支预测失败惩罚（Branch Misprediction Penalty）。
+          </p>
+        </div>
+
+        <!-- Inline Micro-Quiz #5 -->
+        <details class="group rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-3.5 cursor-pointer select-none font-semibold text-sm text-indigo-900 dark:text-indigo-200">
+            <span>⚡ 随堂小测 #5：检验 CPE 计算与 combine4 优化要点（点击展开）</span>
+            <span class="text-xs font-mono text-indigo-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <div class="px-5 pb-5 pt-2 border-t border-indigo-100 dark:border-indigo-900/50 space-y-3 text-sm" data-microquiz="mq5" data-answer="B">
+            <p class="font-medium text-slate-800 dark:text-slate-200">已知某向量处理函数的运行周期满足 \(T(n) = \text{CPE}\cdot n + \text{Overhead}\)。若测得 \(n = 200\) 时耗时 \(1250\) 周期，\(n = 600\) 时耗时 \(3650\) 周期，则该函数的 CPE 与 Slide 38 中的哪个函数相同？</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" data-opt="A" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. CPE = 9.0（与 <code class="font-mono">psum1</code> 相同）</button>
+              <button type="button" data-opt="B" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. CPE = 6.0（与 <code class="font-mono">psum2</code> 相同）</button>
+              <button type="button" data-opt="C" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. CPE = 6.25</button>
+              <button type="button" data-opt="D" class="mq-btn text-left px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">D. CPE = 3.01（与 <code class="font-mono">combine4</code> Double Add 相同）</button>
+            </div>
+            <div class="mq-feedback hidden p-3.5 rounded-xl text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 6: COMPREHENSIVE FINAL QUIZ (12 Questions)                    -->
+      <!-- ===================================================================== -->
+      <section id="sec-quiz" class="scroll-mt-20 space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-6 sm:p-8 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="text-xs font-mono uppercase tracking-widest text-indigo-200">Comprehensive Assessment · 12 Questions</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">综合通关测验：Code Optimization 全考点检验</h2>
+              <p class="text-xs sm:text-sm text-indigo-100/90">涵盖 7 道核心单选 + 3 道深度判断 + 2 道场景推导/代码重构简答题，支持即时批改、错题筛选与重做。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="px-4 py-2.5 rounded-2xl bg-white/15 backdrop-blur-xs border border-white/20 text-center">
+                <div class="text-[11px] text-indigo-200">实时得分</div>
+                <div class="text-xl font-extrabold font-mono"><span id="quizScoreNum">0</span> / <span id="quizTotalNum">12</span></div>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <button id="quizFilterWrongBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition">仅看错题 (关闭)</button>
+                <button id="quizResetBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">重置测验</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quiz Cards Container (Populated cleanly by JS) -->
+        <div id="finalQuizContainer" class="space-y-5"></div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="pt-8 pb-12 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <p class="font-semibold text-slate-700 dark:text-slate-300">CS:APP Chapter 5 · Code Optimization 深度交互式学习网页</p>
+        <p>完整覆盖《5-Code Optimization.pptx》全部 41 页幻灯片 · 原生 SVG / HTML5 Canvas 驱动 · 支持离线零构建流畅运行</p>
+      </footer>
+    <!-- AUTHOR_ATTRIBUTION_BOTTOM -->
+      <div class="pt-6 pb-10 mt-8 border-t border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <div class="pt-1"><a href="index.html" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">← 返回《计算机系统基础（一学期）》课程总首页</a></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal for Enlarging Any SVG / Diagram (Uses valid 1x1 data URI placeholder, zero empty src) -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="图表放大预览">
+    <div class="relative max-w-4xl w-full bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100">高清矢量图示检视器</h4>
+        <button id="lightboxCloseBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-xs font-bold text-slate-700 dark:text-slate-200 transition">✕ 关闭 (ESC)</button>
+      </div>
+      <div id="lightboxStage" class="w-full overflow-auto max-h-[70vh] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 rounded-xl">
+        <img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="图表预览" class="hidden max-w-full max-h-[65vh] object-contain" />
+        <div id="lightboxSvgHost" class="w-full"></div>
+      </div>
+      <p id="lightboxCaption" class="text-xs text-center text-slate-600 dark:text-slate-400 leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- INLINE INTERACTIVE ENGINE (Offline-ready, Zero External JS Dependency)  -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------------
+       * 1. Safe LocalStorage Wrapper & Theme Controller
+       * --------------------------------------------------------------------- */
+      var STORAGE_THEME = 'ics_opt_theme_v1';
+      var STORAGE_MASTERY = 'ics_opt_mastery_v1';
+
+      function safeGet(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSet(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      }
+      function safeRemove(key) {
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      }
+
+      var rootEl = document.documentElement;
+      var savedTheme = safeGet(STORAGE_THEME);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        rootEl.classList.add('dark');
+      }
+
+      var themeToggleBtn = document.getElementById('themeToggleBtn');
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', function () {
+          var isDark = rootEl.classList.toggle('dark');
+          safeSet(STORAGE_THEME, isDark ? 'dark' : 'light');
+          drawBsChart();
+          drawCpeCanvas();
+        });
+      }
+
+      /* ---------------------------------------------------------------------
+       * 2. Collapsible TOC Sidebar & Scroll-Spy
+       * --------------------------------------------------------------------- */
+      var sidebar = document.getElementById('tocSidebar');
+      var backdrop = document.getElementById('sidebarBackdrop');
+      var sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+      var desktopCollapsed = false;
+
+      function closeMobileSidebar() {
+        if (window.innerWidth < 1024 && sidebar && backdrop) {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+
+      if (sidebarToggleBtn && sidebar) {
+        sidebarToggleBtn.addEventListener('click', function () {
+          if (window.innerWidth < 1024) {
+            var isHidden = sidebar.classList.toggle('-translate-x-full');
+            if (backdrop) backdrop.classList.toggle('hidden', isHidden);
+          } else {
+            desktopCollapsed = !desktopCollapsed;
+            sidebar.classList.toggle('lg:hidden', desktopCollapsed);
+          }
+        });
+      }
+      if (backdrop) {
+        backdrop.addEventListener('click', closeMobileSidebar);
+      }
+      var tocLinks = document.querySelectorAll('#tocSidebar a');
+      for (var ti = 0; ti < tocLinks.length; ti++) {
+        tocLinks[ti].addEventListener('click', closeMobileSidebar);
+      }
+
+      // Scroll-spy for main chapter sections
+      var chapterSections = document.querySelectorAll('main > section[id^="sec-"]');
+      var navChapterLinks = document.querySelectorAll('.toc-link');
+      if ('IntersectionObserver' in window && chapterSections.length > 0) {
+        var spyObserver = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              var activeId = '#' + entries[i].target.id;
+              for (var j = 0; j < navChapterLinks.length; j++) {
+                var link = navChapterLinks[j];
+                link.classList.toggle('active', link.getAttribute('href') === activeId);
+              }
+            }
+          }
+        }, { rootMargin: '-18% 0px -70% 0px', threshold: 0.02 });
+        for (var si = 0; si < chapterSections.length; si++) {
+          spyObserver.observe(chapterSections[si]);
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+       * 3. Learning Mastery Progress Tracker
+       * --------------------------------------------------------------------- */
+      var TOTAL_CHAPTERS = 6;
+      var masteryState = {};
+      var rawMastery = safeGet(STORAGE_MASTERY);
+      if (rawMastery) {
+        try { masteryState = JSON.parse(rawMastery) || {}; } catch (e) { masteryState = {}; }
+      }
+
+      function syncMasteryUI() {
+        var checks = document.querySelectorAll('.mastery-check');
+        for (var i = 0; i < checks.length; i++) {
+          var ch = checks[i].getAttribute('data-chapter');
+          checks[i].checked = !!masteryState[ch];
+        }
+        var doneCount = 0;
+        var keys = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+        for (var k = 0; k < keys.length; k++) {
+          if (masteryState[keys[k]]) doneCount++;
+        }
+        var pct = Math.round((doneCount / TOTAL_CHAPTERS) * 100);
+        var hBar = document.getElementById('headerProgressBar');
+        var hTxt = document.getElementById('headerProgressText');
+        var sBar = document.getElementById('sidebarProgressBar');
+        var sTxt = document.getElementById('sidebarProgressPercent');
+        if (hBar) hBar.style.width = pct + '%';
+        if (hTxt) hTxt.textContent = doneCount + '/' + TOTAL_CHAPTERS;
+        if (sBar) sBar.style.width = pct + '%';
+        if (sTxt) sTxt.textContent = '已完成 ' + pct + '% (' + doneCount + '/' + TOTAL_CHAPTERS + ')';
+      }
+
+      var allMasteryChecks = document.querySelectorAll('.mastery-check');
+      for (var mi = 0; mi < allMasteryChecks.length; mi++) {
+        allMasteryChecks[mi].addEventListener('change', function (e) {
+          var ch = e.target.getAttribute('data-chapter');
+          masteryState[ch] = e.target.checked;
+          safeSet(STORAGE_MASTERY, JSON.stringify(masteryState));
+          syncMasteryUI();
+        });
+      }
+
+      var resetProgressBtn = document.getElementById('resetProgressBtn');
+      if (resetProgressBtn) {
+        resetProgressBtn.addEventListener('click', function () {
+          masteryState = {};
+          safeRemove(STORAGE_MASTERY);
+          syncMasteryUI();
+        });
+      }
+      syncMasteryUI();
+
+      /* ---------------------------------------------------------------------
+       * 4. Interactive Lab #1: Bubblesort 5-Stage Pseudo-Code Optimizer
+       * --------------------------------------------------------------------- */
+      var BS_STAGES = [
+        {
+          badge: 'Stage 0 · Slides 11–12：语法直译伪代码',
+          title: '阶段 0：未经优化的直译四地址伪代码（外层 29 条 / 内层 25 条）',
+          desc: '编译器前端按语法树机械翻译每处 A[j] 与 A[j+1]（共 6 次数组访问）。每次访问 A[j+1] 甚至傻瓜式地先算 t4 := j+1，再算 t5 := t4-1 抵消回 j，随后乘以 4！内层循环高达 25 条伪指令，包含 6 次整数乘法。',
+          outer: 29,
+          inner: 25,
+          lines: [
+            { t: '    i := n - 1', s: '' },
+            { t: 'L5: if i < 1 goto L1', s: '' },
+            { t: '    j := 1', s: '' },
+            { t: 'L4: if j > i goto L2', s: '' },
+            { t: '    t1 := j - 1', s: '' },
+            { t: '    t2 := 4 * t1', s: '' },
+            { t: '    t3 := A[t2]          // 读 A[j]', s: '' },
+            { t: '    t4 := j + 1          // 冗余：先 +1', s: '' },
+            { t: '    t5 := t4 - 1         // 冗余：再 -1 抵消!', s: '' },
+            { t: '    t6 := 4 * t5', s: '' },
+            { t: '    t7 := A[t6]          // 读 A[j+1]', s: '' },
+            { t: '    if t3 <= t7 goto L3', s: '' },
+            { t: '    t8 := j - 1          // 交换块再次重算偏移!', s: '' },
+            { t: '    t9 := 4 * t8', s: '' },
+            { t: '    temp := A[t9]        // temp := A[j]', s: '' },
+            { t: '    t10 := j + 1', s: '' },
+            { t: '    t11 := t10 - 1', s: '' },
+            { t: '    t12 := 4 * t11', s: '' },
+            { t: '    t13 := A[t12]        // 再次读 A[j+1]', s: '' },
+            { t: '    t14 := j - 1', s: '' },
+            { t: '    t15 := 4 * t14', s: '' },
+            { t: '    A[t15] := t13        // A[j] := A[j+1]', s: '' },
+            { t: '    t16 := j + 1', s: '' },
+            { t: '    t17 := t16 - 1', s: '' },
+            { t: '    t18 := 4 * t17', s: '' },
+            { t: '    A[t18] := temp       // A[j+1] := temp', s: '' },
+            { t: 'L3: j := j + 1', s: '' },
+            { t: '    goto L4', s: '' },
+            { t: 'L2: i := i - 1  ;  goto L5  ;  L1:', s: '' }
+          ]
+        },
+        {
+          badge: 'Stage 1 · Slides 12–13：消除地址代数冗余',
+          title: '阶段 1：代数恒等化简 + 写回偏移复用（外层 20 条 / 内层 16 条）',
+          desc: '利用代数恒等式 (j + 1) - 1 == j，彻底砍掉所有 +1 再 -1 的无用指令，直接计算 t6 := 4*j；同时在交换块内部写回 A[j] 和 A[j+1] 时复用刚刚算好的地址偏移 t9 与 t12，立减 9 条内层指令！',
+          outer: 20,
+          inner: 16,
+          lines: [
+            { t: '    i := n - 1', s: '' },
+            { t: 'L5: if i < 1 goto L1', s: '' },
+            { t: '    j := 1', s: '' },
+            { t: 'L4: if j > i goto L2', s: '' },
+            { t: '    t1 := j - 1', s: '' },
+            { t: '    t2 := 4 * t1', s: '' },
+            { t: '    t3 := A[t2]          // A[j]', s: '' },
+            { t: '    t4 := j + 1 ; t5 := t4 - 1', s: 'del' },
+            { t: '    t6 := 4 * j          // 直接化简 (j+1)-1 -> j !', s: 'add' },
+            { t: '    t7 := A[t6]          // A[j+1]', s: '' },
+            { t: '    if t3 <= t7 goto L3', s: '' },
+            { t: '    t8 := j - 1', s: '' },
+            { t: '    t9 := 4 * t8', s: '' },
+            { t: '    temp := A[t9]        // temp := A[j]', s: '' },
+            { t: '    t12 := 4 * j         // 同样省去 t10, t11', s: 'add' },
+            { t: '    t13 := A[t12]        // A[j+1]', s: '' },
+            { t: '    t14..t18 重复偏移重算', s: 'del' },
+            { t: '    A[t9]  := t13        // 复用偏移 t9 写 A[j]', s: 'add' },
+            { t: '    A[t12] := temp       // 复用偏移 t12 写 A[j+1]', s: 'add' },
+            { t: 'L3: j := j + 1  ;  goto L4', s: '' },
+            { t: 'L2: i := i - 1  ;  goto L5  ;  L1:', s: '' }
+          ]
+        },
+        {
+          badge: 'Stage 2 · Slides 14–15：跨块公共子表达式与访存共享',
+          title: '阶段 2：复用比较阶段已加载的元素与地址（外层 15 条 / 内层 11 条）',
+          desc: '观察发现：进入交换分支前，比较阶段已经算出了字节偏移 t2、t6，并把 old_A[j] 和 A[j+1] 读入了临时变量 t3 与 t7！交换分支完全不必再次计算 t8..t12 或重复读取内存，直接交叉写回 A[t2] := t7 与 A[t6] := t3 即可！',
+          outer: 15,
+          inner: 11,
+          lines: [
+            { t: '    i := n - 1', s: '' },
+            { t: 'L5: if i < 1 goto L1', s: '' },
+            { t: '    j := 1', s: '' },
+            { t: 'L4: if j > i goto L2', s: '' },
+            { t: '    t1 := j - 1', s: '' },
+            { t: '    t2 := 4 * t1', s: '' },
+            { t: '    t3 := A[t2]          // 已持有 old_A[j]', s: '' },
+            { t: '    t6 := 4 * j', s: '' },
+            { t: '    t7 := A[t6]          // 已持有 A[j+1]', s: '' },
+            { t: '    if t3 <= t7 goto L3', s: '' },
+            { t: '    t8, t9, temp, t12, t13 全部冗余!', s: 'del' },
+            { t: '    A[t2] := t7          // 直接用 t2, t7 写回 A[j]', s: 'add' },
+            { t: '    A[t6] := t3          // 直接用 t6, t3 写回 A[j+1]', s: 'add' },
+            { t: 'L3: j := j + 1', s: '' },
+            { t: '    goto L4', s: '' },
+            { t: 'L2: i := i - 1  ;  goto L5  ;  L1:', s: '' }
+          ]
+        },
+        {
+          badge: 'Stage 3 · Slides 16–17：循环归纳变量强度削减 (Multiply → Plus)',
+          title: '阶段 3：归纳变量乘转加 + 循环上界外提（外层 15 条 / 内层 9 条）',
+          desc: '内层循环 j 从 1 递增，导致 t2 = 4*(j-1) 从 0 起步每次 +4，t6 = 4*j 从 4 起步每次 +4！将初始化 t2:=0, t6:=4 及终止阈值 t19:=4*i 移至外层循环，内层彻底消灭下标 j 与全部乘法，仅保留 t2+4 与 t6+4！',
+          outer: 15,
+          inner: 9,
+          lines: [
+            { t: '    i := n - 1', s: '' },
+            { t: 'L5: if i < 1 goto L1', s: '' },
+            { t: '    t2  := 0             // 初始偏移 4*(1-1) = 0', s: 'add' },
+            { t: '    t6  := 4             // 初始偏移 4*1 = 4', s: 'add' },
+            { t: '    t19 := 4 * i         // 代码移动：外层预计算上界', s: 'add' },
+            { t: 'L4: if t6 > t19 goto L2  // 等价替代 j > i', s: 'add' },
+            { t: '    t1 := j-1 ; t2 := 4*t1 ; t6 := 4*j', s: 'del' },
+            { t: '    t3 := A[t2]', s: '' },
+            { t: '    t7 := A[t6]', s: '' },
+            { t: '    if t3 <= t7 goto L3', s: '' },
+            { t: '    A[t2] := t7', s: '' },
+            { t: '    A[t6] := t3', s: '' },
+            { t: 'L3: t2 := t2 + 4         // 强度削减：加法替代乘法!', s: 'add' },
+            { t: '    t6 := t6 + 4         // 强度削减：消去变量 j!', s: 'add' },
+            { t: '    goto L4', s: '' },
+            { t: 'L2: i := i - 1  ;  goto L5  ;  L1:', s: '' }
+          ]
+        },
+        {
+          badge: 'Stage 4 · Slide 18：最终机器无关优化伪代码',
+          title: '阶段 4：外层循环乘法移位削减（外层 15 条 [-48.3%] / 内层 9 条 [-64.0%]）',
+          desc: '最后一步将外层循环中的 t19 := 4 * i 强度削减为左移指令 t19 := i << 2。至此整个冒泡排序伪代码中已无任何一条乘法指令！内层循环从 25 条精简至仅 9 条，接下来即可交给机器相关优化器分配寄存器并输出汇编。',
+          outer: 15,
+          inner: 9,
+          lines: [
+            { t: '    i := n - 1', s: '' },
+            { t: 'L5: if i < 1 goto L1', s: '' },
+            { t: '    t2  := 0', s: '' },
+            { t: '    t6  := 4', s: '' },
+            { t: '    t19 := 4 * i', s: 'del' },
+            { t: '    t19 := i << 2        // 移位强度削减：消灭最后1条乘法!', s: 'add' },
+            { t: 'L4: if t6 > t19 goto L2  // <-- 内层核心循环仅 9 条伪指令', s: '' },
+            { t: '    t3 := A[t2]', s: '' },
+            { t: '    t7 := A[t6]', s: '' },
+            { t: '    if t3 <= t7 goto L3', s: '' },
+            { t: '    A[t2] := t7', s: '' },
+            { t: '    A[t6] := t3', s: '' },
+            { t: 'L3: t2 := t2 + 4', s: '' },
+            { t: '    t6 := t6 + 4', s: '' },
+            { t: '    goto L4', s: '' },
+            { t: 'L2: i := i - 1  ;  goto L5  ;  L1:', s: '' }
+          ]
+        }
+      ];
+
+      var bsCurrStage = 0;
+      var bsTimer = null;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function formatMillions(num) {
+        if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+        if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+        return String(Math.round(num));
+      }
+
+      function drawBsChart() {
+        var svg = document.getElementById('bsSvgChart');
+        if (!svg) return;
+        var isDark = rootEl.classList.contains('dark');
+        var axisColor = isDark ? '#64748b' : '#94a3b8';
+        var labelColor = isDark ? '#cbd5e1' : '#334155';
+        var mutedColor = isDark ? '#94a3b8' : '#64748b';
+
+        var html = [];
+        // Grid lines
+        var yVals = [0, 10, 20, 30];
+        for (var g = 0; g < yVals.length; g++) {
+          var gy = 165 - (yVals[g] / 32) * 130;
+          html.push('<line x1="44" y1="' + gy + '" x2="480" y2="' + gy + '" stroke="' + axisColor + '" stroke-opacity="0.25" stroke-dasharray="3 3"/>');
+          html.push('<text x="36" y="' + (gy + 4) + '" text-anchor="end" font-size="10" fill="' + mutedColor + '">' + yVals[g] + '</text>');
+        }
+        // Legend
+        html.push('<rect x="295" y="6" width="10" height="10" rx="2" fill="#6366f1"/><text x="310" y="15" font-size="10.5" fill="' + labelColor + '">Outer Loop</text>');
+        html.push('<rect x="385" y="6" width="10" height="10" rx="2" fill="#10b981"/><text x="400" y="15" font-size="10.5" fill="' + labelColor + '">Inner Loop</text>');
+
+        for (var i = 0; i < BS_STAGES.length; i++) {
+          var st = BS_STAGES[i];
+          var cx = 90 + i * 85;
+          var active = (i === bsCurrStage);
+          if (active) {
+            html.push('<rect x="' + (cx - 34) + '" y="22" width="68" height="168" rx="8" fill="#6366f1" fill-opacity="' + (isDark ? '0.18' : '0.10') + '" stroke="#6366f1" stroke-opacity="0.5"/>');
+          }
+          var hOut = (st.outer / 32) * 130;
+          var hIn = (st.inner / 32) * 130;
+          var yOut = 165 - hOut;
+          var yIn = 165 - hIn;
+          var op = active ? '1' : '0.55';
+
+          html.push('<rect x="' + (cx - 24) + '" y="' + yOut + '" width="21" height="' + hOut + '" rx="3" fill="#6366f1" fill-opacity="' + op + '"/>');
+          html.push('<text x="' + (cx - 13.5) + '" y="' + (yOut - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#6366f1">' + st.outer + '</text>');
+
+          html.push('<rect x="' + (cx + 3) + '" y="' + yIn + '" width="21" height="' + hIn + '" rx="3" fill="#10b981" fill-opacity="' + op + '"/>');
+          html.push('<text x="' + (cx + 13.5) + '" y="' + (yIn - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#10b981">' + st.inner + '</text>');
+
+          html.push('<text x="' + cx + '" y="183" text-anchor="middle" font-size="10.5" font-weight="' + (active ? '700' : '500') + '" fill="' + (active ? '#6366f1' : labelColor) + '">Stage ' + i + '</text>');
+        }
+        svg.innerHTML = html.join('');
+      }
+
+      function renderBsStage() {
+        var st = BS_STAGES[bsCurrStage];
+        var showDiff = document.getElementById('bsShowDiffToggle') ? document.getElementById('bsShowDiffToggle').checked : true;
+
+        var badgeEl = document.getElementById('bsStageBadge');
+        var titleEl = document.getElementById('bsExplainTitle');
+        var descEl = document.getElementById('bsExplainDesc');
+        var codeEl = document.getElementById('bsCodeContainer');
+
+        if (badgeEl) badgeEl.textContent = st.badge;
+        if (titleEl) titleEl.textContent = st.title;
+        if (descEl) descEl.textContent = st.desc;
+
+        if (codeEl) {
+          var out = [];
+          for (var i = 0; i < st.lines.length; i++) {
+            var ln = st.lines[i];
+            if (ln.s === 'del' && !showDiff) continue;
+            var cls = 'px-2.5 py-0.5 rounded-xs whitespace-pre';
+            var prefix = '  ';
+            if (showDiff && ln.s === 'add') {
+              cls += ' code-line-added text-emerald-300 font-semibold';
+              prefix = '+ ';
+            } else if (showDiff && ln.s === 'del') {
+              cls += ' code-line-removed text-rose-300';
+              prefix = '- ';
+            }
+            out.push('<div class="' + cls + '">' + prefix + escapeHtml(ln.t) + '</div>');
+          }
+          codeEl.innerHTML = out.join('');
+        }
+
+        var tabs = document.querySelectorAll('.bs-tab');
+        for (var t = 0; t < tabs.length; t++) {
+          var active = (parseInt(tabs[t].getAttribute('data-stage'), 10) === bsCurrStage);
+          tabs[t].className = active
+            ? 'bs-tab px-3 py-2 rounded-t-xl text-xs font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-900'
+            : 'bs-tab px-3 py-2 rounded-t-xl text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-indigo-600';
+        }
+
+        // Dynamic execution stats
+        var nSlider = document.getElementById('bsNSlider');
+        var n = nSlider ? parseInt(nSlider.value, 10) : 1000;
+        var nLabel = document.getElementById('bsNVal');
+        if (nLabel) nLabel.textContent = String(n);
+
+        var pairs = (n * (n - 1)) / 2;
+        var outerOnly0 = BS_STAGES[0].outer - BS_STAGES[0].inner;
+        var outerOnlyC = st.outer - st.inner;
+        var dynInit = (n - 1) * outerOnly0 + pairs * BS_STAGES[0].inner;
+        var dynCurr = (n - 1) * outerOnlyC + pairs * st.inner;
+        var savedPct = ((1 - dynCurr / dynInit) * 100).toFixed(1);
+
+        var elInit = document.getElementById('bsStatInit');
+        var elCurr = document.getElementById('bsStatCurr');
+        var elSaved = document.getElementById('bsStatSaved');
+        if (elInit) elInit.textContent = formatMillions(dynInit);
+        if (elCurr) elCurr.textContent = formatMillions(dynCurr);
+        if (elSaved) elSaved.textContent = '-' + savedPct + '%';
+
+        drawBsChart();
+      }
+
+      var bsTabs = document.querySelectorAll('.bs-tab');
+      for (var bi = 0; bi < bsTabs.length; bi++) {
+        bsTabs[bi].addEventListener('click', function (e) {
+          bsCurrStage = parseInt(e.currentTarget.getAttribute('data-stage'), 10);
+          renderBsStage();
+        });
+      }
+      var bsPrevBtn = document.getElementById('bsPrevBtn');
+      var bsNextBtn = document.getElementById('bsNextBtn');
+      var bsPlayBtn = document.getElementById('bsPlayBtn');
+      var bsDiffToggle = document.getElementById('bsShowDiffToggle');
+      var bsNSliderEl = document.getElementById('bsNSlider');
+
+      if (bsPrevBtn) bsPrevBtn.addEventListener('click', function () {
+        bsCurrStage = (bsCurrStage + BS_STAGES.length - 1) % BS_STAGES.length;
+        renderBsStage();
+      });
+      if (bsNextBtn) bsNextBtn.addEventListener('click', function () {
+        bsCurrStage = (bsCurrStage + 1) % BS_STAGES.length;
+        renderBsStage();
+      });
+      if (bsDiffToggle) bsDiffToggle.addEventListener('change', renderBsStage);
+      if (bsNSliderEl) bsNSliderEl.addEventListener('input', renderBsStage);
+      if (bsPlayBtn) {
+        bsPlayBtn.addEventListener('click', function () {
+          if (bsTimer) {
+            clearInterval(bsTimer);
+            bsTimer = null;
+            bsPlayBtn.textContent = '▶ 自动播放演进';
+          } else {
+            bsPlayBtn.textContent = '⏸ 暂停播放';
+            bsTimer = setInterval(function () {
+              bsCurrStage = (bsCurrStage + 1) % BS_STAGES.length;
+              renderBsStage();
+            }, 1900);
+          }
+        });
+      }
+      renderBsStage();
+
+      /* ---------------------------------------------------------------------
+       * 5. Interactive Lab #2: Memory Aliasing Step-by-Step Simulator (Slide 30)
+       * --------------------------------------------------------------------- */
+      var alAliased = true; // true: B = A + 3; false: B separate
+      var alStep = 0;       // 0..12 (matching all 13 snapshots of Slide 30!)
+      var alTimer = null;
+
+      function buildAliasingTrace(isAliased) {
+        var A1 = [0, 1, 2, 4, 8, 16, 32, 64, 128];
+        var B1 = [4, 8, 16];
+        var A2 = [0, 1, 2, 4, 8, 16, 32, 64, 128];
+        var B2 = [4, 8, 16];
+
+        var steps = [];
+        var ops1 = 0;
+        var ops2 = 0;
+
+        steps.push({
+          label: 'Step 0 / 12 · 初始内存布局 (init)',
+          note: isAliased
+            ? '初始状态：3×3 矩阵 A = {0,1,2, 4,8,16, 32,64,128}，令指针 B = A + 3，即 B[0..2] 与矩阵第 2 行 A[3..5] 指向完全相同的内存单元！初始 B = [4, 8, 16]。'
+            : '无别名对照模式：B[0..2] 分配在独立内存中（初值 [4, 8, 16]），与矩阵 A[0..8] 互不重叠。',
+          a1: A1.slice(), b1: B1.slice(), a2: A2.slice(), b2: B2.slice(),
+          val2: 0, readIdx: -1, writeIdx1: -1, writeIdx2: -1, ops1: 0, ops2: 0
+        });
+
+        for (var i = 0; i < 3; i++) {
+          // Substep: b[i] = 0 vs val = 0
+          if (isAliased) { A1[3 + i] = 0; B1 = A1.slice(3, 6); }
+          else { B1[i] = 0; }
+          ops1 += 1; // 1 store to b[i]
+          var val = 0;
+
+          steps.push({
+            label: 'Step ' + (i * 4 + 1) + ' / 12 · 外层 i=' + i + ' 初始化 (b[' + i + '] = 0 vs val = 0)',
+            note: isAliased
+              ? (i === 1
+                ? '⚠️ 致命伏笔出现！sum_rows1 执行 b[1] = 0，因为 B[1] 就是 A[4]，第 1 行待求和的元素 A[4]（原值 8）瞬间被清零覆盖为 0！而 sum_rows2 只是将寄存器 val 清零，A[4] 仍完好保持为 8！'
+                : 'sum_rows1 将内存 b[' + i + ']（即 A[' + (3 + i) + ']）清零；sum_rows2 仅将寄存器 val 置 0，不触碰内存。')
+              : '无别名模式：sum_rows1 将独立内存 B[' + i + '] 清零；sum_rows2 将寄存器 val 置 0。',
+            a1: A1.slice(), b1: B1.slice(), a2: A2.slice(), b2: B2.slice(),
+            val2: val, readIdx: -1, writeIdx1: isAliased ? (3 + i) : (100 + i), writeIdx2: -1, ops1: ops1, ops2: ops2
+          });
+
+          for (var j = 0; j < 3; j++) {
+            var idx = i * 3 + j;
+            var cur1 = isAliased ? A1[3 + i] : B1[i];
+            var next1 = cur1 + A1[idx];
+            if (isAliased) { A1[3 + i] = next1; B1 = A1.slice(3, 6); }
+            else { B1[i] = next1; }
+            ops1 += 3; // load b[i] + load a[idx] + store b[i]
+
+            val += A2[idx];
+            ops2 += 1; // load a[idx] only
+            var w2 = -1;
+            if (j === 2) {
+              if (isAliased) { A2[3 + i] = val; B2 = A2.slice(3, 6); w2 = 3 + i; }
+              else { B2[i] = val; w2 = 100 + i; }
+              ops2 += 1; // single store at end of row
+            }
+
+            var specialNote = '';
+            if (isAliased && i === 0 && j === 2) {
+              specialNote = '第 0 行求和完毕：B[0]（即 A[3]）变为 3。注意此时第 1 行的首元素 A[3] 已经被改写成了 3（原值 4），两边均变为 [3, 8, 16]。';
+            } else if (isAliased && i === 1 && j === 1) {
+              specialNote = '🚨 核心分歧爆发 (i=1, j=1)！此时读取 A[4]：在 sum_rows1 中，A[4] 刚才已被 B[1] 自身覆盖成了 3，故算出 3 + 3 = 6；而在 sum_rows2 中，A[4] 仍是 8，寄存器 val 算出 3 + 8 = 11！';
+            } else if (isAliased && i === 1 && j === 2) {
+              specialNote = '🎯 i=1 行结束对比：sum_rows1 得到 B = [3, 22, 16]（Slide 30 原版结果！），而 sum_rows2 写回 val=27 得到 B = [3, 27, 16]！结果不等，实锤证明编译器绝不敢自动将 sum_rows1 优化为 sum_rows2！';
+            } else if (j === 2 && i === 2) {
+              specialNote = isAliased
+                ? '全部循环结束！别名重叠下 sum_rows1 最终 B = [3, 22, 224]（共 30 次访存），而 sum_rows2 最终 B = [3, 27, 224]（仅 12 次访存）。'
+                : '无别名模式下全部结束！两者最终结果完全一致 B = [3, 28, 224]，但 sum_rows2 访存次数从 30 次锐减至 12 次，且消除了写后读内存停顿！';
+            } else {
+              specialNote = '迭代 (i=' + i + ', j=' + j + ')：读取 A[' + idx + ']。sum_rows1 执行 2 读 1 写更新 b[' + i + '] = ' + next1 + '；sum_rows2 仅 1 次读取累加至寄存器 val = ' + val + '。';
+            }
+
+            steps.push({
+              label: 'Step ' + (i * 4 + 2 + j) + ' / 12 · 迭代 (i=' + i + ', j=' + j + ')',
+              note: specialNote,
+              a1: A1.slice(), b1: B1.slice(), a2: A2.slice(), b2: B2.slice(),
+              val2: val, readIdx: idx, writeIdx1: isAliased ? (3 + i) : (100 + i), writeIdx2: w2, ops1: ops1, ops2: ops2
+            });
+          }
+        }
+        return steps;
+      }
+
+      function renderMatrixCells(containerId, arr, readIdx, writeIdx, isAliased) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        var cells = [];
+        for (var idx = 0; idx < 9; idx++) {
+          var isOverlapRow = isAliased && idx >= 3 && idx <= 5;
+          var isRead = (idx === readIdx);
+          var isWrite = (idx === writeIdx);
+
+          var cls = 'p-2.5 rounded-xl border text-xs transition-all ';
+          if (isWrite && isRead) {
+            cls += 'bg-rose-600 text-white border-rose-700 font-extrabold ring-2 ring-amber-400 scale-105';
+          } else if (isWrite) {
+            cls += 'bg-rose-500/20 dark:bg-rose-500/30 border-rose-500 text-rose-700 dark:text-rose-200 font-bold ring-2 ring-rose-400/50';
+          } else if (isRead) {
+            cls += 'bg-indigo-500/20 dark:bg-indigo-500/30 border-indigo-500 text-indigo-700 dark:text-indigo-200 font-bold';
+          } else if (isOverlapRow) {
+            cls += 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-slate-800 dark:text-amber-100';
+          } else {
+            cls += 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+          }
+
+          var tag = 'A[' + idx + ']';
+          if (isOverlapRow) tag += ' / B[' + (idx - 3) + ']';
+          cells.push(
+            '<div class="' + cls + '">' +
+              '<div class="text-[10px] opacity-75">' + tag + '</div>' +
+              '<div class="text-base font-bold mt-0.5">' + arr[idx] + '</div>' +
+            '</div>'
+          );
+        }
+        el.innerHTML = cells.join('');
+      }
+
+      function renderAliasingLab() {
+        var trace = buildAliasingTrace(alAliased);
+        if (alStep >= trace.length) alStep = trace.length - 1;
+        var st = trace[alStep];
+
+        var stepLbl = document.getElementById('alStepLabel');
+        var narr = document.getElementById('alNarrative');
+        var ops1El = document.getElementById('alMemOps1');
+        var ops2El = document.getElementById('alMemOps2');
+        var vecB1El = document.getElementById('alVecB1');
+        var vecB2El = document.getElementById('alVecB2');
+        var regVal2El = document.getElementById('alRegVal2');
+        var modeBtn = document.getElementById('alModeBtn');
+
+        if (stepLbl) stepLbl.textContent = st.label;
+        if (narr) narr.textContent = st.note;
+        if (ops1El) ops1El.textContent = '累计访存: ' + st.ops1 + ' 次';
+        if (ops2El) ops2El.textContent = '累计访存: ' + st.ops2 + ' 次';
+        if (vecB1El) vecB1El.textContent = '[' + st.b1.join(', ') + ']';
+        if (vecB2El) vecB2El.textContent = '[' + st.b2.join(', ') + ']';
+        if (regVal2El) regVal2El.textContent = String(st.val2);
+        if (modeBtn) {
+          modeBtn.textContent = alAliased ? '当前：别名重叠模式 (B = A + 3)' : '当前：独立无别名模式 (B 独立)';
+          modeBtn.className = alAliased
+            ? 'px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition'
+            : 'px-3 py-1.5 rounded-lg bg-emerald-300 hover:bg-emerald-200 text-slate-950 text-xs font-bold transition';
+        }
+
+        renderMatrixCells('alGrid1', st.a1, st.readIdx, st.writeIdx1, alAliased);
+        renderMatrixCells('alGrid2', st.a2, st.readIdx, st.writeIdx2, alAliased);
+      }
+
+      var alModeBtnEl = document.getElementById('alModeBtn');
+      var alResetBtnEl = document.getElementById('alResetBtn');
+      var alPrevBtnEl = document.getElementById('alPrevBtn');
+      var alNextBtnEl = document.getElementById('alNextBtn');
+      var alPlayBtnEl = document.getElementById('alPlayBtn');
+      var alJumps = document.querySelectorAll('.al-jump');
+
+      if (alModeBtnEl) alModeBtnEl.addEventListener('click', function () {
+        alAliased = !alAliased;
+        renderAliasingLab();
+      });
+      if (alResetBtnEl) alResetBtnEl.addEventListener('click', function () {
+        alStep = 0;
+        renderAliasingLab();
+      });
+      if (alPrevBtnEl) alPrevBtnEl.addEventListener('click', function () {
+        alStep = (alStep + 13 - 1) % 13;
+        renderAliasingLab();
+      });
+      if (alNextBtnEl) alNextBtnEl.addEventListener('click', function () {
+        alStep = (alStep + 1) % 13;
+        renderAliasingLab();
+      });
+      for (var aj = 0; aj < alJumps.length; aj++) {
+        alJumps[aj].addEventListener('click', function (e) {
+          alStep = parseInt(e.currentTarget.getAttribute('data-aljump'), 10);
+          renderAliasingLab();
+        });
+      }
+      if (alPlayBtnEl) {
+        alPlayBtnEl.addEventListener('click', function () {
+          if (alTimer) {
+            clearInterval(alTimer);
+            alTimer = null;
+            alPlayBtnEl.textContent = '▶ 自动推演';
+          } else {
+            alPlayBtnEl.textContent = '⏸ 暂停推演';
+            alTimer = setInterval(function () {
+              alStep = (alStep + 1) % 13;
+              renderAliasingLab();
+            }, 1400);
+          }
+        });
+      }
+      renderAliasingLab();
+
+      /* ---------------------------------------------------------------------
+       * 6. Interactive Lab #3: CPE Canvas Plotter & Latency Explorer (S38-41)
+       * --------------------------------------------------------------------- */
+      var CPE_DATA = {
+        int_add: {
+          title: 'Integer Add (整数加法)',
+          latency: 'addq / addl (1 cycle)',
+          methods: [
+            { name: 'Combine1 unopt', cpe: 22.68, color: '#f43f5e' },
+            { name: 'Combine1 -O1',   cpe: 10.12, color: '#fb923c' },
+            { name: 'Combine1 -O3',   cpe: 4.50,  color: '#eab308' },
+            { name: 'Combine4 (-O1)', cpe: 1.27,  color: '#10b981' }
+          ],
+          explain: '整数加法功能单元延迟仅为 1 个时钟周期。combine4 将累加器 t 驻留在通用寄存器中，CPE 从 22.68 暴降至 1.27（剩余 0.27 来自前端取指与循环分支微开销），提速高达 17.9 倍！'
+        },
+        int_mul: {
+          title: 'Integer Mult (整数乘法)',
+          latency: 'imulq / imull (3 cycles)',
+          methods: [
+            { name: 'Combine1 unopt', cpe: 20.02, color: '#f43f5e' },
+            { name: 'Combine1 -O1',   cpe: 10.12, color: '#fb923c' },
+            { name: 'Combine1 -O3',   cpe: 4.50,  color: '#eab308' },
+            { name: 'Combine4 (-O1)', cpe: 3.01,  color: '#10b981' }
+          ],
+          explain: '正如 Slide 07 所述，Intel Nehalem 整数乘法延迟为 3 个周期！由于 t = t * d[i] 形成跨迭代串行数据依赖链，下一次乘法必须等待上一次 imul 完成，因此 combine4 的 CPE 精确卡在硬件延迟界 3.01！'
+        },
+        dbl_add: {
+          title: 'Double FP Add (双精度浮点加)',
+          latency: 'addsd (3 cycles)',
+          methods: [
+            { name: 'Combine1 unopt', cpe: 19.98, color: '#f43f5e' },
+            { name: 'Combine1 -O1',   cpe: 10.17, color: '#fb923c' },
+            { name: 'Combine1 -O3',   cpe: 6.00,  color: '#eab308' },
+            { name: 'Combine4 (-O1)', cpe: 3.01,  color: '#10b981' }
+          ],
+          explain: '双精度浮点加法 addsd 的硬件执行延迟为 3 个时钟周期。即便开启 -O3，combine1 因别名阻碍仍需 6.00 CPE；而 combine4 消除访存回写后直达浮点加法延迟界 3.01（后续需靠多路循环展开打破结合律限制）。'
+        },
+        dbl_mul: {
+          title: 'Double FP Mult (双精度浮点乘)',
+          latency: 'mulsd (5 cycles)',
+          methods: [
+            { name: 'Combine1 unopt', cpe: 20.18, color: '#f43f5e' },
+            { name: 'Combine1 -O1',   cpe: 11.14, color: '#fb923c' },
+            { name: 'Combine1 -O3',   cpe: 7.80,  color: '#eab308' },
+            { name: 'Combine4 (-O1)', cpe: 5.01,  color: '#10b981' }
+          ],
+          explain: '双精度浮点乘法 mulsd 的流水线延迟为 5 个时钟周期。combine4 中单寄存器 t 串行连乘使每次迭代严格间隔 5 个周期，实测 CPE = 5.01，与微架构功能单元延迟丝毫不差！'
+        }
+      };
+
+      var currCpeOp = 'int_add';
+      var hoverN = null;
+
+      function drawCpeCanvas() {
+        var canvas = document.getElementById('cpeCanvas');
+        if (!canvas || !canvas.getContext) return;
+        var ctx = canvas.getContext('2d');
+        var dpr = window.devicePixelRatio || 1;
+        var rect = canvas.getBoundingClientRect();
+        var w = rect.width > 50 ? rect.width : 600;
+        var h = rect.height > 50 ? rect.height : 300;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        var nMax = parseInt(document.getElementById('cpeNMaxSlider').value, 10) || 800;
+        var overhead = parseInt(document.getElementById('cpeOverheadSlider').value, 10) || 40;
+        var showPsum = document.getElementById('cpeShowPsum').checked;
+
+        var info = CPE_DATA[currCpeOp];
+        var lines = info.methods.slice();
+        if (showPsum) {
+          lines.push({ name: 'psum1 (Slope 9.0)', cpe: 9.0, color: '#a855f7', dashed: true });
+          lines.push({ name: 'psum2 (Slope 6.0)', cpe: 6.0, color: '#38bdf8', dashed: true });
+        }
+
+        var maxCpe = 23.5;
+        var yMax = maxCpe * nMax + overhead + 100;
+
+        var padL = 56, padR = 20, padT = 22, padB = 36;
+        var plotW = w - padL - padR;
+        var plotH = h - padT - padB;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Background grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.font = '11px monospace';
+        ctx.fillStyle = '#94a3b8';
+
+        for (var gy = 0; gy <= 4; gy++) {
+          var valY = (yMax * gy) / 4;
+          var py = padT + plotH - (gy / 4) * plotH;
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+          var lbl = valY >= 1000 ? (valY / 1000).toFixed(1) + 'k' : String(Math.round(valY));
+          ctx.textAlign = 'right';
+          ctx.fillText(lbl, padL - 7, py + 4);
+        }
+
+        for (var gx = 0; gx <= 4; gx++) {
+          var valX = Math.round((nMax * gx) / 4);
+          var px = padL + (gx / 4) * plotW;
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillText(String(valX), px, padT + plotH + 16);
+        }
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'center';
+        ctx.fillText('Elements (n)', padL + plotW / 2, h - 5);
+
+        // Plot each T(n) = CPE * n + Overhead line
+        for (var li = 0; li < lines.length; li++) {
+          var item = lines[li];
+          var y0 = padT + plotH - (overhead / yMax) * plotH;
+          var y1 = padT + plotH - ((item.cpe * nMax + overhead) / yMax) * plotH;
+
+          ctx.save();
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = item.dashed ? 1.8 : 2.6;
+          if (item.dashed) ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, y0);
+          ctx.lineTo(padL + plotW, y1);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Legend box top-left
+        var lx = padL + 10, ly = padT + 8;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.fillRect(lx, ly, 178, lines.length * 16 + 10);
+        ctx.font = '10.5px monospace';
+        ctx.textAlign = 'left';
+        for (var k = 0; k < lines.length; k++) {
+          ctx.fillStyle = lines[k].color;
+          ctx.fillRect(lx + 7, ly + 8 + k * 16, 9, 9);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillText(lines[k].name + ' (' + lines[k].cpe + ')', lx + 22, ly + 16 + k * 16);
+        }
+
+        // Hover crosshair readout
+        if (hoverN !== null && hoverN >= 0 && hoverN <= nMax) {
+          var hx = padL + (hoverN / nMax) * plotW;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          var c1 = info.methods[0].cpe * hoverN + overhead;
+          var c4 = info.methods[3].cpe * hoverN + overhead;
+          var tipW = 192, tipH = 54;
+          var tx = (hx + tipW + 14 > padL + plotW) ? (hx - tipW - 10) : (hx + 10);
+          var ty = padT + 14;
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.94)';
+          ctx.fillRect(tx, ty, tipW, tipH);
+          ctx.strokeStyle = '#10b981';
+          ctx.strokeRect(tx, ty, tipW, tipH);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('n = ' + Math.round(hoverN) + ' elements', tx + 8, ty + 16);
+          ctx.fillStyle = '#fda4af';
+          ctx.fillText('Combine1: ' + Math.round(c1) + ' cyc', tx + 8, ty + 32);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText('Combine4: ' + Math.round(c4) + ' cyc', tx + 8, ty + 47);
+        }
+      }
+
+      function renderCpeSidePanel() {
+        var info = CPE_DATA[currCpeOp];
+        var titleEl = document.getElementById('cpeOpTitle');
+        var badgeEl = document.getElementById('cpeSpeedupBadge');
+        var barsEl = document.getElementById('cpeBarsContainer');
+        var expEl = document.getElementById('cpeLatencyExplain');
+        var op1El = document.getElementById('cpeChainOp');
+        var op2El = document.getElementById('cpeChainOp2');
+
+        var speedup = (info.methods[0].cpe / info.methods[3].cpe).toFixed(1);
+        if (titleEl) titleEl.textContent = info.title + ' · CPE 对比';
+        if (badgeEl) badgeEl.textContent = speedup + '× 总加速';
+        if (expEl) expEl.textContent = info.explain;
+        if (op1El) op1El.textContent = info.latency;
+        if (op2El) op2El.textContent = info.latency;
+
+        if (barsEl) {
+          var html = [];
+          for (var i = 0; i < info.methods.length; i++) {
+            var m = info.methods[i];
+            var wPct = Math.min(100, (m.cpe / 23.0) * 100).toFixed(1);
+            html.push(
+              '<div class="space-y-1">' +
+                '<div class="flex justify-between font-mono text-[11px]">' +
+                  '<span class="font-semibold text-slate-700 dark:text-slate-200">' + m.name + '</span>' +
+                  '<span class="font-bold" style="color:' + m.color + '">' + m.cpe.toFixed(2) + ' CPE</span>' +
+                '</div>' +
+                '<div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">' +
+                  '<div class="h-full rounded-full transition-all duration-300" style="width:' + wPct + '%;background:' + m.color + '"></div>' +
+                '</div>' +
+              '</div>'
+            );
+          }
+          barsEl.innerHTML = html.join('');
+        }
+
+        var btns = document.querySelectorAll('.cpe-op-btn');
+        for (var b = 0; b < btns.length; b++) {
+          var active = (btns[b].getAttribute('data-cpeop') === currCpeOp);
+          btns[b].className = active
+            ? 'cpe-op-btn px-3 py-1.5 rounded-lg bg-white text-emerald-900 text-xs font-bold shadow-xs'
+            : 'cpe-op-btn px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition';
+        }
+        drawCpeCanvas();
+      }
+
+      var cpeOpBtns = document.querySelectorAll('.cpe-op-btn');
+      for (var ci = 0; ci < cpeOpBtns.length; ci++) {
+        cpeOpBtns[ci].addEventListener('click', function (e) {
+          currCpeOp = e.currentTarget.getAttribute('data-cpeop');
+          renderCpeSidePanel();
+        });
+      }
+      var cpeNMaxSlider = document.getElementById('cpeNMaxSlider');
+      var cpeOverheadSlider = document.getElementById('cpeOverheadSlider');
+      var cpeShowPsum = document.getElementById('cpeShowPsum');
+      if (cpeNMaxSlider) cpeNMaxSlider.addEventListener('input', function () {
+        document.getElementById('cpeNMaxLabel').textContent = cpeNMaxSlider.value;
+        drawCpeCanvas();
+      });
+      if (cpeOverheadSlider) cpeOverheadSlider.addEventListener('input', function () {
+        document.getElementById('cpeOverheadLabel').textContent = cpeOverheadSlider.value;
+        drawCpeCanvas();
+      });
+      if (cpeShowPsum) cpeShowPsum.addEventListener('change', drawCpeCanvas);
+
+      var cpeCanvasEl = document.getElementById('cpeCanvas');
+      if (cpeCanvasEl) {
+        cpeCanvasEl.addEventListener('mousemove', function (e) {
+          var rect = cpeCanvasEl.getBoundingClientRect();
+          var x = e.clientX - rect.left;
+          var padL = 56, padR = 20;
+          var plotW = rect.width - padL - padR;
+          var nMax = parseInt(cpeNMaxSlider.value, 10) || 800;
+          var ratio = (x - padL) / plotW;
+          hoverN = (ratio >= 0 && ratio <= 1) ? ratio * nMax : null;
+          drawCpeCanvas();
+        });
+        cpeCanvasEl.addEventListener('mouseleave', function () {
+          hoverN = null;
+          drawCpeCanvas();
+        });
+      }
+      window.addEventListener('resize', drawCpeCanvas);
+      renderCpeSidePanel();
+
+      /* ---------------------------------------------------------------------
+       * 7. Inline Chapter Micro-Quizzes (#1 - #5)
+       * --------------------------------------------------------------------- */
+      var MQ_EXPLANATIONS = {
+        mq1: '解析：正确选项为 B。Slide 04 明确指出，优化编译器擅长寄存器分配、指令选择与调度、死代码消除；但通常无法改进渐近算法复杂度（Big-O），也难以跨越潜在的内存别名与过程副作用这两大“优化阻碍”。',
+        mq2: '解析：正确选项为 C。Slide 08 汇编对比显示，未提取公共子表达式时 GCC 生成了 3 条 imulq（分别计算 i*n、(i+1)*n、(i-1)*n）；手工定义 long inj = i*n + j 后，仅需 1 条 imulq 配合加减法即可算出全部四个邻居下标！',
+        mq3: '解析：正确选项为 D。Slides 17–18 将内层上界 4*i 外提至外层循环并强度削减为 t19 := i << 2，由于 t6 等于 4*j，原条件 j > i 等价于 4*j > 4*i，即 if t6 > t19 goto L2！',
+        mq4: '解析：正确选项为 A。Slide 32 & 33 核心思想：在进入循环前用局部变量缓存指针解引用的值（int n = *size; int v2 = 2 * (*value);），即可向编译器保证循环写入 array[i] 不会改变循环上界与右值，从而生成与 foo2 等效的零冗余汇编（注：业务上需确保调用者不依赖自重叠副作用）。',
+        mq5: '解析：正确选项为 B。根据 Slide 38 公式 T(n) = CPE * n + Overhead，CPE 为直线斜率：CPE = (3650 - 1250) / (600 - 200) = 2400 / 400 = 6.0（固定开销 Overhead = 50），恰好与 Slide 38 中的 psum2 (Slope = 6.0) 相同！'
+      };
+
+      var mqBlocks = document.querySelectorAll('[data-microquiz]');
+      for (var qi = 0; qi < mqBlocks.length; qi++) {
+        (function (block) {
+          var qid = block.getAttribute('data-microquiz');
+          var ans = block.getAttribute('data-answer');
+          var btns = block.querySelectorAll('.mq-btn');
+          var fb = block.querySelector('.mq-feedback');
+
+          for (var b = 0; b < btns.length; b++) {
+            btns[b].addEventListener('click', function (e) {
+              var pick = e.currentTarget.getAttribute('data-opt');
+              var ok = (pick === ans);
+              for (var k = 0; k < btns.length; k++) {
+                var opt = btns[k].getAttribute('data-opt');
+                btns[k].className = 'mq-btn text-left px-3.5 py-2.5 rounded-xl border transition ';
+                if (opt === ans) {
+                  btns[k].className += 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold';
+                } else if (opt === pick && !ok) {
+                  btns[k].className += 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                } else {
+                  btns[k].className += 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 opacity-70';
+                }
+              }
+              if (fb) {
+                fb.classList.remove('hidden');
+                fb.className = 'mq-feedback p-3.5 rounded-xl text-xs leading-relaxed ' +
+                  (ok ? 'bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800'
+                      : 'bg-rose-100/80 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-800');
+                fb.textContent = (ok ? '✅ 回答正确！' : '❌ 再想想（正确答案：' + ans + '）。') + MQ_EXPLANATIONS[qid];
+              }
+            });
+          }
+        })(mqBlocks[qi]);
+      }
+
+      /* ---------------------------------------------------------------------
+       * 8. Comprehensive 12-Question Final Quiz Engine
+       * --------------------------------------------------------------------- */
+      var FINAL_QUIZ = [
+        {
+          id: 1, type: 'mcq', tag: '单选 · 性能现实 (Slide 03)',
+          q: '关于渐近复杂度（Big-O）与代码优化的关系，下列哪项表述最符合 CS:APP（Slide 03–04）的核心观点？',
+          opts: [
+            'A. 只要选择了最优渐近复杂度的算法，不同代码写法之间的运行时间差异通常不超过 20%',
+            'B. 常数因子同样关键：相同 Big-O 算法仅因代码编写方式不同，极易出现 10:1 的性能差距，需在算法、数据表示、过程和循环多层次协同优化',
+            'C. 现代 GCC -O3 编译器能够自动将 O(N²) 的冒泡排序重写为 O(N log N) 的归并排序',
+            'D. 为了压榨极致性能，必须牺牲程序所有的模块化（Modularity）与通用性（Generality）'
+          ],
+          ans: 1,
+          exp: 'Slide 03 强调：Constant factors matter too! 同一算法因写法不同极易产生 10:1 的性能跨度，必须在算法、数据表示、过程与循环多层次优化，同时致力于在不破坏模块化与通用性的前提下提升性能。'
+        },
+        {
+          id: 2, type: 'mcq', tag: '单选 · 代码移动与汇编 (Slide 06)',
+          q: '在 set_row(double *a, double *b, long i, long n) 的循环 a[n*i+j] = b[j] 中，开启 GCC -O1 后编译器生成的汇编代码对 n*i 做了什么处理？',
+          opts: [
+            'A. 每次内层循环 .L3 都执行一次 imulq %rcx, %rdx',
+            'B. 将 imulq %rcx, %rdx 以及行首指针 leaq (%rdi,%rdx,8), %rdx 均移到了 .L3 循环体外部预计算',
+            'C. 因为担心指针 a 和 b 存在内存别名，编译器拒绝将 n*i 移出循环',
+            'D. 将 double 乘法自动转换为了单精度浮点加法'
+          ],
+          ans: 1,
+          exp: '见 Slide 06 汇编：标量整数 n 和 i 是按值传递的寄存器变量，不存在内存别名或副作用，GCC -O1 自动在进入 .L3 循环前执行 imulq 计算 ni=n*i 并用 leaq 算出 rowp=a+ni*8。'
+        },
+        {
+          id: 3, type: 'mcq', tag: '单选 · 强度削减 (Slide 07)',
+          q: '根据 Slide 07，关于“强度削减（Reduction in Strength）”，下列说法正确的是：',
+          opts: [
+            'A. 强度削减的收益完全与处理器硬件无关，在所有 CPU 上加速比恒定相同',
+            'B. 在 Intel Nehalem 处理器上，整数乘法大约需要 3 个 CPU 时钟周期，可用移位或归纳加法（如 ni += n）替代乘积序列',
+            'C. 强度削减只能由编译器完成，程序员无法在 C 代码层面体现强度削减',
+            'D. 用乘法替代移位操作属于典型的强度削减'
+          ],
+          ans: 1,
+          exp: 'Slide 07 指出：强度削减的实际收益是机器相关的（Machine dependent），取决于目标机器乘除法指令开销；在 Intel Nehalem 上整数乘法需 3 个周期，可用 16*x -> x<<4 或循环累加 ni += n 替代每次计算 n*i。'
+        },
+        {
+          id: 4, type: 'mcq', tag: '单选 · Bubblesort 优化演进 (Slides 11–18)',
+          q: '在 Bubblesort 机器无关优化案例中（Slides 11–18），经过消除地址冗余、共享已加载元素与归纳变量强度削减后，外层与内层循环的伪指令条数分别从多少降到了多少？',
+          opts: [
+            'A. 外层从 29 条降至 15 条；内层从 25 条降至 9 条',
+            'B. 外层从 25 条降至 9 条；内层从 29 条降至 15 条',
+            'C. 外层从 29 条降至 20 条；内层从 25 条降至 16 条',
+            'D. 外层与内层均降至 4 条'
+          ],
+          ans: 0,
+          exp: 'Slide 18 总结对比：Before Optimizations 为外层 29 条、内层 25 条；After Machine-Independent Optimizations 为外层 15 条、内层 9 条（内层削减高达 64%）。'
+        },
+        {
+          id: 5, type: 'mcq', tag: '单选 · 过程调用阻碍 (Slides 21–27)',
+          q: '在 lower1(char *s) 中使用 for (i = 0; i < strlen(s); i++) 转换大小写，当输入字符串长度翻倍（2N）时，运行时间会如何变化？为什么编译器不自动把 strlen(s) 移出循环？',
+          opts: [
+            'A. 时间翻 2 倍；因为 strlen 是宏定义无法外提',
+            'B. 时间翻 4 倍（O(N²)）；因为编译器将跨模块/未知副作用过程视为黑盒，且循环内修改了 s[i]，不敢断定 strlen(s) 返回值不变',
+            'C. 时间不变；因为 C 字符串自带隐藏的 O(1) 长度头部字段',
+            'D. 时间翻 8 倍（O(N³)）；因为每次调用都会重新分配堆内存'
+          ],
+          ans: 1,
+          exp: 'Slides 22–27：strlen 每次必须从头扫描直到 \\0，N 次调用导致 O(N²) 二次方性能（长度翻倍，时间翻四倍）。编译器因保守约束（担忧函数副作用或 lower 修改 s 改变字符串长度）不敢擅自外提。'
+        },
+        {
+          id: 6, type: 'mcq', tag: '单选 · CPE 概念与几何意义 (Slide 38)',
+          q: '在向量基准测试公式 T(n) = CPE × n + Overhead 中，CPE（Cycles Per Element）在“元素个数 n — 总周期数 Cycles”图像中对应什么几何量？',
+          opts: [
+            'A. 拟合直线在纵轴（Cycles 轴）上的截距',
+            'B. 拟合直线与横轴围成的三角形面积',
+            'C. 拟合直线的斜率（Slope of line）',
+            'D. 固定开销 Overhead 的倒数'
+          ],
+          ans: 2,
+          exp: 'Slide 38 明确定义：T = CPE * n + Overhead，其中 CPE is slope of line（拟合直线的斜率），截距才是固定开销 Overhead。'
+        },
+        {
+          id: 7, type: 'mcq', tag: '单选 · combine1 到 combine4 (Slides 39–41)',
+          q: '对比 combine1 与 combine4（Slides 39–41），combine4 通过外提 vec_length、直接访问数组首地址消除每次边界检查、并用局部变量 t 累加消除内存别名后，Integer Add 的 CPE 达到了多少？',
+          opts: [
+            'A. 从 22.68 降至 10.12',
+            'B. 从 22.68 降至 4.50',
+            'C. 从 22.68（-O1 下 10.12）一路降至 1.27',
+            'D. 降至 0.25'
+          ],
+          ans: 2,
+          exp: '见 Slides 39 & 41 实测表：Integer Add 在 Combine1 unoptimized 为 22.68，Combine1 -O1 为 10.12，Combine1 -O3 为 4.5，而在 Combine4 中直降至 1.27（Integer Mult=3.01, Double Add=3.01, Double Mult=5.01）。'
+        },
+        {
+          id: 8, type: 'tf', tag: '判断 · 浮点数非结合性 (Slide 09)',
+          q: '【判断题】在 C 语言中，设 double a = 1e100, b = 1e100, c = 1.0;，表达式 a - b + c 与 a + c - b 的运行结果完全相等（均为 1.0），因此 GCC 默认可以自由交换浮点加减顺序以提取公共子表达式 a - b。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 1,
+          exp: '错误！Slide 09 实测展示：a - b + c 输出 1.000000，而 a + c - b 因 1e100 + 1.0 发生浮点精度吸收仍为 1e100，再减 b 输出 0.000000！由于 IEEE 754 浮点运算不满足结合律、求值顺序会影响结果，编译器默认绝不能重排。'
+        },
+        {
+          id: 9, type: 'tf', tag: '判断 · twiddle 指针别名等价性 (Slide 20)',
+          q: '【判断题】对于函数 twiddle1(long *x, long *y) { *x += *y; *x += *y; }，编译器不能将其自动优化为 *x += 2 * *y;，因为当 x == y 时前者使 *x 变为原来的 4 倍，而后者仅变为 3 倍。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 0,
+          exp: '正确！Slide 20 原例：当 x 与 y 发生内存别名（x == y，初值 x0）时，twiddle1 第一步算出 2*x0 写回，第二步再翻倍得 4*x0；而 twiddle2 算出 x0 + 2*x0 = 3*x0。编译器受“绝不改变任何边界条件下程序行为”约束，必须保守放弃该优化。'
+        },
+        {
+          id: 10, type: 'tf', tag: '判断 · 按值传参消除别名 (Slide 33)',
+          q: '【判断题】在 Slide 33 的 foo1(int *array, int *size, int *value) 与 foo2(int *array, int size, int value) 对比中，foo2 之所以能在循环外一次性算好 2*value 而无需每次循环读内存，是因为按值传递的参数 size 和 value 绝不可能与指针 array[i] 发生内存别名。',
+          opts: ['正确 (True)', '错误 (False)'],
+          ans: 0,
+          exp: '正确！Slide 33 汇编清晰证实：foo1 中编译器担心 array[i] 的写入可能改写 *value 或 *size，每次迭代被迫执行 movl (%rdx), %ecx 和 cmpl (%rsi), %eax；foo2 按值传参彻底排除了别名可能，在循环外直接 addl %edx, %edx。'
+        },
+        {
+          id: 11, type: 'sa', tag: '场景推导简答 · 矩阵行求和重叠追踪 (Slide 30)',
+          q: '【场景分析题】设 double A[9] = {0, 1, 2, 4, 8, 16, 32, 64, 128};，令 double *B = A + 3;（B 与 A 的第 2 行重叠）。请写出调用 sum_rows1(A, B, 3) 结束后 B[0..2] 的三个最终数值，并简要说明为什么 B[1] 的结果不是 3+8+16=27？',
+          keywords: ['22', '224', 'A[4]'],
+          placeholder: '请在此输入你的推导结果（例如：最终 B 为 [3, ..., ...]，原因是在 i=1 时...）',
+          modelAns: '标准答案与完整推导：\n1. 最终 B[0..2] 的值为：[3, 22, 224]（若用局部变量累加的 sum_rows2 则为 [3, 27, 224]）。\n2. 原因剖析：\n• i=0 结束时，第 0 行之和 0+1+2=3 写入 B[0]（即 A[3]），此时第 1 行变为 [3, 8, 16]；\n• 进入 i=1 时，sum_rows1 先执行 b[1] = 0，因 B[1] 与 A[4] 是同一内存地址，原本等于 8 的 A[4] 立刻被清零！随后 j=0 时 b[1] += A[3] 变为 3（即 A[4] 变成了 3）；到 j=1 读取 A[4] 时，读到的是刚刚写入的 3 而非原来的 8（算出 3+3=6）；再到 j=2 加上 A[5]=16，最终 B[1] = 22！\n• i=2 时同理求第 3 行 32+64+128 = 224 写入 B[2]，最终得到 [3, 22, 224]。'
+        },
+        {
+          id: 12, type: 'sa', tag: '综合代码重构 · 消除全部优化阻碍 (Slides 25, 31, 40)',
+          q: '【代码优化重构题】阅读下方低效代码：\nvoid scale_acc(vec_ptr v, double * factor, double * out) {\n    *out = 0;\n    for (long i = 0; i < vec_length(v); i++) {\n        double x;\n        get_vec_element(v, i, &x);\n        *out += x * (*factor);\n    }\n}\n请指出代码中存在的 3 处核心性能瓶颈/优化阻碍，并简述如何参照 combine4 将其重构为逼近硬件延迟界的高效代码（前提：调用方保证无恶意重叠副作用）。',
+          keywords: ['vec_length', '局部变量', '边界'],
+          placeholder: '请列出 3 处阻碍及重构方案（如：1. 代码移动外提 vec_length；2. get_vec_start...；3. 引入局部变量消除 *out 与 *factor 内存别名...）',
+          modelAns: '满分重构要点（三大优化）：\n1. 【消除过程调用阻碍 / 代码移动】将循环条件中的 vec_length(v) 移到循环外部：long len = vec_length(v);，避免每次迭代重复黑盒函数调用。\n2. 【消除每次迭代的越界检查与函数开销】使用 double *d = get_vec_start(v); 直接获取底层连续数组首指针，在循环中用 d[i] 直接读取元素，替代每次调用 get_vec_element。\n3. 【消除内存别名阻碍】*out 的每次写入可能会与 *factor 或向量数据 v->data 发生潜在别名，迫使编译器每次迭代反复读写 *out 和重载 *factor。应在循环外用局部变量缓存 double f = *factor; double acc = 0;，循环内纯寄存器计算 acc += d[i] * f;，循环结束后一次性写回 *out = acc;！'
+        }
+      ];
+
+      var quizState = {}; // id -> { answered: bool, correct: bool, userChoice: any, userText: string }
+      var filterWrongOnly = false;
+
+      function updateQuizScoreUI() {
+        var score = 0;
+        for (var i = 0; i < FINAL_QUIZ.length; i++) {
+          var st = quizState[FINAL_QUIZ[i].id];
+          if (st && st.answered && st.correct) score++;
+        }
+        var scEl = document.getElementById('quizScoreNum');
+        var totEl = document.getElementById('quizTotalNum');
+        if (scEl) scEl.textContent = String(score);
+        if (totEl) totEl.textContent = String(FINAL_QUIZ.length);
+      }
+
+      function renderFinalQuiz() {
+        var container = document.getElementById('finalQuizContainer');
+        if (!container) return;
+        var cards = [];
+        var visibleCount = 0;
+
+        for (var i = 0; i < FINAL_QUIZ.length; i++) {
+          var q = FINAL_QUIZ[i];
+          var st = quizState[q.id] || { answered: false, correct: false, userChoice: null, userText: '' };
+
+          if (filterWrongOnly && (!st.answered || st.correct)) {
+            continue;
+          }
+          visibleCount++;
+
+          var badgeColor = st.answered
+            ? (st.correct ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200')
+            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+          var statusText = st.answered ? (st.correct ? '✓ 已答对' : '✗ 待订正') : '未作答';
+
+          var bodyHtml = '';
+          if (q.type === 'mcq' || q.type === 'tf') {
+            var optBtns = [];
+            for (var oi = 0; oi < q.opts.length; oi++) {
+              var btnCls = 'fq-opt-btn w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm transition ';
+              if (st.answered) {
+                if (oi === q.ans) {
+                  btnCls += 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold';
+                } else if (oi === st.userChoice && !st.correct) {
+                  btnCls += 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                } else {
+                  btnCls += 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 opacity-65';
+                }
+              } else {
+                btnCls += 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30';
+              }
+              optBtns.push(
+                '<button type="button" data-qid="' + q.id + '" data-oidx="' + oi + '" class="' + btnCls + '">' +
+                  escapeHtml(q.opts[oi]) +
+                '</button>'
+              );
+            }
+            bodyHtml = '<div class="grid grid-cols-1 ' + (q.type === 'tf' ? 'sm:grid-cols-2' : '') + ' gap-2.5">' + optBtns.join('') + '</div>';
+            if (st.answered) {
+              bodyHtml +=
+                '<div class="mt-3 p-4 rounded-xl text-xs sm:text-sm leading-relaxed ' +
+                  (st.correct ? 'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100'
+                              : 'bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70 text-rose-950 dark:text-rose-100') + '">' +
+                  '<strong>' + (st.correct ? '✅ 回答正确！' : '❌ 回答有误。') + ' 知识点解析：</strong>' + escapeHtml(q.exp) +
+                '</div>';
+            }
+          } else if (q.type === 'sa') {
+            bodyHtml =
+              '<div class="space-y-3">' +
+                '<textarea id="saInput_' + q.id + '" rows="3" placeholder="' + escapeHtml(q.placeholder) + '" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">' + escapeHtml(st.userText || '') + '</textarea>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  '<button type="button" data-sa-check="' + q.id + '" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">智能要点批改 &amp; 查看解析</button>' +
+                  '<button type="button" data-sa-mark="' + q.id + '" data-mark="1" class="px-3 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold hover:opacity-90">自评：我已答对</button>' +
+                  '<button type="button" data-sa-mark="' + q.id + '" data-mark="0" class="px-3 py-2 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-200 text-xs font-semibold hover:opacity-90">自评：加入错题本</button>' +
+                '</div>' +
+              '</div>';
+            if (st.answered) {
+              bodyHtml +=
+                '<div class="mt-3 p-4 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/70 text-xs sm:text-sm whitespace-pre-line leading-relaxed text-slate-800 dark:text-slate-200">' +
+                  escapeHtml(q.modelAns) +
+                '</div>';
+            }
+          }
+
+          cards.push(
+            '<article class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">Q' + (q.id < 10 ? '0' + q.id : q.id) + ' · ' + escapeHtml(q.tag) + '</span>' +
+                '<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ' + badgeColor + '">' + statusText + '</span>' +
+              '</div>' +
+              '<p class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">' + escapeHtml(q.q) + '</p>' +
+              bodyHtml +
+            '</article>'
+          );
+        }
+
+        if (visibleCount === 0) {
+          container.innerHTML = '<div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-600 dark:text-slate-400">🎉 当前没有错题记录！点击右上角“仅看错题”按钮可返回查看全部 12 道题目。</div>';
+        } else {
+          container.innerHTML = cards.join('');
+        }
+
+        // Bind option clicks
+        var optEls = container.querySelectorAll('.fq-opt-btn');
+        for (var j = 0; j < optEls.length; j++) {
+          optEls[j].addEventListener('click', function (e) {
+            var qid = parseInt(e.currentTarget.getAttribute('data-qid'), 10);
+            var oidx = parseInt(e.currentTarget.getAttribute('data-oidx'), 10);
+            var qObj = null;
+            for (var x = 0; x < FINAL_QUIZ.length; x++) {
+              if (FINAL_QUIZ[x].id === qid) { qObj = FINAL_QUIZ[x]; break; }
+            }
+            if (!qObj) return;
+            quizState[qid] = { answered: true, correct: (oidx === qObj.ans), userChoice: oidx, userText: '' };
+            updateQuizScoreUI();
+            renderFinalQuiz();
+          });
+        }
+
+        // Bind Short-Answer check & self-mark buttons
+        var saChecks = container.querySelectorAll('[data-sa-check]');
+        for (var sc = 0; sc < saChecks.length; sc++) {
+          saChecks[sc].addEventListener('click', function (e) {
+            var qid = parseInt(e.currentTarget.getAttribute('data-sa-check'), 10);
+            var ta = document.getElementById('saInput_' + qid);
+            var txt = ta ? ta.value.trim() : '';
+            var qObj = null;
+            for (var x = 0; x < FINAL_QUIZ.length; x++) {
+              if (FINAL_QUIZ[x].id === qid) { qObj = FINAL_QUIZ[x]; break; }
+            }
+            if (!qObj) return;
+            var hit = 0;
+            for (var kw = 0; kw < qObj.keywords.length; kw++) {
+              if (txt.toLowerCase().indexOf(qObj.keywords[kw].toLowerCase()) !== -1) hit++;
+            }
+            var passed = (txt.length >= 10 && hit >= 2);
+            quizState[qid] = { answered: true, correct: passed, userChoice: null, userText: txt };
+            updateQuizScoreUI();
+            renderFinalQuiz();
+          });
+        }
+
+        var saMarks = container.querySelectorAll('[data-sa-mark]');
+        for (var sm = 0; sm < saMarks.length; sm++) {
+          saMarks[sm].addEventListener('click', function (e) {
+            var qid = parseInt(e.currentTarget.getAttribute('data-sa-mark'), 10);
+            var isOk = e.currentTarget.getAttribute('data-mark') === '1';
+            var ta = document.getElementById('saInput_' + qid);
+            var txt = ta ? ta.value : ((quizState[qid] && quizState[qid].userText) || '');
+            quizState[qid] = { answered: true, correct: isOk, userChoice: null, userText: txt };
+            updateQuizScoreUI();
+            renderFinalQuiz();
+          });
+        }
+      }
+
+      var filterWrongBtn = document.getElementById('quizFilterWrongBtn');
+      var resetQuizBtn = document.getElementById('quizResetBtn');
+      if (filterWrongBtn) {
+        filterWrongBtn.addEventListener('click', function () {
+          filterWrongOnly = !filterWrongOnly;
+          filterWrongBtn.textContent = filterWrongOnly ? '仅看错题 (已开启)' : '仅看错题 (关闭)';
+          renderFinalQuiz();
+        });
+      }
+      if (resetQuizBtn) {
+        resetQuizBtn.addEventListener('click', function () {
+          quizState = {};
+          filterWrongOnly = false;
+          if (filterWrongBtn) filterWrongBtn.textContent = '仅看错题 (关闭)';
+          updateQuizScoreUI();
+          renderFinalQuiz();
+        });
+      }
+      updateQuizScoreUI();
+      renderFinalQuiz();
+
+      /* ---------------------------------------------------------------------
+       * 9. Lightbox Modal for Enlarging Any SVG Diagram
+       * --------------------------------------------------------------------- */
+      var lbModal = document.getElementById('lightboxModal');
+      var lbSvgHost = document.getElementById('lightboxSvgHost');
+      var lbCaption = document.getElementById('lightboxCaption');
+      var lbCloseBtn = document.getElementById('lightboxCloseBtn');
+
+      function closeLightbox() {
+        if (!lbModal) return;
+        lbModal.classList.add('hidden');
+        lbModal.classList.remove('flex');
+        if (lbSvgHost) lbSvgHost.innerHTML = '';
+      }
+
+      var zoomSvgs = document.querySelectorAll('.svg-zoomable');
+      for (var zi = 0; zi < zoomSvgs.length; zi++) {
+        zoomSvgs[zi].addEventListener('click', function (e) {
+          if (!lbModal || !lbSvgHost) return;
+          var svgNode = e.currentTarget;
+          var clone = svgNode.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.setAttribute('class', 'w-full h-auto max-h-[62vh]');
+          lbSvgHost.innerHTML = '';
+          lbSvgHost.appendChild(clone);
+          if (lbCaption) lbCaption.textContent = svgNode.getAttribute('data-caption') || '矢量图放大检视';
+          lbModal.classList.remove('hidden');
+          lbModal.classList.add('flex');
+        });
+      }
+      if (lbCloseBtn) lbCloseBtn.addEventListener('click', closeLightbox);
+      if (lbModal) {
+        lbModal.addEventListener('click', function (e) {
+          if (e.target === lbModal) closeLightbox();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      /* ---------------------------------------------------------------------
+       * 10. Deferred KaTeX & Highlight.js Initialization (Safe from $ Collision)
+       * --------------------------------------------------------------------- */
+      function initEnhancements() {
+        if (window.hljs && typeof window.hljs.highlightAll === 'function') {
+          try { window.hljs.highlightAll(); } catch (e) {}
+        }
+        if (typeof window.renderMathInElement === 'function') {
+          try {
+            window.renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '\\(', right: '\\)', display: false }
+              ],
+              ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+              throwOnError: false
+            });
+          } catch (e) {}
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        initEnhancements();
+      } else {
+        window.addEventListener('load', initEnhancements);
+      }
+    })();
+  </script>
+</body>
+</html>

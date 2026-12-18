@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>机器级编程 V：高级专题 (Machine-Level Programming V: Advanced Topics) — 深度交互学习指南</title>
+  <!-- Tailwind CSS CDN (Must load BEFORE tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            },
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                900: '#312e81'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <!-- KaTeX CDN -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <!-- Highlight.js CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <style>
+    /* Custom Scrollbar & Precision Styles */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.7); }
+    .byte-cell { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .byte-cell:hover { transform: translateY(-2px); z-index: 10; }
+    .toc-item-active { background-color: rgba(99, 102, 241, 0.12); color: #4f46e5; font-weight: 600; border-left: 3px solid #4f46e5; }
+    .dark .toc-item-active { background-color: rgba(99, 102, 241, 0.22); color: #a5b4fc; border-left-color: #818cf8; }
+    pre code.hljs { border-radius: 0.75rem; padding: 1.1rem 1.25rem; font-size: 0.85rem; line-height: 1.55; }
+    .bit-btn { user-select: none; transition: transform 0.12s ease, background-color 0.15s ease; }
+    .bit-btn:active { transform: scale(0.92); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none" title="折叠/展开目录">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+        </button>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">CS:APP 3e · §3.10 &amp; §3.9.3</span>
+            <span class="hidden md:inline text-xs text-slate-500 dark:text-slate-400">Fudan University · Kai Zhang (Slides 01–56 完整精讲)</span>
+          </div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">Machine-Level Programming V: Advanced Topics（内存布局、缓冲区溢出攻防与联合体）</h1>
+        </div>
+      </div>
+
+      <!-- Mastery Progress & Theme Switch -->
+      <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+        <div class="hidden sm:flex items-center gap-2.5 bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-slate-700/80">
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-300">掌握进度</span>
+          <div class="w-24 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="global-progress-text" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">0/6</span>
+        </div>
+
+        <a href="#sec-exam" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+          <span>通关测验 (12题)</span>
+        </a>
+
+        <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition" title="切换亮色/暗色主题">
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <div class="max-w-[1480px] mx-auto flex relative">
+
+    <!-- Collapsible Left TOC Sidebar -->
+    <aside id="toc-sidebar" class="w-72 lg:w-80 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto p-4 transition-all duration-300 hidden md:block">
+      <div class="mb-4 p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-slate-100 dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100 dark:border-indigo-900/60">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          <span>学习掌握度追踪</span>
+          <span id="sidebar-progress-pct" class="font-mono text-indigo-600 dark:text-indigo-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-white dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200/70 dark:border-slate-700">
+          <div id="sidebar-progress-bar" class="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">勾选各章右侧复选框标记“已掌握”，进度自动离线保存。</p>
+      </div>
+
+      <!-- TOC Sections with Collapsible Sub-items -->
+      <nav class="space-y-2 text-sm" aria-label="章节导航">
+        <!-- Ch 1 -->
+        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-slate-50/90 dark:bg-slate-800/50">
+            <button onclick="toggleTocGroup('toc-g1')" class="flex items-center gap-1.5 text-left font-semibold text-slate-800 dark:text-slate-100 text-xs flex-1">
+              <span id="toc-g1-arrow" class="text-[10px] transition-transform">▼</span>
+              <span>1. x86-64 内存布局 (P1–6)</span>
+            </button>
+            <input type="checkbox" data-mastery="ch1" onchange="toggleMastery('ch1', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记本章已掌握" />
+          </div>
+          <div id="toc-g1" class="py-1 px-2 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <a href="#sec-1-1" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">1.1 虚拟地址空间五大段</a>
+            <a href="#sec-1-2" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">1.2 内存分配实例与真实地址</a>
+            <a href="#sec-1-3" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">1.3 Runaway Stack 爆栈分析</a>
+            <a href="#lab-memory" class="toc-link block px-2 py-1.5 rounded text-indigo-600 dark:text-indigo-400 font-medium hover:bg-indigo-50 dark:hover:bg-indigo-950/40">⚡ 交互实验 1：地址空间与递归栈</a>
+          </div>
+        </div>
+
+        <!-- Ch 2 -->
+        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-slate-50/90 dark:bg-slate-800/50">
+            <button onclick="toggleTocGroup('toc-g2')" class="flex items-center gap-1.5 text-left font-semibold text-slate-800 dark:text-slate-100 text-xs flex-1">
+              <span id="toc-g2-arrow" class="text-[10px] transition-transform">▼</span>
+              <span>2. 缓冲区溢出漏洞 (P7–24)</span>
+            </button>
+            <input type="checkbox" data-mastery="ch2" onchange="toggleMastery('ch2', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记本章已掌握" />
+          </div>
+          <div id="toc-g2" class="py-1 px-2 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <a href="#sec-2-1" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">2.1 越界写 Bug：fun(i) 剖析</a>
+            <a href="#sec-2-2" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">2.2 危险库函数 gets() 源码</a>
+            <a href="#sec-2-3" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">2.3 echo 反汇编与 24B 栈帧解剖</a>
+            <a href="#sec-2-4" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">2.4 Stack Smashing 与代码注入</a>
+            <a href="#lab-overflow" class="toc-link block px-2 py-1.5 rounded text-rose-600 dark:text-rose-400 font-medium hover:bg-rose-50 dark:hover:bg-rose-950/40">⚡ 交互实验 2：栈溢出/ROP/Canary沙盒</a>
+          </div>
+        </div>
+
+        <!-- Ch 3 -->
+        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-slate-50/90 dark:bg-slate-800/50">
+            <button onclick="toggleTocGroup('toc-g3')" class="flex items-center gap-1.5 text-left font-semibold text-slate-800 dark:text-slate-100 text-xs flex-1">
+              <span id="toc-g3-arrow" class="text-[10px] transition-transform">▼</span>
+              <span>3. 溢出防御与 ROP 攻击 (P25–38)</span>
+            </button>
+            <input type="checkbox" data-mastery="ch3" onchange="toggleMastery('ch3', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记本章已掌握" />
+          </div>
+          <div id="toc-g3" class="py-1 px-2 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <a href="#sec-3-1" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">3.1 源头防御：安全字符串函数</a>
+            <a href="#sec-3-2" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">3.2 系统级防护：NX 与 ASLR</a>
+            <a href="#sec-3-3" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">3.3 ROP 面向返回编程与 Gadgets</a>
+            <a href="#sec-3-4" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">3.4 栈金丝雀 Stack Canaries</a>
+          </div>
+        </div>
+
+        <!-- Ch 4 -->
+        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-slate-50/90 dark:bg-slate-800/50">
+            <button onclick="toggleTocGroup('toc-g4')" class="flex items-center gap-1.5 text-left font-semibold text-slate-800 dark:text-slate-100 text-xs flex-1">
+              <span id="toc-g4-arrow" class="text-[10px] transition-transform">▼</span>
+              <span>4. 联合体与字节序重访 (P39–50)</span>
+            </button>
+            <input type="checkbox" data-mastery="ch4" onchange="toggleMastery('ch4', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记本章已掌握" />
+          </div>
+          <div id="toc-g4" class="py-1 px-2 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <a href="#sec-4-1" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">4.1 Union vs Struct 内存分配</a>
+            <a href="#sec-4-2" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">4.2 位模式重解释 (float2bit)</a>
+            <a href="#sec-4-3" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">4.3 跨平台字节序 (IA32/Sun/x64)</a>
+            <a href="#sec-4-4" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">4.4 C 语言复合数据类型总结</a>
+            <a href="#lab-union" class="toc-link block px-2 py-1.5 rounded text-emerald-600 dark:text-emerald-400 font-medium hover:bg-emerald-50 dark:hover:bg-emerald-950/40">⚡ 交互实验 3：位级与字节序显微镜</a>
+          </div>
+        </div>
+
+        <!-- Ch 5 -->
+        <div class="rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-slate-50/90 dark:bg-slate-800/50">
+            <button onclick="toggleTocGroup('toc-g5')" class="flex items-center gap-1.5 text-left font-semibold text-slate-800 dark:text-slate-100 text-xs flex-1">
+              <span id="toc-g5-arrow" class="text-[10px] transition-transform">▼</span>
+              <span>5. 真实安全史话与蠕虫 (P51–56)</span>
+            </button>
+            <input type="checkbox" data-mastery="ch5" onchange="toggleMastery('ch5', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记本章已掌握" />
+          </div>
+          <div id="toc-g5" class="py-1 px-2 space-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <a href="#sec-5-1" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">5.1 1988 初代互联网蠕虫与 CERT</a>
+            <a href="#sec-5-2" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">5.2 1999 微软 vs AOL IM 大战</a>
+            <a href="#sec-5-3" class="toc-link block px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800">5.3 蠕虫 (Worm) vs 病毒 (Virus)</a>
+          </div>
+        </div>
+
+        <!-- Ch 6 Exam -->
+        <div class="rounded-lg border border-indigo-200 dark:border-indigo-900/70 overflow-hidden">
+          <div class="flex items-center justify-between px-2.5 py-2 bg-indigo-50/70 dark:bg-indigo-950/40">
+            <a href="#sec-exam" class="font-bold text-indigo-700 dark:text-indigo-300 text-xs flex-1">🏆 6. 综合通关测验 (12 题)</a>
+            <input type="checkbox" data-mastery="ch6" onchange="toggleMastery('ch6', this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="标记综合测验已完成" />
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 space-y-16">
+<!-- AUTHOR_ATTRIBUTION_TOP -->
+      <div class="!mt-0 mb-6 px-4 py-2.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <a href="index.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60 border border-blue-200/80 dark:border-blue-800/70 transition">← 返回课程总首页</a>
+      </div>
+
+      <!-- Hero Banner (Slides 01-02) -->
+      <section class="relative rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-xl border border-indigo-500/20">
+        <div class="relative z-10 max-w-4xl space-y-4">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-mono">
+            <span class="px-2.5 py-1 rounded-full bg-indigo-500/25 border border-indigo-400/40 text-indigo-200">Slides 01–56 全量精析</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200">3 大原生动态硬件/内存沙盒</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200">AttackLab 核心预备课</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+            Machine-Level Programming V: <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-cyan-300">Advanced Topics</span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            本讲源自 CMU <code class="text-indigo-300">CS:APP 3e</code>（复旦大学张凯老师 <code class="text-indigo-300">zhangk@fudan.edu.cn</code> 授课课件），深入探索机器级编程的三大硬核基石：
+            <strong>① x86-64 Linux 虚拟内存全景布局</strong>、<strong>② 缓冲区溢出漏洞原理、代码注入、ROP 攻击链与三大防御机制（安全编码 / NX+ASLR / Stack Canaries）</strong>、以及 <strong>③ C 语言联合体（Unions）位级类型绕过与跨平台字节序</strong>。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+            <a href="#lab-memory" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 transition flex items-center justify-between">
+              <span>🧭 虚拟内存与 8MB 递归爆栈实验</span>
+              <span class="font-mono text-indigo-300">→</span>
+            </a>
+            <a href="#lab-overflow" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 transition flex items-center justify-between">
+              <span>🛡️ 栈溢出 / ROP / Canary 字节级沙盒</span>
+              <span class="font-mono text-rose-300">→</span>
+            </a>
+            <a href="#lab-union" class="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 transition flex items-center justify-between">
+              <span>🔬 Union 位模式与字节序显微镜</span>
+              <span class="font-mono text-emerald-300">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 1: x86-64 Linux Memory Layout (Slides 03-06)                  -->
+      <!-- ===================================================================== -->
+      <section id="ch1" class="space-y-10 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-bold">Chapter 01 · Slides 03–06</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">x86-64 Linux 内存布局与地址空间</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer">
+            <input type="checkbox" data-mastery="ch1" onchange="toggleMastery('ch1', this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+            <span>标记第 1 章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 1.1 Virtual Address Space -->
+        <div id="sec-1-1" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-mono flex items-center justify-center">1.1</span>
+            x86-64 Linux 虚拟地址空间五大分区 (Slide 03)
+          </h3>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            当前主流 x86-64 Linux 系统为用户态进程提供 <strong>47 位</strong>有效虚拟地址空间，最高用户空间地址为
+            <code class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 font-mono text-indigo-600 dark:text-indigo-300">0x00007FFFFFFFFFFF</code>（总容量约 \(2^{47}\text{ Bytes} = 128\text{ TiB}\)，注意课件示意图通常标注 <em>not drawn to scale</em>）。自高地址向低地址依次分布以下五大核心区域：
+          </p>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200">
+                <tr>
+                  <th class="p-3 font-semibold">内存区域 (Segment)</th>
+                  <th class="p-3 font-semibold">典型十六进制地址范围</th>
+                  <th class="p-3 font-semibold">增长/分配方式与权限</th>
+                  <th class="p-3 font-semibold">存放内容示例</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                <tr>
+                  <td class="p-3 font-bold text-rose-600 dark:text-rose-400">Stack（运行时栈）</td>
+                  <td class="p-3 font-mono text-xs">~ <code>0x00007FFFFFFFFFFF</code> 向下至 <code>0x00007FFFF0000000</code></td>
+                  <td class="p-3">向<strong>低地址</strong>增长；Linux 默认上限 <strong>8 MB</strong>；可读写、不可执行</td>
+                  <td class="p-3">函数栈帧、局部变量（<code>local variables</code>）、返回地址</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-bold text-purple-600 dark:text-purple-400">Shared Libraries / mmap</td>
+                  <td class="p-3 font-mono text-xs">~ <code>0x00007F...</code> 高地址映射区</td>
+                  <td class="p-3">动态链接加载或超大块 <code>malloc</code> 调用 <code>mmap</code> 映射</td>
+                  <td class="p-3">共享库代码（如 <code>printf</code>, <code>malloc</code>）及超大动态内存块</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-bold text-amber-600 dark:text-amber-400">Heap（堆）</td>
+                  <td class="p-3 font-mono text-xs">紧随 Data 段上方（及高地址 <code>mmap</code> 区）</td>
+                  <td class="p-3">按需动态分配（<code>malloc()</code>, <code>calloc()</code>, <code>new()</code>）；常规堆向<strong>高地址</strong>增长</td>
+                  <td class="p-3">运行时动态申请的对象与大数组</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-bold text-emerald-600 dark:text-emerald-400">Data（静态数据段）</td>
+                  <td class="p-3 font-mono text-xs"><code>0x0000000000600000</code> 起</td>
+                  <td class="p-3">编译链接期静态确定大小（含 <code>.data</code>, <code>.bss</code>, <code>.rodata</code>）</td>
+                  <td class="p-3">全局变量（<code>global vars</code>）、静态变量（<code>static vars</code>）、字符串常量</td>
+                </tr>
+                <tr>
+                  <td class="p-3 font-bold text-sky-600 dark:text-sky-400">Text（代码段）</td>
+                  <td class="p-3 font-mono text-xs"><code>0x0000000000400000</code> 起（<code>0x0</code>–<code>0x3FFFFF</code> 未映射保护区）</td>
+                  <td class="p-3"><strong>只读 + 可执行 (Read-only, Executable)</strong></td>
+                  <td class="p-3">编译后的可执行机器指令（如 <code>main()</code>, <code>useless()</code>）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 1.2 Memory Allocation Example (Slides 04-05) -->
+        <div id="sec-1-2" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-mono flex items-center justify-center">1.2</span>
+            内存分配代码实例与真实地址解析 (Slides 04–05)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="space-y-3">
+              <p class="text-sm text-slate-600 dark:text-slate-300">观察 Slide 04 中的 C 程序，思考每个符号和指针指向的数据落在哪个段：</p>
+              <pre><code class="language-c">char big_array[1L &lt;&lt; 24];   /* 16 MB  = 2^24 Bytes */
+char huge_array[1L &lt;&lt; 31];  /*  2 GB  = 2^31 Bytes */
+int global = 0;
+
+int useless() { return 0; }
+
+int main() {
+    void *p1, *p2, *p3, *p4;
+    int local = 0;
+    p1 = malloc(1L &lt;&lt; 28);  /* 256 MB = 2^28 Bytes */
+    p2 = malloc(1L &lt;&lt; 8);   /* 256  B = 2^8  Bytes */
+    p3 = malloc(1L &lt;&lt; 32);  /*   4 GB = 2^32 Bytes */
+    p4 = malloc(1L &lt;&lt; 8);   /* 256  B = 2^8  Bytes */
+    /* Some print statements ... */
+}</code></pre>
+            </div>
+
+            <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
+              <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between">
+                <span>Slide 05 实测十六进制地址对照表</span>
+                <span class="text-xs font-mono text-indigo-600 dark:text-indigo-400">Range ~ \(2^{47}\)</span>
+              </h4>
+              <div class="space-y-1.5 font-mono text-xs">
+                <div class="flex justify-between p-1.5 rounded bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200">
+                  <span>&amp;local (Stack)</span><span>0x00007ffe4d3be87c</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
+                  <span>p1 (256 MB, mmap Heap)</span><span>0x00007f7262a1e010</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
+                  <span>p3 (4 GB, mmap Heap)</span><span>0x00007f7162a1d010</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-yellow-50 dark:bg-yellow-950/30 text-yellow-900 dark:text-yellow-200">
+                  <span>p4 (256 B, brk Heap)</span><span>0x000000008359d120</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-yellow-50 dark:bg-yellow-950/30 text-yellow-900 dark:text-yellow-200">
+                  <span>p2 (256 B, brk Heap)</span><span>0x000000008359d010</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200">
+                  <span>big_array (16 MB, Data)</span><span>0x0000000080601060</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200">
+                  <span>huge_array (2 GB, Data)</span><span>0x0000000000601060</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-sky-50 dark:bg-sky-950/30 text-sky-900 dark:text-sky-200">
+                  <span>main() (Text)</span><span>0x000000000040060c</span>
+                </div>
+                <div class="flex justify-between p-1.5 rounded bg-sky-50 dark:bg-sky-950/30 text-sky-900 dark:text-sky-200">
+                  <span>useless() (Text)</span><span>0x0000000000400590</span>
+                </div>
+              </div>
+              <div class="p-3 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/40 text-xs text-slate-700 dark:text-slate-300 leading-relaxed border border-indigo-100 dark:border-indigo-900">
+                <strong>💡 深度洞察（为什么 Heap 分成了高低两块？）：</strong><br/>
+                • 小块分配 <code>p2</code>、<code>p4</code>（256 B）由 <code>glibc</code> 通过 <code>brk/sbrk</code> 在紧邻 <code>Data</code> 段上方分配，且<strong>向高地址增长</strong>（<code>p4 - p2 = 0x110 = 272 B</code>，含 16B 堆块头部元数据）。<br/>
+                • 超大块分配 <code>p1</code>（256 MB）与 <code>p3</code>（4 GB）超过 <code>MMAP_THRESHOLD</code>，直接通过 <code>mmap</code> 在靠近共享库的高地址区（<code>0x00007f...</code>）映射，且后映射的 <code>p3</code> 地址反而低于 <code>p1</code>！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1.3 Runaway Stack Example (Slide 06) -->
+        <div id="sec-1-3" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-mono flex items-center justify-center">1.3</span>
+            失控的递归栈：Runaway Stack 爆栈定量分析 (Slide 06)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <pre><code class="language-c">int recurse(int x) {
+    int a[1 &lt;&lt; 15];  // 4 * 2^15 = 131,072 Bytes = 128 KiB
+    printf("x = %d.  a at %p\n", x, a);
+    a[0] = (1 &lt;&lt; 14) - 1;
+    a[a[0]] = x - 1;
+    if (a[a[0]] == 0)
+        return -1;
+    return recurse(a[a[0]]) - 1;
+}</code></pre>
+            <div class="space-y-3">
+              <pre><code class="language-plaintext">./runaway 67
+x = 67.  a at 0x7ffd18aba930
+x = 66.  a at 0x7ffd18a9a920
+x = 65.  a at 0x7ffd18a7a910
+x = 64.  a at 0x7ffd18a5a900
+. . .
+x = 4.   a at 0x7ffd182da540
+x = 3.   a at 0x7ffd182ba530
+x = 2.   a at 0x7ffd1829a520
+Segmentation fault (core dumped)</code></pre>
+              <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>定量核算：</strong>每次调用 <code>recurse</code> 在栈上分配局部数组 <code>int a[32768]</code>，占用 \(4 \times 2^{15} = 128\text{ KiB} = \text{0x20000 B}\)。观察实测地址差：
+                <code>0x7ffd18aba930 - 0x7ffd18a9a920 = 0x20010</code>（恰好 \(128\text{ KiB} + 16\text{ B}\) 栈帧开销）。从 <code>x = 67</code> 递归至 <code>x = 2</code> 共经历 <strong>66 层栈帧</strong>：
+                \[ 66 \times 128\text{ KiB} = 8448\text{ KiB} > 8192\text{ KiB}\ (8\text{ MB}) \]
+                当准备压入 <code>x = 1</code> 的栈帧时，彻底突破 Linux 默认 8 MB 栈空间边界，触发<strong>段错误 (Segmentation fault)</strong>！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #1: Virtual Memory & Runaway Stack Simulator -->
+        <div id="lab-memory" class="rounded-2xl border-2 border-indigo-500/30 dark:border-indigo-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden scroll-mt-20">
+          <div class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Visualization #1 · Native SVG + JS</span>
+              <h4 class="text-base sm:text-lg font-bold mt-1">x86-64 虚拟地址空间探索器 &amp; Runaway Stack 8MB 爆栈模拟器</h4>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="switchMemTab('layout')" id="mem-tab-layout" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">① 符号地址定位器</button>
+              <button onclick="switchMemTab('runaway')" id="mem-tab-runaway" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25">② 8MB 递归爆栈仿真</button>
+            </div>
+          </div>
+
+          <!-- Panel 1A: Virtual Address Layout SVG Explorer -->
+          <div id="mem-panel-layout" class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 flex justify-center">
+              <svg id="vm-svg" viewBox="0 0 540 430" class="w-full max-w-[520px] h-auto select-none">
+                <defs>
+                  <linearGradient id="grad-stack" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f43f5e"/><stop offset="100%" stop-color="#fb7185"/></linearGradient>
+                  <linearGradient id="grad-mmap" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient>
+                  <linearGradient id="grad-heap" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fbbf24"/></linearGradient>
+                  <linearGradient id="grad-data" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#34d399"/></linearGradient>
+                  <linearGradient id="grad-text" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
+                </defs>
+                <!-- Address Labels Left -->
+                <text x="125" y="24" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x00007FFFFFFFFFFF</text>
+                <text x="125" y="78" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x00007FFFF0000000</text>
+                <text x="125" y="155" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x00007F71..7F72..</text>
+                <text x="125" y="246" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x000000008359D000</text>
+                <text x="125" y="316" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x0000000000601060</text>
+                <text x="125" y="376" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x0000000000400000</text>
+                <text x="125" y="414" text-anchor="end" class="fill-slate-500 dark:fill-slate-400 font-mono text-[10px]">0x0000000000000000</text>
+
+                <!-- Memory Tower Frame -->
+                <rect x="135" y="16" width="230" height="400" rx="8" class="fill-slate-100 dark:fill-slate-800 stroke-slate-300 dark:stroke-slate-700" stroke-width="1.5"/>
+
+                <!-- Stack -->
+                <g onclick="selectVmSym('local')" class="cursor-pointer hover:opacity-90">
+                  <rect id="seg-stack" x="137" y="18" width="226" height="58" rx="6" fill="url(#grad-stack)" />
+                  <text x="250" y="42" text-anchor="middle" fill="#fff" font-weight="bold" font-size="13">Stack (8MB Limit) ↓</text>
+                  <text x="250" y="60" text-anchor="middle" fill="#ffe4e6" font-family="monospace" font-size="11">local @ 0x7ffe4d3be87c</text>
+                </g>
+
+                <!-- Free gap 1 -->
+                <text x="250" y="98" text-anchor="middle" class="fill-slate-400 font-mono text-[10px]">↓ Stack grows down · Unmapped Gap ↑</text>
+
+                <!-- Shared Libraries & mmap Heap -->
+                <g onclick="selectVmSym('p1')" class="cursor-pointer hover:opacity-90">
+                  <rect id="seg-mmap" x="137" y="114" width="226" height="72" rx="4" fill="url(#grad-mmap)" />
+                  <text x="250" y="136" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Shared Libs &amp; mmap Heap</text>
+                  <text x="250" y="154" text-anchor="middle" fill="#ede9fe" font-family="monospace" font-size="10.5">p1 (256MB) @ 0x7f7262a1e010</text>
+                  <text x="250" y="172" text-anchor="middle" fill="#ede9fe" font-family="monospace" font-size="10.5">p3 (  4GB) @ 0x7f7162a1d010</text>
+                </g>
+
+                <!-- Free gap 2 -->
+                <text x="250" y="206" text-anchor="middle" class="fill-slate-400 font-mono text-[10px]">↑ brk Heap grows up · Huge Virtual Gap</text>
+
+                <!-- brk Heap -->
+                <g onclick="selectVmSym('p4')" class="cursor-pointer hover:opacity-90">
+                  <rect id="seg-heap" x="137" y="220" width="226" height="54" rx="4" fill="url(#grad-heap)" />
+                  <text x="250" y="240" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Heap (brk/sbrk) ↑</text>
+                  <text x="250" y="256" text-anchor="middle" fill="#fef3c7" font-family="monospace" font-size="10.5">p4 @ 0x8359d120 | p2 @ 0x8359d010</text>
+                </g>
+
+                <!-- Data -->
+                <g onclick="selectVmSym('big_array')" class="cursor-pointer hover:opacity-90">
+                  <rect id="seg-data" x="137" y="276" width="226" height="58" rx="4" fill="url(#grad-data)" />
+                  <text x="250" y="297" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Data (.data / .bss / .rodata)</text>
+                  <text x="250" y="314" text-anchor="middle" fill="#d1fae5" font-family="monospace" font-size="10.5">big_array (16MB) | huge_array (2GB)</text>
+                </g>
+
+                <!-- Text -->
+                <g onclick="selectVmSym('main')" class="cursor-pointer hover:opacity-90">
+                  <rect id="seg-text" x="137" y="336" width="226" height="48" rx="4" fill="url(#grad-text)" />
+                  <text x="250" y="356" text-anchor="middle" fill="#fff" font-weight="bold" font-size="12">Text (Read-Only Code)</text>
+                  <text x="250" y="373" text-anchor="middle" fill="#e0f2fe" font-family="monospace" font-size="10.5">main() @ 0x40060c | useless()</text>
+                </g>
+
+                <!-- Reserved / Unmapped -->
+                <rect x="137" y="386" width="226" height="28" rx="4" class="fill-slate-300 dark:fill-slate-700" />
+                <text x="250" y="404" text-anchor="middle" class="fill-slate-700 dark:fill-slate-300 font-mono text-[10px]">Unmapped Guard (NULL Catch)</text>
+
+                <!-- Active Pointer Indicator on Right -->
+                <g id="vm-pointer" transform="translate(372, 46)">
+                  <polygon points="0,0 12,-7 12,7" fill="#6366f1"/>
+                  <rect x="12" y="-13" width="146" height="26" rx="6" fill="#4f46e5"/>
+                  <text id="vm-pointer-label" x="85" y="4" text-anchor="middle" fill="#fff" font-family="monospace" font-weight="bold" font-size="11">local (Stack)</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="lg:col-span-5 space-y-4">
+              <p class="text-xs text-slate-500 dark:text-slate-400">点击下方任意 C 变量/函数按钮或左侧内存块，查看其在 47 位虚拟地址空间中的精确定位：</p>
+              <div class="flex flex-wrap gap-2" id="vm-sym-buttons">
+                <button onclick="selectVmSym('local')" data-sym="local" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white">local</button>
+                <button onclick="selectVmSym('p1')" data-sym="p1" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">p1 (256MB)</button>
+                <button onclick="selectVmSym('p3')" data-sym="p3" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">p3 (4GB)</button>
+                <button onclick="selectVmSym('p4')" data-sym="p4" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">p4 (256B)</button>
+                <button onclick="selectVmSym('p2')" data-sym="p2" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">p2 (256B)</button>
+                <button onclick="selectVmSym('big_array')" data-sym="big_array" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">big_array</button>
+                <button onclick="selectVmSym('huge_array')" data-sym="huge_array" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">huge_array</button>
+                <button onclick="selectVmSym('main')" data-sym="main" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">main()</button>
+                <button onclick="selectVmSym('useless')" data-sym="useless" class="vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100">useless()</button>
+              </div>
+
+              <div id="vm-detail-card" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span id="vm-detail-name" class="font-mono font-bold text-base text-indigo-600 dark:text-indigo-400">int local = 0;</span>
+                  <span id="vm-detail-seg" class="px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">Stack</span>
+                </div>
+                <div class="text-xs font-mono text-slate-600 dark:text-slate-300">
+                  实测地址：<span id="vm-detail-addr" class="font-bold text-slate-900 dark:text-white">0x00007ffe4d3be87c</span> · 大小：<span id="vm-detail-size">4 Bytes</span>
+                </div>
+                <p id="vm-detail-desc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  位于 main 函数的运行时栈帧中，靠近 47 位用户虚拟地址空间顶部（0x7ffe...），随函数调用向低地址压栈分配。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 1B: Runaway Stack 8MB Simulator -->
+          <div id="mem-panel-runaway" class="p-5 hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="space-y-1 flex-1 min-w-[240px]">
+                <div class="flex justify-between text-xs font-semibold">
+                  <span>拖动滑块模拟 <code>./runaway 67</code> 当前递归参数 <code>x</code>（每层 <code>int a[1&lt;&lt;15]</code> = 128 KiB + 16B）：</span>
+                  <span id="runaway-x-label" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">x = 67 (第 1 层)</span>
+                </div>
+                <input id="runaway-slider" type="range" min="1" max="67" value="67" oninput="updateRunawaySim(this.value)" class="w-full accent-indigo-600 cursor-pointer" />
+                <div class="flex justify-between text-[11px] font-mono text-slate-400">
+                  <span>x=1 (CRASH! &gt;8MB)</span>
+                  <span>x=35 (~4.1MB)</span>
+                  <span>x=67 (起始 128KiB)</span>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="stepRunaway(-1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">继续递归 (x - 1)</button>
+                <button onclick="updateRunawaySim(67); document.getElementById('runaway-slider').value=67;" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">重置 (x=67)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div class="text-xs text-slate-500">累计栈消耗 / 8MB (8192 KiB) 上限</div>
+                <div id="runaway-used-text" class="text-lg font-mono font-bold text-slate-900 dark:text-white mt-1">128.0 KiB / 8192 KiB</div>
+                <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
+                  <div id="runaway-bar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 1.56%"></div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div class="text-xs text-slate-500">当前数组 <code>a</code> 起始地址 (<code>%p</code>)</div>
+                <div id="runaway-addr-text" class="text-lg font-mono font-bold text-indigo-600 dark:text-indigo-400 mt-1">0x7ffd18aba930</div>
+                <div class="text-[11px] font-mono text-slate-400 mt-1">每层递减 0x20010 (131,088 Bytes)</div>
+              </div>
+              <div id="runaway-status-box" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs text-slate-500">进程状态</div>
+                <div id="runaway-status-text" class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-1">正常运行 (Stack OK)</div>
+                <div id="runaway-status-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">距离栈溢出还剩约 63 层调用</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #1 -->
+        <details class="group rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 overflow-hidden">
+          <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-indigo-900 dark:text-indigo-200 flex items-center justify-between select-none">
+            <span>📝 第 1 章随堂小测：为什么 Slide 05 中 4GB 的 p3 地址在 0x7f71... 而 256B 的 p2 在 0x8359d...？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开自测</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 space-y-2.5 border-t border-indigo-100 dark:border-indigo-900/50 text-xs sm:text-sm">
+            <p class="font-medium text-slate-800 dark:text-slate-200">在 Slide 04–05 的程序中，<code>p2 = malloc(256)</code> 与 <code>p3 = malloc(1L &lt;&lt; 32)</code> 的返回地址相差超过 120 TB，原因是什么？</p>
+            <div class="space-y-2" id="mq-1">
+              <button onclick="checkMiniQuiz('mq-1', this, false, '不对哦！malloc 分配的动态内存绝不会存放在只读的 Text 代码段或固定大小的 8MB Stack 上。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. <code>p3</code> 被分配在了运行时栈（Stack）上，而 <code>p2</code> 被分配在静态数据段（Data）</button>
+              <button onclick="checkMiniQuiz('mq-1', this, true, '回答正确！glibc 的 malloc 对小内存块（如 256B 的 p2、p4）使用 brk/sbrk 在紧邻 Data 段上方向上扩展传统堆；对超大内存块（如 256MB 的 p1 和 4GB 的 p3）则使用 mmap 系统调用映射到靠近共享库的高地址区域（0x00007f...）。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 小块内存 <code>p2</code> 通过 <code>brk</code> 在低地址传统堆区向上分配，超大块 <code>p3</code> 通过 <code>mmap</code> 分配在高地址内存映射区</button>
+              <button onclick="checkMiniQuiz('mq-1', this, false, '不对哦！4GB 远未超出 47 位虚拟地址空间（128 TB），p3 分配成功并返回了合法的 0x00007f7162a1d010。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. <code>p3</code> 申请 4GB 失败返回了错误码指针</button>
+            </div>
+            <div id="mq-1-feedback" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 2: Buffer Overflow Vulnerability & Stack Smashing (Slides 7-24)-->
+      <!-- ===================================================================== -->
+      <section id="ch2" class="space-y-10 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-rose-600 dark:text-rose-400 font-bold">Chapter 02 · Slides 07–24</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">缓冲区溢出漏洞与栈破坏攻击 (Stack Smashing)</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer">
+            <input type="checkbox" data-mastery="ch2" onchange="toggleMastery('ch2', this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+            <span>标记第 2 章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 2.1 Memory Referencing Bug Example (Slides 08-09) -->
+        <div id="sec-2-1" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-mono flex items-center justify-center">2.1</span>
+            回顾：数组越界写如何悄悄篡改浮点数与关键状态 (Slides 08–09)
+          </h3>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            C 语言对数组引用<strong>不做任何边界检查（No bounds checking）</strong>。回顾经典的内存引用错误代码：向 <code>s.a[i]</code> 写入十进制整数 <code>1073741824</code>（即 \(2^{30} = \text{0x40000000}\)）：
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 space-y-3">
+              <pre><code class="language-c">typedef struct {
+    int a[2];
+    double d;
+} struct_t;
+
+double fun(int i) {
+    volatile struct_t s;
+    s.d = 3.14;
+    s.a[i] = 1073741824; /* 0x40000000: Possibly out of bounds! */
+    return s.d;
+}</code></pre>
+              <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                <strong>🔬 为什么 <code>fun(3) -&gt; 2.0000006104</code>？</strong><br/>
+                小端序下 <code>double d = 3.14</code> 占 8 字节：低 4 字节 <code>d3..d0</code> 位于索引 <code>i=2</code>，高 4 字节 <code>d7..d4</code> 位于索引 <code>i=3</code>。<br/>
+                • 当 <code>i=2</code>：覆写了 64 位浮点数的低 32 位尾数，值微变为 <code>3.1399998665</code>。<br/>
+                • 当 <code>i=3</code>：将高 32 位覆写为 <code>0x40000000</code>（符号位 <code>0</code>，11 位阶码 <code>0x400 = 1024</code>，减去偏置 <code>1023</code> 得指数 \(E = 1\)，高 20 位尾数全 0），配合残留的低 32 位尾数，结果恰好变成 \(2^1 \times (1 + \epsilon) \approx \mathbf{2.0000006104}\)！
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    <th class="p-2.5">栈偏移索引 <code>i</code></th>
+                    <th class="p-2.5">栈上实际访问位置</th>
+                    <th class="p-2.5">Slide 08 输出 (带 Canary)</th>
+                    <th class="p-2.5">Slide 09 输出 (无 Canary)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+                  <tr><td class="p-2.5 font-bold">i = 8</td><td class="p-2.5">??? (更高层栈帧)</td><td class="p-2.5 text-rose-600">Segmentation fault</td><td class="p-2.5">3.1400000000</td></tr>
+                  <tr><td class="p-2.5 font-bold">i = 6, 7</td><td class="p-2.5 text-rose-600">Critical State (Canary/Ret)</td><td class="p-2.5 text-rose-600 font-bold">Stack smashing detected</td><td class="p-2.5 text-slate-400">破坏调用帧状态</td></tr>
+                  <tr><td class="p-2.5 font-bold">i = 4, 5</td><td class="p-2.5 text-rose-600">Critical State (Saved Reg/Ptr)</td><td class="p-2.5 text-slate-400">(System specific)</td><td class="p-2.5 text-rose-600 font-bold">Segmentation fault</td></tr>
+                  <tr class="bg-amber-50/60 dark:bg-amber-950/20"><td class="p-2.5 font-bold">i = 3</td><td class="p-2.5"><code>s.d</code> 高 4 字节 (<code>d7 ... d4</code>)</td><td class="p-2.5">2.0000006104</td><td class="p-2.5">2.0000006104</td></tr>
+                  <tr class="bg-amber-50/60 dark:bg-amber-950/20"><td class="p-2.5 font-bold">i = 2</td><td class="p-2.5"><code>s.d</code> 低 4 字节 (<code>d3 ... d0</code>)</td><td class="p-2.5">3.1399998665</td><td class="p-2.5">3.1399998665</td></tr>
+                  <tr class="bg-emerald-50/50 dark:bg-emerald-950/20"><td class="p-2.5 font-bold">i = 1</td><td class="p-2.5"><code>s.a[1]</code> (合法边界内)</td><td class="p-2.5">3.1400000000</td><td class="p-2.5">3.1400000000</td></tr>
+                  <tr class="bg-emerald-50/50 dark:bg-emerald-950/20"><td class="p-2.5 font-bold">i = 0</td><td class="p-2.5"><code>s.a[0]</code> (合法边界内)</td><td class="p-2.5">3.1400000000</td><td class="p-2.5">3.1400000000</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.2 Why a BIG deal & Dangerous String Library Functions (Slides 10-11) -->
+        <div id="sec-2-2" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-mono flex items-center justify-center">2.2</span>
+            头号技术安全隐患与万恶之源 <code>gets()</code> (Slides 10–11)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <h4 class="font-bold text-slate-900 dark:text-white text-sm">为什么缓冲区溢出 (Buffer Overflow) 如此严重？</h4>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc pl-5 leading-relaxed">
+                <li><strong>定义</strong>：写入数据超出了为数组分配的内存容量。</li>
+                <li><strong>历史地位</strong>：计算机安全漏洞的 <strong>#1 技术根源</strong>（注：#1 总体根源是社会工程学 / 用户疏忽 <em>social engineering / user ignorance</em>）。</li>
+                <li><strong>最常见形态</strong>：对字符串输入不做长度检查，尤其是栈上的有界字符数组——因此常被称为 <strong>栈破坏（Stack Smashing）</strong>。</li>
+                <li><strong>同类高危 C 标准库函数</strong>：
+                  <ul class="list-circle pl-4 mt-1 space-y-1 text-xs">
+                    <li><code>gets(dest)</code>：完全无法指定最大读取字符数（已在 C11 标准中彻底移除！）。</li>
+                    <li><code>strcpy(dest, src)</code>, <code>strcat(dest, src)</code>：复制/拼接任意长度字符串直到遇到 <code>'\0'</code>。</li>
+                    <li><code>scanf("%s", ...)</code>, <code>fscanf</code>, <code>sscanf</code>：使用不带宽度限制的 <code>%s</code> 格式符时同样无上限读取。</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <pre><code class="language-c">/* Slide 11: Implementation of Unix function gets() */
+/* Get string from stdin — NO way to specify limit! */
+char *gets(char *dest)
+{
+    int c = getchar();
+    char *p = dest;
+    while (c != EOF &amp;&amp; c != '\n') {
+        *p++ = c;
+        c = getchar();
+    }
+    *p = '\0';   /* Always appends trailing null byte! */
+    return dest;
+}</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.3 Vulnerable Buffer Disassembly & Stack Frame Anatomy (Slides 12-18) -->
+        <div id="sec-2-3" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-mono flex items-center justify-center">2.3</span>
+            脆弱缓冲区反汇编与 24 字节栈帧解剖 (Slides 12–18)
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            看看 Slide 12 中看似只有 4 字节缓冲区的 <code>echo()</code>：为什么输入 <strong>23 个字符</strong>毫发无损，而输入 <strong>24 个字符</strong>立刻 <code>Segmentation Fault</code>？（讲者注：具体未使用填充大小因编译器而异，课件 Linux 机器上为 20 字节 unused，课堂实测 <em>"16 on my macbook, 10 on our server"</em>。）
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <pre><code class="language-c">/* Echo Line (Slide 12) */
+void echo() {
+    char buf[4];  /* Way too small! (btw, how big is big enough?) */
+    gets(buf);
+    puts(buf);
+}
+void call_echo() {
+    echo();
+}</code></pre>
+            <pre><code class="language-x86asm"># Slide 13: Disassembly (bufdemo-nsp, no stack protector)
+00000000004006cf &lt;echo&gt;:
+  4006cf: 48 83 ec 18       sub    $24,%rsp         # 分配 24 字节栈帧!
+  4006d3: 48 89 e7          mov    %rsp,%rdi        # buf 位于 %rsp 栈顶
+  4006d6: e8 a5 ff ff ff    callq  400680 &lt;gets&gt;
+  4006db: 48 89 e7          mov    %rsp,%rdi
+  4006de: e8 3d fe ff ff    callq  400520 &lt;puts@plt&gt;
+  4006e3: 48 83 c4 18       add    $24,%rsp
+  4006e7: c3                retq
+
+00000000004006e8 &lt;call_echo&gt;:
+  4006e8: 48 83 ec 08       sub    $0x8,%rsp
+  4006ec: b8 00 00 00 00    mov    $0x0,%eax
+  4006f1: e8 d9 ff ff ff    callq  4006cf &lt;echo&gt;
+  4006f6: 48 83 c4 08       add    $0x8,%rsp        # 正常返回地址 = 0x4006f6
+  4006fa: c3                retq</code></pre>
+          </div>
+
+          <!-- Comparison Cards: Before gets vs Example #1 vs Example #2 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-bold">Slides 14–15 · 调用 gets 前</span>
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <code>callq 4006cf</code> 将返回地址 <code>0x00000000004006f6</code>（小端字节：<code>f6 06 40 00 00 00 00 00</code>）压栈；随后 <code>sub $24, %rsp</code> 开辟 24 字节：其中 <code>%rsp+0..3</code> 是 <code>buf[0..3]</code>，<code>%rsp+4..23</code> 是 <strong>20 字节未使用空间</strong>。
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/70 space-y-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 font-mono font-bold">Slide 16 · Example #1 (23 字符)</span>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                输入 <code>"01234567890123456789012"</code>（23 字节 ASCII <code>0x30..0x32</code>）+ 末尾 <code>'\0'</code>（<code>0x00</code>）= <strong>恰好 24 字节</strong>！填满 <code>buf[4]</code> 和 20B unused，返回地址 <code>0x4006f6</code> 毫发无损，程序未崩溃！
+              </p>
+            </div>
+            <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/70 space-y-2">
+              <span class="px-2 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-mono font-bold">Slides 17–18 · Example #2 (24 字符)</span>
+              <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                输入 <code>"012345678901234567890123"</code> + 末尾 <code>'\0'</code> = <strong>25 字节</strong>！第 25 字节 <code>0x00</code> 覆写了返回地址最低字节（<code>f6 → 00</code>），<code>retq</code> 跳转到 <strong><code>0x0400600</code></strong> 后崩溃！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.4 Stack Smashing & Code Injection (Slides 19-24) -->
+        <div id="sec-2-4" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-rose-600 text-white text-xs font-mono flex items-center justify-center">2.4</span>
+            精心构造攻击串：劫持已有函数 <code>smash()</code> 与代码注入攻击 (Slides 19–24)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <h4 class="text-sm font-bold text-rose-600 dark:text-rose-400">① 控制流劫持 (Crafting Smashing String, Slides 19–21)</h4>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                假设程序中存在一个从未被正常调用的目标函数 <code>void smash()</code>，反汇编首地址为 <code>0x00000000004006fb</code>：
+              </p>
+              <pre><code class="language-c">void smash() {
+    printf("I've been smashed!\n");
+    exit(0);
+}
+/* 00000000004006fb &lt;smash&gt;:  48 83 ec 08 ... */</code></pre>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                只需发送 <strong>24 字节任意填充 + 8 字节小端序目标地址</strong>（共 32 字节二进制输入）：
+              </p>
+              <div class="p-2.5 rounded-lg bg-slate-900 text-emerald-300 font-mono text-xs break-all">
+                30 31 32 33 34 35 36 37 38 39 30 31 32 33 34 35 36 37 38 39 30 31 32 33 <span class="text-rose-400 font-bold">fb 06 40 00 00 00 00 00</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">当 <code>echo()</code> 执行 <code>retq</code> 时，<code>%rip</code> 直接载入 <code>0x4006fb</code>，立即输出 <code>I've been smashed!</code>！</p>
+            </div>
+
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <h4 class="text-sm font-bold text-purple-600 dark:text-purple-400">② 代码注入攻击 (Code Injection Attacks, Slides 22–23)</h4>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                如果攻击者想执行<strong>任意自定义机器指令</strong>（如启动 root shell）：
+              </p>
+              <ol class="list-decimal pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <li>在输入字符串头部放入<strong>可执行机器码的字节序列（Exploit Code）</strong>，假设缓冲区位于栈地址 <code>B</code>。</li>
+                <li>用填充字节（<code>pad</code>）补齐到返回地址槽位。</li>
+                <li>将原返回地址 <code>A</code> 覆写为<strong>栈上缓冲区地址 <code>B</code></strong>。</li>
+                <li>当被调用函数 <code>Q()</code> 执行 <code>ret</code> 时，<code>%rip</code> 从 <code>Text</code> 段直接跳入 <code>Stack</code> 段地址 <code>B</code> 开始执行恶意机器码！（Slide 23 甚至指出：恶意代码执行完毕后若跳回原返回地址，调用者甚至毫无察觉：<em>"Return to the original code, you don't even notice"</em>。）</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #2: Byte-Level Stack Overflow, Canary & ROP Sandbox -->
+        <div id="lab-overflow" class="rounded-2xl border-2 border-rose-500/30 dark:border-rose-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden scroll-mt-20">
+          <div class="px-5 py-4 bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Visualization #2 · Byte-Level Stack &amp; CPU Execution Sandbox</span>
+              <h4 class="text-base sm:text-lg font-bold mt-1">echo() 栈帧字节级缓冲区溢出、ROP 链单步执行与 Canary 拦截沙盒</h4>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="loadOverflowScenario('safe23')" id="sc-btn-safe23" class="px-2.5 py-1 rounded text-xs font-bold bg-white text-rose-700">① 23字符临界(P16)</button>
+              <button onclick="loadOverflowScenario('crash24')" id="sc-btn-crash24" class="px-2.5 py-1 rounded text-xs font-bold bg-white/15 hover:bg-white/25">② 24字符崩溃(P17)</button>
+              <button onclick="loadOverflowScenario('smash')" id="sc-btn-smash" class="px-2.5 py-1 rounded text-xs font-bold bg-white/15 hover:bg-white/25">③ 劫持smash(P21)</button>
+              <button onclick="loadOverflowScenario('rop')" id="sc-btn-rop" class="px-2.5 py-1 rounded text-xs font-bold bg-white/15 hover:bg-white/25">④ ROP双Gadget链(P31)</button>
+              <button onclick="loadOverflowScenario('canary')" id="sc-btn-canary" class="px-2.5 py-1 rounded text-xs font-bold bg-white/15 hover:bg-white/25">⑤ 开启Canary防护(P37)</button>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Controls & Registers -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-slate-50 dark:bg-slate-800/70 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="lg:col-span-7 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-700 dark:text-slate-200">攻击载荷 / 输入字节流 (支持编辑 ASCII 或使用上方 5 种课件经典场景)：</span>
+                  <span id="ov-byte-count" class="font-mono text-indigo-600 dark:text-indigo-400 font-bold">24 Bytes written</span>
+                </div>
+                <div class="flex gap-2">
+                  <input id="ov-custom-input" type="text" value="01234567890123456789012" oninput="applyCustomAsciiInput(this.value)" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs" placeholder="输入自定义 ASCII 字符串观察栈字节实时覆写..." />
+                  <button onclick="stepOverflowExec()" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">单步执行指令 ▶</button>
+                  <button onclick="resetOverflowExec()" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold shrink-0">重置阶段</button>
+                </div>
+              </div>
+              <div class="lg:col-span-5 grid grid-cols-2 gap-2 font-mono text-xs">
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">%rsp (栈指针)</div>
+                  <div id="ov-reg-rsp" class="font-bold text-indigo-600 dark:text-indigo-400">0x7fffffffe3e0</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">%rip (指令指针)</div>
+                  <div id="ov-reg-rip" class="font-bold text-rose-600 dark:text-rose-400">0x0000004006d6 &lt;call gets&gt;</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Step Explanation Banner -->
+            <div id="ov-step-banner" class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+              当前场景说明加载中...
+            </div>
+
+            <!-- 40-Byte Stack Frame Visual Grid (5 rows x 8 bytes, high address on top like CS:APP slides!) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>▲ 高地址 (<code>call_echo</code> 栈帧方向 · CS:APP 标准上高下低视图)</span>
+                <span class="font-mono">每行 8 Bytes (小端序：右低左高 / 偏移 +0 → +7)</span>
+              </div>
+              <div id="ov-stack-grid" class="space-y-2 font-mono text-xs">
+                <!-- Populated dynamically by JS -->
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">▼ 低地址 (<code>%rsp</code> 栈顶起始处 <code>0x7fffffffe3e0</code>)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #2 (Slide 24: Exercise 3.46) -->
+        <details class="group rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 overflow-hidden">
+          <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-rose-900 dark:text-rose-200 flex items-center justify-between select-none">
+            <span>📝 第 2 章随堂小测 (Slide 24 Quiz Time · CS:APP Exercise 3.46 经典栈溢出推演)</span>
+            <span class="text-xs font-normal text-rose-600 dark:text-rose-400 group-open:rotate-180 transition-transform">▼ 展开自测</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 space-y-2.5 border-t border-rose-100 dark:border-rose-900/50 text-xs sm:text-sm">
+            <p class="font-medium text-slate-800 dark:text-slate-200">
+              在无栈保护的 <code>echo()</code>（<code>sub $24, %rsp</code>，原返回地址为 <code>0x00000000004006f6</code>）中，若向 <code>gets(buf)</code> 输入 24 个字符 <code>"012345678901234567890123"</code> 并回车，<code>echo</code> 执行 <code>retq</code> 时将跳转到哪个地址？为什么？
+            </p>
+            <div class="space-y-2" id="mq-2">
+              <button onclick="checkMiniQuiz('mq-2', this, false, '注意字节序！x86-64 是小端序，低地址存放的是最低有效字节（LSB 0xf6），而不是最高有效字节，且第 24 个字符 \'3\' (0x33) 落在偏移 +23，偏移 +24 写入的是字符串结尾自动附加的 \'\\0\' (0x00)！')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400 transition">A. <code>0x33000000004006f6</code>（字符 <code>'3'</code> 覆盖了最高字节）</button>
+              <button onclick="checkMiniQuiz('mq-2', this, true, '完全正确！前 24 个字符填满了偏移 0..23（4B buf + 20B unused），gets 自动追加的第 25 个字节 \'\\0\' (0x00) 恰好写入偏移 +24，覆盖了小端序返回地址的最低有效字节（0xf6 -> 0x00），使返回地址变为 0x0000000000400600！')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400 transition">B. <code>0x0000000000400600</code>（<code>gets</code> 自动追加的末尾 <code>'\0'</code> 覆写了小端序返回地址最低字节 <code>0xf6</code>）</button>
+              <button onclick="checkMiniQuiz('mq-2', this, false, '偏移 +23 还在 24 字节栈帧内部，字符 \'3\' (0x33) 尚未触及偏移 +24 处的返回地址；真正越界写入偏移 +24 的是第 25 个字节 \'\\0\' (0x00)。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400 transition">C. <code>0x0000000000400633</code>（最后一个字符 <code>'3'</code> 覆盖了最低字节）</button>
+            </div>
+            <div id="mq-2-feedback" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 3: Buffer Overflow Protections & ROP Attacks (Slides 25-38)   -->
+      <!-- ===================================================================== -->
+      <section id="ch3" class="space-y-10 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">Chapter 03 · Slides 25–38</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">缓冲区溢出三大防御机制与 ROP 攻防博弈</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer">
+            <input type="checkbox" data-mastery="ch3" onchange="toggleMastery('ch3', this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+            <span>标记第 3 章已掌握</span>
+          </label>
+        </div>
+
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          面对致命的缓冲区溢出攻击，现代计算机系统构建了<strong>软件编码规范 + 操作系统/硬件页表防护 + 编译器栈保护</strong>三位一体的纵深防御体系（Slide 25）：
+          ① <strong>在代码中避免溢出漏洞</strong>；② <strong>启用系统级防护（NX 不可执行栈 + ASLR 地址随机化）</strong>；③ <strong>编译器插入栈金丝雀（Stack Canaries）</strong>。
+        </p>
+
+        <!-- 3.1 Avoid Overflow Vulnerabilities in Code (Slide 26) -->
+        <div id="sec-3-1" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-mono flex items-center justify-center">3.1</span>
+            第一道防线：编写安全代码，限制输入长度 (Slide 26)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <pre><code class="language-c">/* Safe Echo Line (Slide 26) */
+void echo()
+{
+    char buf[4];  /* Even if small, bounded read prevents overflow! */
+    fgets(buf, 4, stdin); /* Reads at most 3 chars + '\0' */
+    puts(buf);
+}</code></pre>
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm text-xs sm:text-sm">
+              <h4 class="font-bold text-slate-900 dark:text-white">核心安全编码替换准则</h4>
+              <ul class="space-y-2 text-slate-600 dark:text-slate-300 list-disc pl-5 leading-relaxed">
+                <li>用 <code>fgets(buf, size, stdin)</code> 替代 <code>gets(buf)</code>（最多读入 <code>size - 1</code> 个字符并保证以 <code>'\0'</code> 结尾）。</li>
+                <li>用 <code>strncpy(dest, src, n)</code> 替代 <code>strcpy(dest, src)</code>（注意若源串长度 \(\ge n\) 需手动补末尾 <code>'\0'</code>）。</li>
+                <li><strong>绝不使用</strong>带裸 <code>%s</code> 的 <code>scanf</code>：改用 <code>fgets</code> 读入整行，或显式限定宽度如 <code>scanf("%3s", buf)</code>（<code>%ns</code> 中 <code>n</code> 为缓冲区大小减 1）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.2 System-Level Protections: NX & ASLR (Slides 27 & 33) -->
+        <div id="sec-3-2" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-mono flex items-center justify-center">3.2</span>
+            第二道防线：系统级防护 —— NX 不可执行栈与 ASLR 栈随机化 (Slides 27, 33)
+          </h3>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- NX Card (Slide 27) -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm text-amber-700 dark:text-amber-400">① 不可执行代码段 (Non-Executable Stack / NX, Slide 27)</h4>
+                <span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 font-mono text-[11px]">Hardware PTE NX-Bit</span>
+              </div>
+              <!-- Authentic Slide 27 extracted divider asset in light card container -->
+              <figure class="p-2 rounded-lg bg-slate-100 dark:bg-slate-200 border border-slate-200">
+                <img src="assets/3.5-machine-advanced-new/slide_27_img_1.png" alt="Slide 27 原始分隔图素" onclick="openLightbox(this.src, 'Slide 27 原始提取图素：System-Level Protections (Non-executable code segments) 页面分隔装饰条')" class="w-full h-1.5 object-cover rounded cursor-zoom-in" />
+                <figcaption class="text-[10px] text-slate-600 mt-1 flex justify-between">
+                  <span>PPT Slide 27 原始版式图素（点击放大）</span>
+                  <span>下方为 Slide 27 硬件 NX 拦截矢量还原图</span>
+                </figcaption>
+              </figure>
+              <svg viewBox="0 0 420 135" class="w-full h-auto rounded-lg bg-slate-50 dark:bg-slate-800/70 p-2 border border-slate-200 dark:border-slate-700">
+                <rect x="16" y="15" width="165" height="105" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+                <text x="98" y="34" text-anchor="middle" fill="#991b1b" font-size="11" font-weight="bold">Q Stack Frame (RW-, NX=1)</text>
+                <rect x="28" y="44" width="140" height="24" rx="4" fill="#fca5a5"/>
+                <text x="98" y="60" text-anchor="middle" fill="#7f1d1d" font-family="monospace" font-size="10">Return Addr = B (Stack)</text>
+                <rect x="28" y="76" width="140" height="32" rx="4" fill="#ef4444"/>
+                <text x="98" y="96" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10.5" font-weight="bold">Exploit Code @ B</text>
+                <path d="M 186 56 C 235 56, 235 92, 174 92" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="4 3"/>
+                <circle cx="235" cy="74" r="14" fill="#dc2626"/>
+                <text x="235" y="79" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">✕</text>
+                <text x="330" y="58" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="11" font-weight="bold">x86-64 显式 Execute 位</text>
+                <text x="330" y="78" text-anchor="middle" class="fill-rose-600 dark:fill-rose-400" font-size="10.5">栈标记为不可执行！</text>
+                <text x="330" y="96" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400" font-size="10">跳入栈执行直接触发 SIGSEGV</text>
+              </svg>
+              <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                <li><strong>传统 32 位 x86 缺陷</strong>：页表只能标记内存为“只读”或“可写”，<strong>任何可读的内存页都默认可执行</strong>！</li>
+                <li><strong>x86-64 硬件革新</strong>：引入显式的 <strong>Execute（执行）权限位</strong>（NX / XD bit），操作系统将栈标记为<strong>不可执行</strong>，彻底封死了传统栈代码注入（Code Injection）！</li>
+              </ul>
+            </div>
+
+            <!-- ASLR Card (Slide 33) -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-sm text-indigo-700 dark:text-indigo-400">② 随机化栈偏移 (Randomized Stack Offsets / ASLR, Slide 33)</h4>
+                <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 font-mono text-[11px]">OS Kernel ASLR</span>
+              </div>
+              <!-- Authentic Slide 33 extracted divider asset -->
+              <figure class="p-2 rounded-lg bg-slate-100 dark:bg-slate-200 border border-slate-200">
+                <img src="assets/3.5-machine-advanced-new/slide_33_img_1.png" alt="Slide 33 原始分隔图素" onclick="openLightbox(this.src, 'Slide 33 原始提取图素：Randomized stack offsets 页面分隔装饰条')" class="w-full h-1.5 object-cover rounded cursor-zoom-in" />
+                <figcaption class="text-[10px] text-slate-600 mt-1 flex justify-between">
+                  <span>PPT Slide 33 原始版式图素（点击放大）</span>
+                  <span>下方为 Slide 33 多次运行随机栈基址还原图</span>
+                </figcaption>
+              </figure>
+              <svg viewBox="0 0 420 135" class="w-full h-auto rounded-lg bg-slate-50 dark:bg-slate-800/70 p-2 border border-slate-200 dark:border-slate-700">
+                <text x="48" y="22" text-anchor="middle" class="fill-slate-500 text-[10px] font-mono">Run #1</text>
+                <rect x="20" y="28" width="56" height="22" rx="3" fill="#cbd5e1"/><text x="48" y="42" text-anchor="middle" fill="#334155" font-size="8.5">Rand Pad</text>
+                <rect x="20" y="52" width="56" height="45" rx="3" fill="#6366f1"/><text x="48" y="78" text-anchor="middle" fill="#fff" font-family="monospace" font-size="9.5">B₁?</text>
+
+                <text x="128" y="22" text-anchor="middle" class="fill-slate-500 text-[10px] font-mono">Run #2</text>
+                <rect x="100" y="28" width="56" height="42" rx="3" fill="#cbd5e1"/><text x="128" y="52" text-anchor="middle" fill="#334155" font-size="8.5">Rand Pad</text>
+                <rect x="100" y="72" width="56" height="45" rx="3" fill="#6366f1"/><text x="128" y="98" text-anchor="middle" fill="#fff" font-family="monospace" font-size="9.5">B₂?</text>
+
+                <text x="208" y="22" text-anchor="middle" class="fill-slate-500 text-[10px] font-mono">Run #3</text>
+                <rect x="180" y="28" width="56" height="12" rx="3" fill="#cbd5e1"/>
+                <rect x="180" y="42" width="56" height="45" rx="3" fill="#6366f1"/><text x="208" y="68" text-anchor="middle" fill="#fff" font-family="monospace" font-size="9.5">B₃?</text>
+
+                <text x="332" y="54" text-anchor="middle" class="fill-slate-700 dark:fill-slate-200" font-size="11" font-weight="bold">每次运行栈基址均不同</text>
+                <text x="332" y="74" text-anchor="middle" class="fill-indigo-600 dark:fill-indigo-400" font-size="10">启动时在栈底随机分配空间</text>
+                <text x="332" y="92" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400" font-size="10">攻击者无法硬编码缓冲区地址 B</text>
+              </svg>
+              <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                <li><strong>核心机制</strong>：程序启动时在栈顶预先随机分配一段空白空间（Random allocation），导致整个程序的所有栈帧地址在每次执行时整体偏移。</li>
+                <li><strong>防御效果</strong>：即使进行 5 次相同程序的运行，<code>local</code> 与缓冲区 <code>buf</code> 的地址每次都在变化，攻击者很难猜中注入代码的起始地址 <code>B?</code>。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.3 Return-Oriented Programming (ROP, Slides 28-32) -->
+        <div id="sec-3-3" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-mono flex items-center justify-center">3.3</span>
+            面向返回编程攻击 (Return-Oriented Programming, ROP, Slides 28–32)
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            当 <strong>NX（栈不可执行）+ 栈随机化</strong> 同时开启时，黑客无法在栈上注入并执行二进制机器码。攻击者由此发明了精妙绝伦的 <strong>ROP 攻击</strong>：
+            <strong>不注入任何新代码，直接借用程序自身（如 <code>.text</code> 或 <code>stdlib</code>）已有的可执行机器码片段（Gadgets）！</strong>
+            每个 Gadget 是一串以 <code>ret</code>（单字节机器码 <code>0xc3</code>）结尾的指令序列；非 PIE 可执行文件的 <code>.text</code> 段地址在每次运行间固定且具备可执行权限！（注意：<strong>ROP 无法绕过 Stack Canaries</strong>。）
+          </p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Gadget Example #1 (Slide 29) -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">Gadget Example #1 · 截取函数尾部指令 (Slide 29)</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">Entry: 0x4004d4</span>
+              </div>
+              <pre><code class="language-c">long ab_plus_c(long a, long b, long c) {
+    return a*b + c;
+}
+/* Disassembly:
+00000000004004d0 &lt;ab_plus_c&gt;:
+  4004d0:  48 0f af fe    imul %rsi, %rdi
+  4004d4:  48 8d 04 17    lea  (%rdi,%rdx,1), %rax  &lt;-- Gadget 入口!
+  4004d8:  c3             retq                      &lt;-- 0xc3 结尾!
+*/</code></pre>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                将栈上返回地址覆写为 <code>0x4004d4</code>（即小端序攻击串末尾 <code>d4 04 40 00 00 00 00 00</code>，见 Slide 32），即可跳过开头的乘法，精确执行 <strong><code>%rax ← %rdi + %rdx</code></strong> 并以 <code>retq</code> 串接下一跳！
+              </p>
+            </div>
+
+            <!-- Gadget Example #2 (Slide 30) -->
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-rose-600 dark:text-rose-400">Gadget Example #2 · 非对齐字节码重解释 (Slide 30)</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300">Entry: 0x4004dc</span>
+              </div>
+              <pre><code class="language-c">void setval(unsigned *p) {
+    *p = 3347663060u; /* Hex: 0xc78948d4 */
+}
+/* Disassembly:
+00000000004004d9 &lt;setval&gt;:
+  4004d9:  c7 07 d4 48 89 c7   movl $0xc78948d4, (%rdi)
+  4004df:  c3                  retq
+*/</code></pre>
+              <!-- Byte Slicing Visual Diagram -->
+              <div class="p-3 rounded-lg bg-slate-900 text-white font-mono text-xs space-y-2">
+                <div class="text-[11px] text-slate-400">x86 变长指令错位解码（从 0x4004dc 切入立即数内部）：</div>
+                <div class="grid grid-cols-7 gap-1 text-center">
+                  <div class="p-1.5 rounded bg-slate-800 text-slate-400"><div class="text-[9px]">4d9</div>c7</div>
+                  <div class="p-1.5 rounded bg-slate-800 text-slate-400"><div class="text-[9px]">4da</div>07</div>
+                  <div class="p-1.5 rounded bg-slate-800 text-slate-400"><div class="text-[9px]">4db</div>d4</div>
+                  <div class="p-1.5 rounded bg-rose-600 font-bold ring-2 ring-rose-400"><div class="text-[9px]">4dc</div>48</div>
+                  <div class="p-1.5 rounded bg-rose-600 font-bold ring-2 ring-rose-400"><div class="text-[9px]">4dd</div>89</div>
+                  <div class="p-1.5 rounded bg-rose-600 font-bold ring-2 ring-rose-400"><div class="text-[9px]">4de</div>c7</div>
+                  <div class="p-1.5 rounded bg-amber-600 font-bold ring-2 ring-amber-400"><div class="text-[9px]">4df</div>c3</div>
+                </div>
+                <div class="text-[11px] text-emerald-300">
+                  <code>48 89 c7</code> 恰好解码为 <strong><code>movq %rax, %rdi</code></strong>（<code>%rdi ← %rax</code>），紧接 <code>c3</code> (<code>retq</code>)！可在上方【交互实验 2】点击“④ ROP双Gadget链”单步体验这两段 Gadget 的串联执行！
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.4 Stack Canaries (Slides 34-38) -->
+        <div id="sec-3-4" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white text-xs font-mono flex items-center justify-center">3.4</span>
+            第三道防线：编译器栈金丝雀 (Stack Canaries, Slides 34–38)
+          </h3>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-7">
+              <pre><code class="language-x86asm"># Slide 35: Protected Buffer Disassembly (gcc -fstack-protector, now default)
+000000000040072f &lt;echo&gt;:
+  40072f:  sub    $0x18, %rsp               # 分配 24 字节栈帧
+  400733:  mov    %fs:0x28, %rax            # 从 TLS 段 (%fs:40) 读取随机 Canary
+  40073c:  mov    %rax, 0x8(%rsp)           # 将 Canary 安放在 buf[0..7] 正上方!
+  400741:  xor    %eax, %eax                # 立即抹除 %rax 中的 Canary 副本防泄露
+  400743:  mov    %rsp, %rdi
+  400746:  callq  4006e0 &lt;gets&gt;
+  40074b:  mov    %rsp, %rdi
+  40074e:  callq  400570 &lt;puts@plt&gt;
+  400753:  mov    0x8(%rsp), %rax           # 函数返回前取出栈上的 Canary
+  400758:  xor    %fs:0x28, %rax            # 与 %fs:40 原始值异或比对
+  400761:  je     400768 &lt;echo+0x39&gt;        # 若相等(ZF=1)，安全放行至 retq
+  400763:  callq  400580 &lt;__stack_chk_fail@plt&gt; # 若被篡改，打印报错并终止进程!
+  400768:  add    $0x18, %rsp
+  40076c:  retq</code></pre>
+            </div>
+            <div class="lg:col-span-5 space-y-3">
+              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm text-xs sm:text-sm">
+                <h4 class="font-bold text-emerald-700 dark:text-emerald-400">Canary 栈布局与实测表现 (Slides 34, 36–37)</h4>
+                <pre><code class="language-plaintext">unix&gt; ./bufdemo-sp
+Type a string: 0123456
+0123456
+
+unix&gt; ./bufdemo-sp
+Type a string: 01234567
+*** stack smashing detected ***</code></pre>
+                <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                  <li><strong>位置精妙</strong>：<code>buf</code> 位于 <code>%rsp+0..3</code>（对齐留出 <code>%rsp+4..7</code> 共 8 字节），Canary 紧贴在 <code>%rsp+8..15</code>（<code>8(%rsp)</code>）！</li>
+                  <li><strong>7 字符 vs 8 字符临界点</strong>：输入 <code>"0123456"</code>（7 字节 + <code>'\0'</code> = 8 字节）刚好填满 <code>%rsp+0..7</code>，不触碰 Canary；输入 <code>"01234567"</code>（第 9 字节 <code>'\0'</code>）立刻改写 Canary 最低字节，在 <code>retq</code> 执行前即被 <code>__stack_chk_fail</code> 拦截！</li>
+                  <li><strong>段寻址 <code>%fs:0x28</code>（<code>%fs:40</code>）</strong>：x86-64 Linux 使用 <code>%fs</code> 段寄存器指向线程局部存储（TLS），每次进程启动由内核生成高熵随机 Canary（通常最低字节含 <code>0x00</code> 以阻断字符串函数顺带读取泄露）。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #3 (Slide 38: Exercise 3.48) -->
+        <details class="group rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 overflow-hidden">
+          <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between select-none">
+            <span>📝 第 3 章随堂小测 (Slide 38 Quiz Time · CS:APP Exercise 3.48 栈保护重排原理)</span>
+            <span class="text-xs font-normal text-amber-700 dark:text-amber-400 group-open:rotate-180 transition-transform">▼ 展开自测</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 space-y-2.5 border-t border-amber-100 dark:border-amber-900/50 text-xs sm:text-sm">
+            <p class="font-medium text-slate-800 dark:text-slate-200">
+              在 CS:APP Exercise 3.48 中，当一个函数同时包含局部标量变量（如 <code>int v</code> 或指针）和字符数组 <code>char buf[]</code> 时，开启 <code>-fstack-protector</code> 的 GCC 除了插入 Canary 外，还会把 <code>buf[]</code> 放在比普通标量局部变量<strong>更高</strong>的栈地址（紧贴 Canary 下方）。这样做是为了什么？
+            </p>
+            <div class="space-y-2" id="mq-3">
+              <button onclick="checkMiniQuiz('mq-3', this, false, '不对哦，栈向低地址增长，但数组写入（如 gets/strcpy）是向高地址增长的！若标量变量在 buf 上方，溢出就会先篡改局部变量。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-400 transition">A. 为了减少 <code>sub %rsp</code> 指令的字节长度</button>
+              <button onclick="checkMiniQuiz('mq-3', this, true, '一针见血！因为缓冲区溢出是向高地址方向蔓延的，把普通局部变量移到 buf 下方（低地址），把 Canary 紧贴在 buf 上方（高地址），这样 buf 一旦越界就只会第一时间撞上 Canary，绝不可能在触发 Canary 前先篡改同栈帧内的局部指针或变量！')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-400 transition">B. 防止向高地址生长的 <code>buf</code> 溢出先篡改同函数内的局部标量/指针变量，确保越界第一时间撞击 Canary</button>
+              <button onclick="checkMiniQuiz('mq-3', this, false, 'Canary 只能检测顺序栈覆盖，并不能替代页表 NX 权限位。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-400 transition">C. 为了让栈上的数组具备硬件可执行权限</button>
+            </div>
+            <div id="mq-3-feedback" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 4: Unions, Bit Patterns & Byte Ordering (Slides 39-50)        -->
+      <!-- ===================================================================== -->
+      <section id="ch4" class="space-y-10 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold">Chapter 04 · Slides 39–50</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">C 语言联合体 (Unions)、位模式重解释与字节序重访</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer">
+            <input type="checkbox" data-mastery="ch4" onchange="toggleMastery('ch4', this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+            <span>标记第 4 章已掌握</span>
+          </label>
+        </div>
+
+        <!-- 4.1 Union Allocation vs Struct (Slide 40) -->
+        <div id="sec-4-1" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-mono flex items-center justify-center">4.1</span>
+            联合体 (Union) vs 结构体 (Struct) 内存分配对比 (Slide 40)
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>Union（联合体）</strong>允许用多种不同类型引用<strong>同一块重叠的内存块</strong>：总容量按<strong>最大成员元素</strong>分配，且同一时刻通常只使用其中一个字段（Slide 40）。对比拥有相同成员声明的 <code>union U1</code>（共 <strong>8 字节</strong>）与 <code>struct S1</code>（x86-64 下共 <strong>24 字节</strong>）：
+          </p>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-5">
+              <pre><code class="language-c">union U1 {
+    char c;      /* 1 byte  */
+    int i[2];    /* 8 bytes */
+    double v;    /* 8 bytes */
+} *up;           /* sizeof(union U1)  == 8  */
+
+struct S1 {
+    char c;      /* offset 0, + 3B pad */
+    int i[2];    /* offset 4..11, + 4B pad */
+    double v;    /* offset 16..23 (8B aligned) */
+} *sp;           /* sizeof(struct S1) == 24 */</code></pre>
+            </div>
+            <div class="lg:col-span-7 space-y-4 font-mono text-xs">
+              <!-- Union U1 Visual Table -->
+              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+                <div class="font-sans font-bold text-emerald-700 dark:text-emerald-400"><code>union U1 *up</code>（重叠布局 Overlay，总长 8 Bytes）：</div>
+                <div class="grid grid-cols-8 gap-1 text-center">
+                  <div class="p-1.5 rounded bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-200 font-bold">c</div>
+                  <div class="col-span-7 p-1.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-400">(unused by c)</div>
+                  <div class="col-span-4 p-1.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 font-bold">i[0] (up+0..3)</div>
+                  <div class="col-span-4 p-1.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 font-bold">i[1] (up+4..7)</div>
+                  <div class="col-span-8 p-1.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-bold">v (up+0 .. up+7, Total 8B)</div>
+                </div>
+              </div>
+
+              <!-- Struct S1 Visual Table -->
+              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+                <div class="font-sans font-bold text-amber-700 dark:text-amber-400"><code>struct S1 *sp</code>（顺序对齐布局 Sequential + Padding，总长 24 Bytes）：</div>
+                <div class="grid grid-cols-12 gap-1 text-center text-[11px]">
+                  <div class="col-span-1 p-1.5 rounded bg-sky-100 dark:bg-sky-900/50 font-bold" title="sp+0">c</div>
+                  <div class="col-span-2 p-1.5 rounded bg-rose-100/80 dark:bg-rose-950/60 text-rose-600" title="sp+1..3">3B pad</div>
+                  <div class="col-span-2 p-1.5 rounded bg-indigo-100 dark:bg-indigo-900/50 font-bold" title="sp+4..7">i[0]</div>
+                  <div class="col-span-2 p-1.5 rounded bg-indigo-100 dark:bg-indigo-900/50 font-bold" title="sp+8..11">i[1]</div>
+                  <div class="col-span-2 p-1.5 rounded bg-rose-100/80 dark:bg-rose-950/60 text-rose-600" title="sp+12..15">4B pad</div>
+                  <div class="col-span-3 p-1.5 rounded bg-emerald-100 dark:bg-emerald-900/50 font-bold" title="sp+16..23">v (8B)</div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>sp+0</span><span>sp+4</span><span>sp+8</span><span>sp+12</span><span>sp+16</span><span>sp+24</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.2 Using Union to Access Bit Patterns + Slide 42 Original Images (Slides 41-42) -->
+        <div id="sec-4-2" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-mono flex items-center justify-center">4.2</span>
+            利用 Union 无损访问底层位模式 vs 强制类型转换 (Slides 41–42)
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Union 最强大的底层用途是<strong>绕过 C 语言类型系统（circumvent type system）</strong>，在不改变任何内存比特的前提下，以另一种类型解读相同的二进制位模式。请仔细区分 Slide 41–42 中的 <code>bit2float</code> / <code>float2bit</code> 与强制类型转换 <code>(float)u</code> / <code>(unsigned)f</code>：
+          </p>
+
+          <!-- Original PPT Images from Slide 42 with Lightbox -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <figure class="lg:col-span-6 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+              <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900">
+                <img src="assets/3.5-machine-advanced-new/slide_42_img_1.png" alt="Slide 42 源码原图：float2bit 与 bit2float 实验代码" onclick="openLightbox(this.src, 'PPT Slide 42 原始代码配图：使用 union bits 对比 float2bit/bit2float 位级重解释与 C 强制类型转换')" class="w-full h-auto max-h-[380px] object-contain mx-auto cursor-zoom-in hover:scale-[1.01] transition-transform" />
+              </div>
+              <figcaption class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between px-1">
+                <span>📸 PPT Slide 42 原图 1：<code>float2bit</code> / <code>bit2float</code> 完整测试代码</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-medium">🔍 点击放大</span>
+              </figcaption>
+            </figure>
+
+            <div class="lg:col-span-6 space-y-4">
+              <figure class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+                <div class="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 p-2">
+                  <img src="assets/3.5-machine-advanced-new/slide_42_img_2.png" alt="Slide 42 终端输出原图" onclick="openLightbox(this.src, 'PPT Slide 42 原始运行结果：float 3.140000 -> unsigned 1078523331, unsigned(float) = 3；unsigned 1078523331 -> float(unsigned) = 1078523392.000000')" class="w-full h-auto object-contain cursor-zoom-in hover:scale-[1.01] transition-transform" />
+                </div>
+                <figcaption class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between px-1">
+                  <span>📸 PPT Slide 42 原图 2：实测运行输出（点击放大）</span>
+                  <span class="text-indigo-600 dark:text-indigo-400 font-medium">🔍 点击放大</span>
+                </figcaption>
+              </figure>
+
+              <div class="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <h4 class="font-bold text-emerald-800 dark:text-emerald-300">🎯 Slide 42 实验输出深度拆解：</h4>
+                <p>1. <strong><code>float2bit(3.14f)</code> vs <code>(unsigned int)3.14f</code></strong>：<br/>
+                  • <code>3.14f</code> 的 IEEE 754 位模式为 <code>0x4048f5c3</code>，按无符号整数直接读取即 <strong><code>1078523331</code></strong>；<br/>
+                  • 而强制转换 <code>(unsigned int)3.14f</code> 执行向零取整数值转换，结果为 <strong><code>3</code></strong>！</p>
+                <p>2. <strong>为什么 <code>(float)1078523331u</code> 变成了 <code>1078523392.000000</code>（多了 61）？</strong><br/>
+                  • <code>bit2float(1078523331u)</code> 原样恢复比特，精准还原 <code>3.140000</code>；<br/>
+                  • 而强制转换 <code>(float)1078523331u</code> 要把 31 位有效整数值转为只有 <strong>24 位有效尾数精度</strong>（1 隐含位 + 23 尾数位）的 <code>float</code>，低 7 位被向偶舍入（Round-to-even），导致精度丢失变成了 <code>1078523392.0</code>！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.3 Byte Ordering Revisited (Slides 43-48) -->
+        <div id="sec-4-3" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-mono flex items-center justify-center">4.3</span>
+            字节序重访与三大架构 (IA32 / Sun / x86-64) Union 实验 (Slides 43–48)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 mb-1">Big Endian（大端序）</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300"><strong>最高有效字节（MSB）</strong>存放在最低内存地址。代表：<strong>Sun SPARC</strong>、<strong>Internet 网络传输协议</strong>。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div class="font-bold text-emerald-600 dark:text-emerald-400 mb-1">Little Endian（小端序）</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300"><strong>最低有效字节（LSB）</strong>存放在最低内存地址。代表：<strong>Intel x86 / x86-64</strong>、<strong>ARM Android 与 iOS</strong>。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div class="font-bold text-amber-600 dark:text-amber-400 mb-1">Bi Endian（双端序）</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300">硬件支持配置为大端或小端任意一种模式运行。代表：<strong>ARM 处理器架构</strong>。</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5">
+              <pre><code class="language-c">/* Slides 44-45: 8-byte Union dw */
+union {
+    unsigned char  c[8];
+    unsigned short s[4];
+    unsigned int   i[2];
+    unsigned long  l[1];
+} dw;
+
+for (int j = 0; j &lt; 8; j++)
+    dw.c[j] = 0xf0 + j; /* c[0]=0xf0 .. c[7]=0xf7 */</code></pre>
+            </div>
+            <div class="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  <tr>
+                    <th class="p-2.5">访问字段</th>
+                    <th class="p-2.5">IA32 (小端, 32位)</th>
+                    <th class="p-2.5">Sun (大端, 32位)</th>
+                    <th class="p-2.5">x86-64 (小端, 64位)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-[11px]">
+                  <tr>
+                    <td class="p-2.5 font-bold">c[0..7]</td>
+                    <td class="p-2.5" colspan="3">[0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7] （单字节数组与字节序无关！）</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold">s[0..3]</td>
+                    <td class="p-2.5 text-emerald-600 dark:text-emerald-400">[0xf1f0,0xf3f2,0xf5f4,0xf7f6]</td>
+                    <td class="p-2.5 text-indigo-600 dark:text-indigo-400">[0xf0f1,0xf2f3,0xf4f5,0xf6f7]</td>
+                    <td class="p-2.5 text-emerald-600 dark:text-emerald-400">[0xf1f0,0xf3f2,0xf5f4,0xf7f6]</td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold">i[0..1]</td>
+                    <td class="p-2.5 text-emerald-600 dark:text-emerald-400">[0xf3f2f1f0, 0xf7f6f5f4]</td>
+                    <td class="p-2.5 text-indigo-600 dark:text-indigo-400">[0xf0f1f2f3, 0xf4f5f6f7]</td>
+                    <td class="p-2.5 text-emerald-600 dark:text-emerald-400">[0xf3f2f1f0, 0xf7f6f5f4]</td>
+                  </tr>
+                  <tr class="bg-slate-50 dark:bg-slate-800/50">
+                    <td class="p-2.5 font-bold">l[0] (long)</td>
+                    <td class="p-2.5 font-bold text-amber-600">[0xf3f2f1f0] (4B long)</td>
+                    <td class="p-2.5 font-bold text-indigo-600">[0xf0f1f2f3] (4B long)</td>
+                    <td class="p-2.5 font-bold text-rose-600">[0xf7f6f5f4f3f2f1f0] (8B)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.4 Summary of Compound Types in C (Slides 49-50) -->
+        <div id="sec-4-4" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white text-xs font-mono flex items-center justify-center">4.4</span>
+            C 语言三大复合数据类型全景总结 (Slides 49–50)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="font-bold text-sky-600 dark:text-sky-400">Arrays（数组）</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300 text-xs">
+                <li>连续内存分配（Contiguous allocation）</li>
+                <li>对齐满足每个元素的对齐要求</li>
+                <li>标识符退化为首元素指针</li>
+                <li><strong>无边界检查（No bounds checking）</strong></li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="font-bold text-amber-600 dark:text-amber-400">Structures（结构体）</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300 text-xs">
+                <li>严格按声明顺序分配字节</li>
+                <li>在<strong>中间（middle）和末尾（end）</strong>插入填充字节以满足各成员及数组步长对齐要求</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+              <div class="font-bold text-emerald-600 dark:text-emerald-400">Unions（联合体）</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300 text-xs">
+                <li>重叠（Overlay）内存声明，按最大成员分配</li>
+                <li>绕过 C 类型系统（Circumvent type system）观察底层二进制与字节序</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE LAB #3: Union Bit-Pattern & Endianness Microscope -->
+        <div id="lab-union" class="rounded-2xl border-2 border-emerald-500/30 dark:border-emerald-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden scroll-mt-20">
+          <div class="px-5 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Visualization #3 · IEEE 754 Bit Flipper &amp; Endianness SVG Lab</span>
+              <h4 class="text-base sm:text-lg font-bold mt-1">Union 位级显微镜：IEEE 754 浮点重解释 &amp; IA32 / Sun / x86-64 字节序实验室</h4>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="switchUnionTab('float')" id="utab-float" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm">① bit_float_t 32位翻转器</button>
+              <button onclick="switchUnionTab('endian')" id="utab-endian" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25">② union dw 跨平台字节序</button>
+            </div>
+          </div>
+
+          <!-- Subpanel A: IEEE 754 float / unsigned union bit flipper -->
+          <div id="upanel-float" class="p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold">输入 float 数值：</label>
+                <input id="uf-input" type="number" step="any" value="3.14" oninput="setUnionFloat(this.value)" class="w-32 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs" />
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-xs font-mono">
+                <button onclick="setUnionFloat(3.14); document.getElementById('uf-input').value='3.14'" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100">3.14 (Slide 42)</button>
+                <button onclick="setUnionFloat(1.0); document.getElementById('uf-input').value='1'" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100">1.0</button>
+                <button onclick="setUnionFloat(-15213.0); document.getElementById('uf-input').value='-15213'" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100">-15213.0</button>
+                <button onclick="setUnionBits(0x40000000)" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100">0x40000000 (2.0)</button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono text-slate-500">
+                <span>点击任意比特位直接翻转 0/1： <span class="text-rose-500 font-bold">■ Sign [31]</span> · <span class="text-amber-600 font-bold">■ Exponent [30:23]</span> · <span class="text-emerald-600 font-bold">■ Fraction [22:0]</span></span>
+                <span id="uf-hex" class="font-bold text-indigo-600 dark:text-indigo-400">Hex: 0x4048f5c3</span>
+              </div>
+              <div id="uf-bit-grid" class="grid grid-cols-16 sm:grid-cols-32 gap-1 font-mono text-xs" style="grid-template-columns: repeat(16, minmax(0, 1fr));">
+                <!-- 32 interactive bit buttons rendered by JS -->
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-1.5">
+                <div class="font-bold text-emerald-800 dark:text-emerald-300">Union 位级重解释（零比特改动）</div>
+                <div class="font-mono"><code>arg.f (bit2float)</code> = <span id="uf-val-f" class="font-bold">3.1400001049</span></div>
+                <div class="font-mono"><code>arg.u (float2bit)</code> = <span id="uf-val-u" class="font-bold">1078523331</span></div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1.5">
+                <div class="font-bold text-amber-800 dark:text-amber-300">C 强制类型转换对照（改变位模式 + 精度截断！）</div>
+                <div class="font-mono"><code>(unsigned int) arg.f</code> = <span id="uf-cast-u" class="font-bold">3</span></div>
+                <div class="font-mono"><code>(float) arg.u</code> = <span id="uf-cast-f" class="font-bold">1078523392.000000</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subpanel B: union dw Cross-Architecture Endianness Explorer -->
+          <div id="upanel-endian" class="p-5 hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex gap-2">
+                <button onclick="setEndianArch('ia32')" id="arch-ia32" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">IA32 (Little Endian · 32-bit long)</button>
+                <button onclick="setEndianArch('sun')" id="arch-sun" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">Sun SPARC (Big Endian · 32-bit long)</button>
+                <button onclick="setEndianArch('x64')" id="arch-x64" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">x86-64 (Little Endian · 64-bit long)</button>
+              </div>
+              <button onclick="randomizeDwBytes()" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100">🎲 切换测试字节组</button>
+            </div>
+
+            <svg id="endian-svg" viewBox="0 0 680 185" class="w-full h-auto rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-2">
+              <!-- Populated dynamically by JS -->
+            </svg>
+
+            <pre class="rounded-xl bg-slate-900 text-emerald-300 p-4 font-mono text-xs overflow-x-auto" id="endian-console-out"></pre>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #4 -->
+        <details class="group rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 overflow-hidden">
+          <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-emerald-900 dark:text-emerald-200 flex items-center justify-between select-none">
+            <span>📝 第 4 章随堂小测：64 位小端序 vs 32 位大端序下的 <code>dw.s[2]</code> 与 <code>dw.l[0]</code></span>
+            <span class="text-xs font-normal text-emerald-700 dark:text-emerald-400 group-open:rotate-180 transition-transform">▼ 展开自测</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 space-y-2.5 border-t border-emerald-100 dark:border-emerald-900/50 text-xs sm:text-sm">
+            <p class="font-medium text-slate-800 dark:text-slate-200">
+              在 Slide 45 的代码中（<code>dw.c[j] = 0xf0 + j</code>），在 <strong>x86-64</strong> 机器上打印 <code>dw.s[2]</code> 和 <code>dw.l[0]</code> 的输出分别是多少？
+            </p>
+            <div class="space-y-2" id="mq-4">
+              <button onclick="checkMiniQuiz('mq-4', this, false, '0xf4f5 是大端序（Sun）下 dw.s[2] 的结果，且 0xf3f2f1f0 是 32 位 IA32 下 4 字节 long 的输出。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 transition">A. <code>dw.s[2] = 0xf4f5</code>，<code>dw.l[0] = 0xf3f2f1f0</code></button>
+              <button onclick="checkMiniQuiz('mq-4', this, true, '完全正确！dw.s[2] 覆盖 c[4]=0xf4（低地址 LSB）和 c[5]=0xf5（高地址 MSB），小端序拼接为 0xf5f4；x86-64 下 unsigned long 为 8 字节，覆盖 c[0]..c[7]，小端序输出 0xf7f6f5f4f3f2f1f0！')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 transition">B. <code>dw.s[2] = 0xf5f4</code>，<code>dw.l[0] = 0xf7f6f5f4f3f2f1f0</code></button>
+              <button onclick="checkMiniQuiz('mq-4', this, false, 'x86-64 是小端序而非大端序，c[7]=0xf7 位于高地址，作为最高有效字节（MSB）。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-400 transition">C. <code>dw.s[2] = 0xf5f4</code>，<code>dw.l[0] = 0xf0f1f2f3f4f5f6f7</code></button>
+            </div>
+            <div id="mq-4-feedback" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 5: Real-World Exploits, IM War & Worms vs Viruses (P51-56)    -->
+      <!-- ===================================================================== -->
+      <section id="ch5" class="space-y-10 scroll-mt-20">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-purple-600 dark:text-purple-400 font-bold">Chapter 05 · Slides 51–56</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">真实世界的缓冲区溢出史话与蠕虫/病毒辨析</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium cursor-pointer">
+            <input type="checkbox" data-mastery="ch5" onchange="toggleMastery('ch5', this.checked)" class="w-4 h-4 rounded text-indigo-600" />
+            <span>标记第 5 章已掌握</span>
+          </label>
+        </div>
+
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          缓冲区溢出绝非象牙塔里的理论练习——它能让远程机器在受害主机上执行任意代码（Slide 51）。几十年来，从 <strong>1988 年初代互联网蠕虫</strong>、<strong>1999 年即时通讯大战（IM Wars）</strong> 到 <strong>2000 年代任天堂 Wii《塞尔达传说：黄昏公主》存档名溢出破解（Twilight Hack）</strong>，程序员不断重蹈覆辙。这也是 CMU 开设经典实验 <strong>AttackLab</strong> 的初衷：<em>"Hopefully to convince you to never leave such holes in your programs!!"</em>
+        </p>
+
+        <!-- 5.1 1988 Internet Worm (Slide 52) -->
+        <div id="sec-5-1" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm scroll-mt-20">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">5.1 案例一：1988 年初代互联网蠕虫 (The Original Internet Worm, Slide 52)</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200">1988 · Morris Worm &amp; CERT 诞生</span>
+          </div>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-disc pl-5 leading-relaxed">
+            <li><strong>致命的 <code>gets()</code> 漏洞</strong>：早期 Unix 的 <code>finger</code> 服务端守护进程（<code>fingerd</code>）竟然直接使用 <code>gets()</code> 读取客户端发来的查询参数（正常请求如 <code>finger droh@cs.cmu.edu</code>）。</li>
+            <li><strong>攻击载荷构造</strong>：蠕虫向 <code>fingerd</code> 发送精心构造的伪造参数：
+              <code class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-rose-600 dark:text-rose-400">finger "exploit-code  padding  new-return-address"</code>，注入代码直接在受害机器上启动具有 <strong>root 权限的 shell</strong> 并建立直连攻击者的 TCP 通道！</li>
+            <li><strong>震撼后果与历史遗产</strong>：一旦攻陷一台主机便自动扫描并攻击其他机器，短短数小时内瘫痪了约 <strong>6,000 台计算机（占当时整个互联网的 10%！）</strong>（详见 1989 年 6 月 <em>Communications of the ACM</em>）。蠕虫的年轻作者被起诉，美国国防部随即在 CMU 组建了全球首个计算机应急响应小组 <strong>CERT</strong>（至今仍设在 CMU）。</li>
+          </ul>
+        </div>
+
+        <!-- 5.2 1999 IM War & Phil Bucking Email (Slides 53-55) -->
+        <div id="sec-5-2" class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm scroll-mt-20">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">5.2 案例二：1999 年微软 vs AOL 即时通讯大战 (The IM War, Slides 53–55)</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200">July–Aug 1999 · 13+ Skirmishes</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p><strong>• 1999 年 7 月 (Slide 53)</strong>：微软发布 MSN Messenger，并让 MSN 客户端可以直接登录当时最热门的 AOL Instant Messaging (AIM) 服务器与 AIM 用户互通。</p>
+              <p><strong>• 1999 年 8 月 (Slide 54)</strong>：MSN 客户端突然神秘无法连接 AIM。AOL 修改服务端封禁 MSN，微软随即更新客户端绕过封禁——双方展开了<strong>至少 13 轮攻防拉锯战</strong>！</p>
+              <p><strong>• 匪夷所思的真相</strong>：AOL 发现了<strong>自家 AIM 客户端软件中的一个缓冲区溢出漏洞</strong>，竟然在服务端主动对每一个连上来的客户端实施栈溢出代码注入！该注入代码会读取客户端进程内存某特定地址处的 <strong>4 字节签名（4-byte signature）</strong> 回传给 AOL 服务器——若是正版 AIM 客户端则签名匹配放行，若是微软 MSN 客户端则露馅被拒！每当微软修改客户端伪造该 4 字节签名，AOL 就更换读取签名的内存偏移位置！</p>
+            </div>
+
+            <!-- Slide 55 Verbatim Email Card -->
+            <div class="lg:col-span-6 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 font-mono text-xs space-y-2">
+              <div class="border-b border-slate-300 dark:border-slate-700 pb-2 text-[11px] space-y-0.5 text-slate-600 dark:text-slate-300">
+                <div><strong>Date:</strong> Wed, 11 Aug 1999 11:30:57 -0700 (PDT)</div>
+                <div><strong>From:</strong> Phil Bucking &lt;philbucking@yahoo.com&gt;</div>
+                <div><strong>Subject:</strong> AOL exploiting buffer overrun bug in their own software!</div>
+                <div><strong>To:</strong> rms@pharlap.com (Richard M. Smith)</div>
+              </div>
+              <p class="font-sans text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic">
+                "Mr. Smith, I am writing you because I have discovered something that I think you might find interesting... It appears that the AIM client has a buffer overrun bug. By itself this might not be the end of the world, as MS surely has had its share. But AOL is now <strong>*exploiting their own buffer overrun bug*</strong> to help in its efforts to block MS Instant Messenger... Sincerely, Phil Bucking, Founder, Bucking Consulting"
+              </p>
+              <div class="p-2 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-sans font-bold text-xs">
+                🎭 戏剧性反转 (Slide 55)：后来调查查明，这封自称独立顾问的匿名举报邮件其实是从<strong>微软公司内部（within Microsoft）</strong>发出的！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.3 Aside: Worms and Viruses (Slide 56) -->
+        <div id="sec-5-3" class="space-y-4 scroll-mt-20">
+          <h3 class="text-xl font-bold text-slate-900 dark:text-white">5.3 概念辨析：蠕虫 (Worm) vs 病毒 (Virus) (Slide 56)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border-l-4 border-l-purple-500 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+              <h4 class="font-bold text-purple-700 dark:text-purple-400">🐛 Worm（蠕虫）</h4>
+              <ul class="list-disc pl-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
+                <li><strong>能够独立运行</strong>（Can run by itself），是一个完整独立的程序。</li>
+                <li>能够主动通过网络将<strong>自身完整可运行的副本</strong>传播到其他计算机（如 1988 Morris Worm）。</li>
+              </ul>
+            </div>
+            <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border-l-4 border-l-rose-500 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+              <h4 class="font-bold text-rose-700 dark:text-rose-400">🦠 Virus（病毒）</h4>
+              <ul class="list-disc pl-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
+                <li>将自身代码<strong>附着/寄生到其他宿主程序中</strong>（Adds itself to other programs）。</li>
+                <li><strong>不能独立运行</strong>（Does not run independently），依赖宿主程序被触发执行。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #5 -->
+        <details class="group rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 overflow-hidden">
+          <summary class="cursor-pointer px-5 py-3.5 font-bold text-sm text-purple-900 dark:text-purple-200 flex items-center justify-between select-none">
+            <span>📝 第 5 章随堂小测：蠕虫与病毒的本质区别 &amp; 1988 Morris Worm 漏洞函数</span>
+            <span class="text-xs font-normal text-purple-700 dark:text-purple-400 group-open:rotate-180 transition-transform">▼ 展开自测</span>
+          </summary>
+          <div class="px-5 pb-4 pt-2 space-y-2.5 border-t border-purple-100 dark:border-purple-900/50 text-xs sm:text-sm">
+            <p class="font-medium text-slate-800 dark:text-slate-200">根据 Slide 52 与 Slide 56，下列关于 1988 年初代互联网蠕虫及蠕虫/病毒定义的说法正确的是：</p>
+            <div class="space-y-2" id="mq-5">
+              <button onclick="checkMiniQuiz('mq-5', this, false, '恰恰相反！蠕虫（Worm）可以独立运行并传播完整副本，而病毒（Virus）必须寄生在其他宿主程序中，不能独立运行。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-purple-400 transition">A. 蠕虫必须寄生在其他可执行文件中且无法独立运行，而病毒可以独立运行</button>
+              <button onclick="checkMiniQuiz('mq-5', this, true, '回答正确！1988 年 Morris 蠕虫是一个能独立运行并自我传播的 Worm，它利用了 fingerd 守护进程中无边界检查的 gets() 缓冲区溢出漏洞，几小时内感染了约 6000 台主机并促成了 CMU CERT 的成立。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-purple-400 transition">B. 蠕虫可以独立运行并自我复制传播；1988 年初代互联网蠕虫利用了 <code>fingerd</code> 服务调用 <code>gets()</code> 的缓冲区溢出漏洞</button>
+              <button onclick="checkMiniQuiz('mq-5', this, false, 'AOL 利用自家 AIM 客户端的缓冲区溢出漏洞是为了检测 4 字节签名从而封禁微软 MSN 客户端，发生在 1999 年 IM 大战中。')" class="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-purple-400 transition">C. 1988 年蠕虫是由 AOL 编写用来检测 MSN 客户端 4 字节签名的</button>
+            </div>
+            <div id="mq-5-feedback" class="hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 6: Comprehensive Mastery Exam (12 Multi-Dimensional Questions)-->
+      <!-- ===================================================================== -->
+      <section id="sec-exam" class="space-y-6 scroll-mt-20 pb-16">
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 text-white p-6 sm:p-8 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="text-xs font-mono uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Final Assessment · 12 Questions</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold">🏆 综合通关测验（单选 · 判断 · 场景分析）</h2>
+              <p class="text-xs sm:text-sm text-indigo-100">全面检验 x86-64 虚拟内存布局、栈溢出字节推演、ROP 非对齐解码、Stack Canary、Union 位重解释与跨架构字节序。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 bg-slate-950/35 px-4 py-3 rounded-xl border border-white/15">
+              <div class="text-center px-2">
+                <div class="text-[11px] text-indigo-200">当前得分</div>
+                <div id="exam-score-text" class="text-xl font-mono font-extrabold">0 / 12</div>
+              </div>
+              <div class="h-8 w-px bg-white/20"></div>
+              <div class="text-center px-2">
+                <div class="text-[11px] text-indigo-200">已答进度</div>
+                <div id="exam-answered-text" class="text-xl font-mono font-extrabold">0 / 12</div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2 ml-2">
+                <button id="btn-filter-wrong" onclick="toggleWrongOnly()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 transition">仅看错题 (OFF)</button>
+                <button onclick="resetFinalExam()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/90 hover:bg-rose-500 text-white transition">重置测验</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="exam-questions-container" class="space-y-5">
+          <!-- 12 questions dynamically rendered by JS -->
+        </div>
+      </section>
+
+    <!-- AUTHOR_ATTRIBUTION_BOTTOM -->
+      <div class="pt-6 pb-10 mt-8 border-t border-slate-200 dark:border-slate-800 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+        <div class="font-medium text-slate-700 dark:text-slate-200">
+          作者：张凯 复旦大学 <a href="mailto:zhangk@fudan.edu.cn" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">zhangk@fudan.edu.cn</a>，<a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 hover:underline font-mono">kay21s.github.io</a>
+        </div>
+        <div class="pt-1"><a href="index.html" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">← 返回《计算机系统基础（一学期）》课程总首页</a></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal for Original PPT Images -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-8 cursor-zoom-out">
+    <div class="max-w-5xl w-full flex flex-col items-center gap-4" onclick="event.stopPropagation()">
+      <div class="w-full flex items-center justify-between text-white">
+        <span id="lightbox-caption" class="text-xs sm:text-sm font-medium text-slate-200">图片预览</span>
+        <button onclick="closeLightbox()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">✕ 关闭 (Esc)</button>
+      </div>
+      <div class="bg-slate-900 border border-slate-700 p-4 rounded-2xl shadow-2xl max-h-[80vh] overflow-auto w-full flex justify-center">
+        <img id="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="PPT 原图放大预览" class="max-w-full max-h-[72vh] object-contain rounded" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. Safe Storage, Theme, Sidebar, Mastery Progress & Lightbox
+       ========================================================================= */
+    const STORAGE_PREFIX = 'ics_3_5_adv_';
+    function safeGetStorage(key, fallback) {
+      try {
+        const v = localStorage.getItem(STORAGE_PREFIX + key);
+        return v !== null ? JSON.parse(v) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    function initTheme() {
+      const saved = safeGetStorage('theme', null);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (saved === null && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      safeSetStorage('theme', isDark ? 'dark' : 'light');
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('toc-sidebar');
+      if (!sb) return;
+      if (window.innerWidth < 768) {
+        sb.classList.toggle('hidden');
+        sb.classList.toggle('fixed');
+        sb.classList.toggle('z-30');
+        sb.classList.toggle('left-0');
+        sb.classList.toggle('shadow-2xl');
+      } else {
+        sb.classList.toggle('md:block');
+        sb.classList.toggle('md:hidden');
+      }
+    }
+
+    function toggleTocGroup(id) {
+      const el = document.getElementById(id);
+      const arrow = document.getElementById(id + '-arrow');
+      if (!el) return;
+      const hidden = el.classList.toggle('hidden');
+      if (arrow) arrow.style.transform = hidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    const ALL_CHAPTERS = ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6'];
+    let masteryState = safeGetStorage('mastery', {});
+
+    function toggleMastery(chKey, checked) {
+      masteryState[chKey] = !!checked;
+      safeSetStorage('mastery', masteryState);
+      syncMasteryUI();
+    }
+
+    function syncMasteryUI() {
+      let count = 0;
+      ALL_CHAPTERS.forEach(function(ch) {
+        const done = !!masteryState[ch];
+        if (done) count++;
+        document.querySelectorAll('input[data-mastery="' + ch + '"]').forEach(function(cb) {
+          cb.checked = done;
+        });
+      });
+      const pct = Math.round((count / ALL_CHAPTERS.length) * 100);
+      const gBar = document.getElementById('global-progress-bar');
+      const gTxt = document.getElementById('global-progress-text');
+      const sBar = document.getElementById('sidebar-progress-bar');
+      const sPct = document.getElementById('sidebar-progress-pct');
+      if (gBar) gBar.style.width = pct + '%';
+      if (gTxt) gTxt.textContent = count + '/' + ALL_CHAPTERS.length;
+      if (sBar) sBar.style.width = pct + '%';
+      if (sPct) sPct.textContent = pct + '%';
+    }
+
+    function openLightbox(src, caption) {
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!modal || !img) return;
+      img.src = src;
+      if (cap) cap.textContent = caption || 'PPT 原始配图预览';
+      modal.classList.remove('hidden');
+    }
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    /* Inline Chapter Mini-Quiz Handler */
+    function checkMiniQuiz(quizId, btnEl, isCorrect, explanation) {
+      const wrap = document.getElementById(quizId);
+      const fb = document.getElementById(quizId + '-feedback');
+      if (!wrap || !fb) return;
+      wrap.querySelectorAll('button').forEach(function(b) {
+        b.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40', 'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40');
+      });
+      if (isCorrect) {
+        btnEl.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+        fb.className = 'p-3 rounded-lg text-xs leading-relaxed bg-emerald-100/80 dark:bg-emerald-900/40 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700';
+        fb.innerHTML = '<strong>✅ 回答正确！</strong> ' + explanation;
+      } else {
+        btnEl.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/40');
+        fb.className = 'p-3 rounded-lg text-xs leading-relaxed bg-rose-100/80 dark:bg-rose-900/40 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-700';
+        fb.innerHTML = '<strong>❌ 再想想：</strong> ' + explanation;
+      }
+    }
+
+    /* =========================================================================
+       2. Interactive Visualization #1: x86-64 Virtual Memory & Runaway Stack
+       ========================================================================= */
+    const VM_SYMBOLS = {
+      local: {
+        code: 'int local = 0;',
+        seg: 'Stack (运行时栈)',
+        badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
+        addr: '0x00007ffe4d3be87c',
+        size: '4 Bytes',
+        y: 46,
+        label: 'local (Stack)',
+        desc: '位于 main() 栈帧中，靠近 47 位用户态最高地址 0x7fffffffffff。栈向低地址增长，Linux 默认栈大小限制为 8 MB。'
+      },
+      p1: {
+        code: 'p1 = malloc(1L << 28);',
+        seg: 'mmap Heap (高地址映射区)',
+        badgeClass: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
+        addr: '0x00007f7262a1e010',
+        size: '256 MB (2^28 B)',
+        y: 145,
+        label: 'p1 (256MB mmap)',
+        desc: '申请 256 MB 超过 glibc 的 MMAP_THRESHOLD，分配器直接调用 mmap() 将其映射在靠近共享库（Shared Libraries）的高地址区 0x7f72...。'
+      },
+      p3: {
+        code: 'p3 = malloc(1L << 32);',
+        seg: 'mmap Heap (高地址映射区)',
+        badgeClass: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
+        addr: '0x00007f7162a1d010',
+        size: '4 GB (2^32 B)',
+        y: 168,
+        label: 'p3 (4GB mmap)',
+        desc: '申请 4 GB 超大内存块，同样由 mmap() 在高地址映射区分配，位于 p1 下方约 4 GB 处（0x7f7262a1e010 - 0x100001000 = 0x7f7162a1d010）！'
+      },
+      p4: {
+        code: 'p4 = malloc(1L << 8);',
+        seg: 'Heap (传统 brk 堆)',
+        badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
+        addr: '0x000000008359d120',
+        size: '256 Bytes',
+        y: 238,
+        label: 'p4 (brk Heap)',
+        desc: '第二次 256 B 小块动态分配，紧随 p2 (0x8359d010) 向高地址增长 0x110 (272) 字节（含 16 字节 allocator chunk header）。'
+      },
+      p2: {
+        code: 'p2 = malloc(1L << 8);',
+        seg: 'Heap (传统 brk 堆)',
+        badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
+        addr: '0x000000008359d010',
+        size: '256 Bytes',
+        y: 254,
+        label: 'p2 (brk Heap)',
+        desc: '第一次 256 B 小块动态分配，由 brk/sbrk 系统调用在静态数据段（big_array 结束位置）上方开辟并向高地址扩展。'
+      },
+      big_array: {
+        code: 'char big_array[1L << 24];',
+        seg: 'Data (.bss 静态数据段)',
+        badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+        addr: '0x0000000080601060',
+        size: '16 MB (2^24 B)',
+        y: 296,
+        label: 'big_array (Data)',
+        desc: '未初始化全局大数组，存放在 Data (.bss) 段，紧接在 2 GB 的 huge_array (0x00601060 + 0x80000000 = 0x80601060) 之后！'
+      },
+      huge_array: {
+        code: 'char huge_array[1L << 31];',
+        seg: 'Data (.bss 静态数据段)',
+        badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
+        addr: '0x0000000000601060',
+        size: '2 GB (2^31 B)',
+        y: 315,
+        label: 'huge_array (Data)',
+        desc: '2 GB 的全局静态数组，起始于 0x00601060，占据了 0x00601060 至 0x80601060 的静态数据段虚拟地址空间。'
+      },
+      main: {
+        code: 'int main() { ... }',
+        seg: 'Text (只读代码段)',
+        badgeClass: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
+        addr: '0x000000000040060c',
+        size: 'Executable Code',
+        y: 355,
+        label: 'main() (Text)',
+        desc: '主函数机器指令入口，位于 0x400000 起始的只读可执行 .text 段中，任何向该区域的写操作都会触发段错误。'
+      },
+      useless: {
+        code: 'int useless() { return 0; }',
+        seg: 'Text (只读代码段)',
+        badgeClass: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
+        addr: '0x0000000000400590',
+        size: 'Executable Code',
+        y: 370,
+        label: 'useless() (Text)',
+        desc: '定义在 main 之前的函数，机器码同样位于只读 .text 代码段（地址 0x400590 略低于 main 的 0x40060c）。'
+      }
+    };
+
+    function switchMemTab(tab) {
+      const pLayout = document.getElementById('mem-panel-layout');
+      const pRun = document.getElementById('mem-panel-runaway');
+      const bLayout = document.getElementById('mem-tab-layout');
+      const bRun = document.getElementById('mem-tab-runaway');
+      if (tab === 'layout') {
+        pLayout.classList.remove('hidden');
+        pRun.classList.add('hidden');
+        bLayout.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm';
+        bRun.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25';
+      } else {
+        pLayout.classList.add('hidden');
+        pRun.classList.remove('hidden');
+        bRun.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm';
+        bLayout.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25';
+      }
+    }
+
+    function selectVmSym(key) {
+      const info = VM_SYMBOLS[key];
+      if (!info) return;
+      const ptr = document.getElementById('vm-pointer');
+      const ptrLbl = document.getElementById('vm-pointer-label');
+      if (ptr) ptr.setAttribute('transform', 'translate(372, ' + info.y + ')');
+      if (ptrLbl) ptrLbl.textContent = info.label;
+
+      document.getElementById('vm-detail-name').textContent = info.code;
+      const segEl = document.getElementById('vm-detail-seg');
+      segEl.textContent = info.seg;
+      segEl.className = 'px-2 py-0.5 rounded text-xs font-bold ' + info.badgeClass;
+      document.getElementById('vm-detail-addr').textContent = info.addr;
+      document.getElementById('vm-detail-size').textContent = info.size;
+      document.getElementById('vm-detail-desc').textContent = info.desc;
+
+      document.querySelectorAll('.vm-btn').forEach(function(btn) {
+        if (btn.getAttribute('data-sym') === key) {
+          btn.className = 'vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'vm-btn px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100';
+        }
+      });
+    }
+
+    function updateRunawaySim(val) {
+      const x = parseInt(val, 10);
+      const frames = 68 - x; // x=67 -> frame 1; x=2 -> frame 66; x=1 -> frame 67 (crash)
+      const usedKiB = frames * 128.015625;
+      const low32 = (0x18aba930 - (frames - 1) * 0x20010) >>> 0;
+      const hexAddr = '0x7ffd' + low32.toString(16).padStart(8, '0');
+
+      document.getElementById('runaway-x-label').textContent = 'x = ' + x + ' (累计压栈 ' + frames + ' 层)';
+      document.getElementById('runaway-used-text').textContent = usedKiB.toFixed(1) + ' KiB / 8192 KiB';
+      document.getElementById('runaway-addr-text').textContent = hexAddr;
+
+      const pct = Math.min(100, (usedKiB / 8192) * 100);
+      const bar = document.getElementById('runaway-bar');
+      const box = document.getElementById('runaway-status-box');
+      const stTxt = document.getElementById('runaway-status-text');
+      const stSub = document.getElementById('runaway-status-sub');
+
+      bar.style.width = pct.toFixed(1) + '%';
+      if (x <= 1) {
+        bar.className = 'h-full bg-rose-600 transition-all duration-200';
+        box.className = 'p-3.5 rounded-xl bg-rose-100 dark:bg-rose-950/60 border-2 border-rose-500';
+        stTxt.className = 'text-base font-bold text-rose-700 dark:text-rose-300 mt-1';
+        stTxt.textContent = '💥 Segmentation fault (core dumped)';
+        stSub.textContent = 'Slide 06 实测：打印完 x = 2 后递归进入 x = 1 时触碰栈保护页崩溃！';
+      } else if (usedKiB >= 7000) {
+        bar.className = 'h-full bg-amber-500 transition-all duration-200';
+        box.className = 'p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700';
+        stTxt.className = 'text-base font-bold text-amber-700 dark:text-amber-300 mt-1';
+        stTxt.textContent = '⚠️ 逼近 8MB 栈极限警戒线';
+        stSub.textContent = '再递归 ' + (x - 1) + ' 层即将触发 SIGSEGV 段错误';
+      } else {
+        bar.className = 'h-full bg-emerald-500 transition-all duration-200';
+        box.className = 'p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800';
+        stTxt.className = 'text-base font-bold text-emerald-700 dark:text-emerald-300 mt-1';
+        stTxt.textContent = '✅ 正常运行 (Stack OK)';
+        stSub.textContent = '距离 x = 1 栈崩溃还有 ' + (x - 1) + ' 层递归调用';
+      }
+    }
+
+    function stepRunaway(delta) {
+      const slider = document.getElementById('runaway-slider');
+      const next = Math.max(1, Math.min(67, parseInt(slider.value, 10) + delta));
+      slider.value = next;
+      updateRunawaySim(next);
+    }
+
+    /* =========================================================================
+       3. Interactive Visualization #2: Byte-Level Stack Overflow, ROP & Canary
+       ========================================================================= */
+    let ovState = {
+      scenario: 'safe23',
+      canaryEnabled: false,
+      step: 0,
+      bytes: [], // 40 bytes (+0 to +39)
+      origCanary: [0x00, 0x3a, 0x9c, 0x71, 0xe5, 0x42, 0x8b, 0xd4],
+      origRet: [0xf6, 0x06, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00],
+      origCaller: [0x80, 0xab, 0xff, 0xff, 0xff, 0x07, 0x00, 0x00],
+      writtenCount: 24
+    };
+
+    function initBaseStack(withCanary) {
+      const arr = new Array(40).fill(0x00);
+      // Fill unused bytes with 0x00 (or canary at +8..+15 if enabled)
+      if (withCanary) {
+        for (let i = 0; i < 8; i++) arr[8 + i] = ovState.origCanary[i];
+      }
+      for (let i = 0; i < 8; i++) arr[24 + i] = ovState.origRet[i];
+      for (let i = 0; i < 8; i++) arr[32 + i] = ovState.origCaller[i];
+      return arr;
+    }
+
+    function loadOverflowScenario(sc) {
+      ovState.scenario = sc;
+      ovState.step = 0;
+      ovState.canaryEnabled = (sc === 'canary');
+      const stack = initBaseStack(ovState.canaryEnabled);
+      const inp = document.getElementById('ov-custom-input');
+
+      ['safe23', 'crash24', 'smash', 'rop', 'canary'].forEach(function(k) {
+        const b = document.getElementById('sc-btn-' + k);
+        if (!b) return;
+        b.className = (k === sc)
+          ? 'px-2.5 py-1 rounded text-xs font-bold bg-white text-rose-700 shadow-sm'
+          : 'px-2.5 py-1 rounded text-xs font-bold bg-white/15 hover:bg-white/25 text-white';
+      });
+
+      if (sc === 'safe23') {
+        const s = '01234567890123456789012';
+        if (inp) inp.value = s;
+        for (let i = 0; i < s.length; i++) stack[i] = s.charCodeAt(i);
+        stack[s.length] = 0x00;
+        ovState.writtenCount = 24;
+      } else if (sc === 'crash24') {
+        const s = '012345678901234567890123';
+        if (inp) inp.value = s;
+        for (let i = 0; i < s.length; i++) stack[i] = s.charCodeAt(i);
+        stack[s.length] = 0x00; // overwrites offset 24 (0xf6 -> 0x00)!
+        ovState.writtenCount = 25;
+      } else if (sc === 'smash') {
+        if (inp) inp.value = '[Hex Exploit] 24B pad + 0x4006fb (<smash>)';
+        const s = '012345678901234567890123';
+        for (let i = 0; i < 24; i++) stack[i] = s.charCodeAt(i);
+        const target = [0xfb, 0x06, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00];
+        for (let i = 0; i < 8; i++) stack[24 + i] = target[i];
+        ovState.writtenCount = 32;
+      } else if (sc === 'rop') {
+        if (inp) inp.value = '[ROP Chain] 24B pad + 0x4004d4 (Gadget1) + 0x4004dc (Gadget2)';
+        const s = '012345678901234567890123';
+        for (let i = 0; i < 24; i++) stack[i] = s.charCodeAt(i);
+        const g1 = [0xd4, 0x04, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00]; // 0x4004d4: lea (%rdi,%rdx,1),%rax; retq
+        const g2 = [0xdc, 0x04, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00]; // 0x4004dc: movq %rax,%rdi; retq
+        for (let i = 0; i < 8; i++) stack[24 + i] = g1[i];
+        for (let i = 0; i < 8; i++) stack[32 + i] = g2[i];
+        ovState.writtenCount = 40;
+      } else if (sc === 'canary') {
+        const s = '01234567'; // 8 chars + '\0' = 9th byte corrupts Canary[0] at offset +8!
+        if (inp) inp.value = s;
+        for (let i = 0; i < s.length; i++) stack[i] = s.charCodeAt(i);
+        stack[s.length] = 0x00; // corrupts offset 8 (Wait: origCanary[0] let's make non-zero 0x5a or overwrite +8/+9 so corruption is vivid!)
+        // Wait: if s = '012345678', offset 8 becomes '8' (0x38 != 0x00), or even for '01234567', let's set origCanary[0]=0x00 and s='012345678' or origCanary=[0x7a,0x3a,...] so '01234567'+'\0' visibly changes 0x7a -> 0x00 just like Slide 34 "./bufdemo-sp: 01234567 -> stack smashing detected"!
+        ovState.origCanary[0] = 0x5c;
+        for (let i = 1; i < 8; i++) stack[8 + i] = ovState.origCanary[i];
+        stack[8] = 0x00; // 9th byte '\0' overwrites Canary LSB 0x5c -> 0x00!
+        ovState.writtenCount = 9;
+      }
+      ovState.bytes = stack;
+      renderOverflowView();
+    }
+
+    function applyCustomAsciiInput(str) {
+      ovState.step = 0;
+      const stack = initBaseStack(ovState.canaryEnabled);
+      if (ovState.canaryEnabled) ovState.origCanary[0] = 0x5c;
+      if (ovState.canaryEnabled) stack[8] = 0x5c;
+      const maxLen = Math.min(str.length, 39);
+      for (let i = 0; i < maxLen; i++) {
+        stack[i] = str.charCodeAt(i) & 0xff;
+      }
+      stack[maxLen] = 0x00; // gets() trailing '\0'
+      ovState.writtenCount = maxLen + 1;
+      ovState.bytes = stack;
+      renderOverflowView();
+    }
+
+    function readHex64LE(offset) {
+      let s = '0x';
+      for (let i = 7; i >= 0; i--) {
+        s += ovState.bytes[offset + i].toString(16).padStart(2, '0');
+      }
+      return s;
+    }
+
+    function isCanaryIntact() {
+      for (let i = 0; i < 8; i++) {
+        if (ovState.bytes[8 + i] !== ovState.origCanary[i]) return false;
+      }
+      return true;
+    }
+
+    function stepOverflowExec() {
+      const maxStep = (ovState.scenario === 'rop') ? 3 : 2;
+      if (ovState.step < maxStep) {
+        ovState.step++;
+      } else {
+        ovState.step = 0;
+      }
+      renderOverflowView();
+    }
+
+    function resetOverflowExec() {
+      ovState.step = 0;
+      renderOverflowView();
+    }
+
+    function renderOverflowView() {
+      document.getElementById('ov-byte-count').textContent = 'gets() 共写入 ' + ovState.writtenCount + ' Bytes (含末尾 \\0)';
+      const rspEl = document.getElementById('ov-reg-rsp');
+      const ripEl = document.getElementById('ov-reg-rip');
+      const banner = document.getElementById('ov-step-banner');
+      const retAddr = readHex64LE(24);
+      const g2Addr = readHex64LE(32);
+
+      let activeRow = -1; // 0..4 (0 is +0..+7, 3 is +24..+31, 4 is +32..+39)
+      if (ovState.step === 0) {
+        rspEl.textContent = '0x7fffffffe3e0 (%rsp)';
+        ripEl.textContent = '0x0000004006db <after gets>';
+        activeRow = 0;
+        if (ovState.canaryEnabled) {
+          const ok = isCanaryIntact();
+          banner.innerHTML = '<strong>阶段 1/3（gets 写入完成，开启 Stack Canary）：</strong> <code>buf[0..3]</code> 位于 <code>%rsp+0..3</code>，随机金丝雀置于 <code>8(%rsp)</code>。当前 Canary 状态：' +
+            (ok ? '<span class="text-emerald-600 font-bold">完好无损</span>（输入 ≤ 7 字符）' : '<span class="text-rose-600 font-bold">已被篡改！</span>（第 9 字节 <code>0x00</code> 覆写了 Canary 最低字节 <code>0x5c → 0x00</code>）。点击【单步执行指令】查看函数出口校验！');
+        } else {
+          banner.innerHTML = '<strong>阶段 1（gets 写入完成）：</strong> 栈帧总长 24 字节（<code>buf[4]</code> + 20B unused）。当前偏移 <code>+24..+31</code> 处的 8 字节返回地址槽位值为 <code>' + retAddr + '</code>。点击【单步执行指令 ▶】观察 <code>add $24,%rsp</code> 与 <code>retq</code>！';
+        }
+      } else if (ovState.step === 1) {
+        if (ovState.canaryEnabled) {
+          activeRow = 1;
+          rspEl.textContent = '0x7fffffffe3e0';
+          const ok = isCanaryIntact();
+          if (ok) {
+            ripEl.textContent = '0x000000400761 <je 400768 (OK)>';
+            banner.innerHTML = '<strong>阶段 2/3（Canary 校验通过 ✅）：</strong> 执行 <code>mov 0x8(%rsp), %rax; xor %fs:0x28, %rax</code>，结果为 0（ZF=1），安全跳过 <code>__stack_chk_fail</code>，即将正常返回！';
+          } else {
+            ripEl.textContent = '0x000000400763 <call __stack_chk_fail>';
+            banner.innerHTML = '<strong>阶段 2/3（Canary 校验失败 🚨 拦截成功！）：</strong> <code>xor %fs:0x28, %rax != 0</code>！CPU 直接跳转 <code>__stack_chk_fail</code> 输出 <code>*** stack smashing detected ***</code> 并中止进程，<strong>根本不给攻击者执行 <code>retq</code> 的机会！</strong>';
+          }
+        } else {
+          activeRow = 3;
+          rspEl.textContent = '0x7fffffffe3f8 (%rsp+24)';
+          ripEl.textContent = '0x0000004006e7 <retq>';
+          banner.innerHTML = '<strong>阶段 2（栈帧回收 <code>add $24, %rsp</code>）：</strong> <code>%rsp</code> 上移 24 字节指向返回地址槽位（<code>' + retAddr + '</code>）。下一条指令 <code>retq</code> 将弹出该 8 字节送入 <code>%rip</code>！';
+        }
+      } else if (ovState.step === 2) {
+        if (ovState.canaryEnabled && !isCanaryIntact()) {
+          activeRow = 1;
+          rspEl.textContent = 'ABORTED (SIGABRT)';
+          ripEl.textContent = '0x000000400580 <__stack_chk_fail@plt>';
+          banner.innerHTML = '<strong>进程已安全终止：</strong> Stack Canary 成功阻断了栈破坏与 ROP 攻击链！';
+        } else {
+          activeRow = 3;
+          rspEl.textContent = '0x7fffffffe400 (%rsp+32)';
+          ripEl.textContent = retAddr;
+          if (retAddr === '0x00000000004006f6') {
+            banner.innerHTML = '<strong>阶段 3（<code>retq</code> 正常返回 ✅）：</strong> <code>%rip ← 0x4006f6</code>，精准回到 <code>call_echo</code> 中的下一条指令，尽管 <code>buf[4]</code> 发生了越界，但未破坏返回地址！';
+          } else if (retAddr === '0x00000000004006fb') {
+            banner.innerHTML = '<strong>阶段 3（Stack Smashing 劫持成功 🎯）：</strong> <code>%rip ← 0x4006fb &lt;smash&gt;</code>！程序控制流被劫持到原本从未调用的 <code>smash()</code>，打印 <code>"I\'ve been smashed!"</code>！';
+          } else if (retAddr === '0x00000000004004d4' && ovState.scenario === 'rop') {
+            banner.innerHTML = '<strong>阶段 3/4（ROP Gadget #1 触发 ⚡）：</strong> <code>retq</code> 弹出 <code>0x4004d4</code>（<code>ab_plus_c</code> 尾部），执行 <code>lea (%rdi,%rdx,1), %rax</code> 完成 <code>%rax ← %rdi + %rdx</code>，紧接着遇到 <code>0xc3 (retq)</code>！再点一次【单步执行指令 ▶】串联 Gadget #2！';
+          } else {
+            banner.innerHTML = '<strong>阶段 3（控制流崩溃 💥 Segmentation Fault）：</strong> <code>retq</code> 跳转到被破坏的非法/错位地址 <code>' + retAddr + '</code>，触发段错误崩溃（Slide 17）！';
+          }
+        }
+      } else if (ovState.step === 3 && ovState.scenario === 'rop') {
+        activeRow = 4;
+        rspEl.textContent = '0x7fffffffe408 (%rsp+40)';
+        ripEl.textContent = g2Addr + ' <setval+3: movq %rax,%rdi; retq>';
+        banner.innerHTML = '<strong>阶段 4/4（ROP Gadget #2 错位字节码接力成功 🔥）：</strong> Gadget #1 末尾的 <code>retq</code> 自动从 <code>%rsp+32</code> 弹出 <code>0x4004dc</code>（切入 <code>movl $0xc78948d4,(%rdi)</code> 中间字节 <code>48 89 c7 c3</code>），成功执行 <code>movq %rax, %rdi</code>！无需向栈注入任何机器码即完成任意计算链！';
+      }
+
+      // Render 5 rows from top (+32..+39) down to bottom (+0..+7)
+      const grid = document.getElementById('ov-stack-grid');
+      const rowsMeta = [
+        { base: 32, title: ovState.scenario === 'rop' ? 'ROP Gadget #2 槽位 (+32..+39)' : 'call_echo 调用者栈帧 (+32..+39)', tagClass: 'bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200' },
+        { base: 24, title: 'Return Address 返回地址 (+24..+31)', tagClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200' },
+        { base: 16, title: 'Unused Padding 未使用填充 (+16..+23)', tagClass: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+        { base: 8,  title: ovState.canaryEnabled ? '🐤 Stack Canary 金丝雀 8(%rsp) (+8..+15)' : 'Unused Padding 未使用填充 (+8..+15)', tagClass: ovState.canaryEnabled ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+        { base: 0,  title: 'buf[0..3] (+0..+3) & Padding (+4..+7)', tagClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' }
+      ];
+
+      let html = '';
+      rowsMeta.forEach(function(rm) {
+        const rowIndex = rm.base / 8;
+        const isAct = (rowIndex === activeRow);
+        html += '<div class="p-2.5 rounded-xl border transition ' + (isAct ? 'border-rose-500 ring-2 ring-rose-400/40 bg-rose-50/40 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40') + '">';
+        html += '<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">';
+        html += '<span class="px-2 py-0.5 rounded text-[11px] font-sans font-bold ' + rm.tagClass + '">' + rm.title + '</span>';
+        html += '<span class="text-[11px] text-slate-500">64-bit LE: <strong class="text-slate-800 dark:text-slate-200">' + readHex64LE(rm.base) + '</strong></span>';
+        html += '</div>';
+        html += '<div class="grid grid-cols-8 gap-1.5 text-center">';
+        // Display high byte (+7) on left to low byte (+0) on right, matching CS:APP Slide 15-21!
+        for (let j = 7; j >= 0; j--) {
+          const idx = rm.base + j;
+          const bVal = ovState.bytes[idx];
+          const hex = bVal.toString(16).padStart(2, '0').toUpperCase();
+          const asc = (bVal >= 32 && bVal <= 126) ? "'" + String.fromCharCode(bVal) + "'" : (bVal === 0 ? '\\0' : '·');
+          const touched = idx < ovState.writtenCount;
+          let cellStyle = 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700';
+          if (idx < 4) {
+            cellStyle = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700';
+          } else if (ovState.canaryEnabled && idx >= 8 && idx < 16) {
+            const corrupted = (bVal !== ovState.origCanary[idx - 8]);
+            cellStyle = corrupted
+              ? 'bg-rose-600 text-white border-rose-700 font-bold'
+              : 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700';
+          } else if (idx >= 24 && idx < 32 && touched) {
+            cellStyle = 'bg-rose-600 text-white border-rose-700 font-bold';
+          } else if (idx >= 32 && touched) {
+            cellStyle = 'bg-purple-600 text-white border-purple-700 font-bold';
+          } else if (touched) {
+            cellStyle = 'bg-amber-100/80 dark:bg-amber-900/40 border-amber-300 dark:border-amber-700';
+          }
+          html += '<div class="byte-cell p-1.5 rounded-lg border ' + cellStyle + '">';
+          html += '<div class="text-[9px] opacity-65">+' + idx + '</div>';
+          html += '<div class="text-xs font-bold">' + hex + '</div>';
+          html += '<div class="text-[10px] opacity-75">' + asc + '</div>';
+          html += '</div>';
+        }
+        html += '</div></div>';
+      });
+      grid.innerHTML = html;
+    }
+
+    /* =========================================================================
+       4. Interactive Visualization #3: Union IEEE 754 Bit Flipper & Endianness
+       ========================================================================= */
+    const unionBuf = new ArrayBuffer(4);
+    const unionView = new DataView(unionBuf);
+
+    function switchUnionTab(tab) {
+      const pf = document.getElementById('upanel-float');
+      const pe = document.getElementById('upanel-endian');
+      const bf = document.getElementById('utab-float');
+      const be = document.getElementById('utab-endian');
+      if (tab === 'float') {
+        pf.classList.remove('hidden');
+        pe.classList.add('hidden');
+        bf.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm';
+        be.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25';
+      } else {
+        pf.classList.add('hidden');
+        pe.classList.remove('hidden');
+        be.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm';
+        bf.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 text-white hover:bg-white/25';
+      }
+    }
+
+    function setUnionFloat(val) {
+      const num = parseFloat(val);
+      unionView.setFloat32(0, isNaN(num) ? 0 : num, true);
+      renderUnionFloatUI();
+    }
+
+    function setUnionBits(u32) {
+      unionView.setUint32(0, u32 >>> 0, true);
+      const f = unionView.getFloat32(0, true);
+      const inp = document.getElementById('uf-input');
+      if (inp && isFinite(f)) inp.value = Number(f.toPrecision(7));
+      renderUnionFloatUI();
+    }
+
+    function flipUnionBit(bitIdx) {
+      const cur = unionView.getUint32(0, true);
+      const next = (cur ^ (1 << bitIdx)) >>> 0;
+      setUnionBits(next);
+    }
+
+    function renderUnionFloatUI() {
+      const u = unionView.getUint32(0, true);
+      const f = unionView.getFloat32(0, true);
+      document.getElementById('uf-hex').textContent = 'Hex: 0x' + u.toString(16).padStart(8, '0');
+      document.getElementById('uf-val-f').textContent = isNaN(f) ? 'NaN' : (isFinite(f) ? f.toFixed(6) : String(f));
+      document.getElementById('uf-val-u').textContent = String(u);
+
+      // C (unsigned int)f behavior (for 0 <= f < 2^32, truncates toward zero)
+      let castU = 'Undefined (Out of range / Negative)';
+      if (isFinite(f) && f >= 0 && f < 4294967296) {
+        castU = String(Math.trunc(f) >>> 0);
+      }
+      document.getElementById('uf-cast-u').textContent = castU;
+      // C (float)u rounds uint32 to single-precision float!
+      document.getElementById('uf-cast-f').textContent = Math.fround(u).toFixed(6);
+
+      const grid = document.getElementById('uf-bit-grid');
+      let html = '';
+      for (let b = 31; b >= 0; b--) {
+        const bit = (u >>> b) & 1;
+        let color = 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700';
+        if (b === 31) {
+          color = 'bg-rose-100 text-rose-900 dark:bg-rose-900/60 dark:text-rose-200 border-rose-300 dark:border-rose-700';
+        } else if (b >= 23) {
+          color = 'bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 border-amber-300 dark:border-amber-700';
+        }
+        if (bit === 1) {
+          color += ' font-extrabold ring-1 ring-indigo-500/40';
+        } else {
+          color += ' opacity-75';
+        }
+        html += '<button onclick="flipUnionBit(' + b + ')" class="bit-btn py-1.5 rounded border text-center ' + color + '" title="Bit ' + b + ' (点击翻转)">';
+        html += '<div class="text-[9px] opacity-60">' + b + '</div>';
+        html += '<div class="text-xs">' + bit + '</div>';
+        html += '</button>';
+      }
+      grid.innerHTML = html;
+    }
+
+    /* Subpanel B: union dw Endianness Explorer (Slides 44-48) */
+    let endianArch = 'ia32';
+    const DW_PRESETS = [
+      [0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7],
+      [0x10, 0x32, 0x54, 0x76, 0x98, 0xba, 0xdc, 0xfe],
+      [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08]
+    ];
+    let dwPresetIdx = 0;
+
+    function setEndianArch(arch) {
+      endianArch = arch;
+      ['ia32', 'sun', 'x64'].forEach(function(a) {
+        const btn = document.getElementById('arch-' + a);
+        if (!btn) return;
+        btn.className = (a === arch)
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100';
+      });
+      renderEndiannessLab();
+    }
+
+    function randomizeDwBytes() {
+      dwPresetIdx = (dwPresetIdx + 1) % DW_PRESETS.length;
+      renderEndiannessLab();
+    }
+
+    function fmtHex(bytesArr, isLittle) {
+      const seq = isLittle ? bytesArr.slice().reverse() : bytesArr.slice();
+      return '0x' + seq.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
+
+    function renderEndiannessLab() {
+      const c = DW_PRESETS[dwPresetIdx];
+      const isLE = (endianArch !== 'sun');
+      const is64 = (endianArch === 'x64');
+
+      const shorts = [
+        fmtHex([c[0], c[1]], isLE),
+        fmtHex([c[2], c[3]], isLE),
+        fmtHex([c[4], c[5]], isLE),
+        fmtHex([c[6], c[7]], isLE)
+      ];
+      const ints = [
+        fmtHex([c[0], c[1], c[2], c[3]], isLE),
+        fmtHex([c[4], c[5], c[6], c[7]], isLE)
+      ];
+      const longVal = is64
+        ? fmtHex([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]], isLE)
+        : fmtHex([c[0], c[1], c[2], c[3]], isLE);
+
+      const archTitle = endianArch === 'ia32' ? 'IA32 (Little Endian, 32-bit long)' : (endianArch === 'sun' ? 'Sun SPARC (Big Endian, 32-bit long)' : 'x86-64 (Little Endian, 64-bit long)');
+      const outText =
+        '/* Output on ' + archTitle + ' */\n' +
+        'Characters 0-7 == [' + c.map(function(b){ return '0x' + b.toString(16).padStart(2, '0'); }).join(',') + ']\n' +
+        'Shorts     0-3 == [' + shorts.join(',') + ']\n' +
+        'Ints       0-1 == [' + ints.join(',') + ']\n' +
+        'Long       0   == [' + longVal + ']';
+      document.getElementById('endian-console-out').textContent = outText;
+
+      // Render SVG showing c[0..7], s[0..3], i[0..1], l[0] with LSB/MSB markers
+      let svg = '<text x="20" y="20" class="fill-slate-500 font-mono" font-size="11">Memory addresses growing → (' + archTitle + ')</text>';
+      for (let idx = 0; idx < 8; idx++) {
+        const x = 20 + idx * 80;
+        svg += '<rect x="' + x + '" y="30" width="74" height="34" rx="5" fill="#0f172a" stroke="#334155"/>';
+        svg += '<text x="' + (x + 37) + '" y="45" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9.5">c[' + idx + ']</text>';
+        svg += '<text x="' + (x + 37) + '" y="59" text-anchor="middle" fill="#34d399" font-family="monospace" font-weight="bold" font-size="12">0x' + c[idx].toString(16).padStart(2, '0') + '</text>';
+      }
+      // Shorts row
+      for (let s = 0; s < 4; s++) {
+        const x = 20 + s * 160;
+        svg += '<rect x="' + x + '" y="72" width="154" height="30" rx="5" fill="#e0e7ff" stroke="#6366f1"/>';
+        svg += '<text x="' + (x + 77) + '" y="91" text-anchor="middle" fill="#312e81" font-family="monospace" font-weight="bold" font-size="11">s[' + s + '] = ' + shorts[s] + '</text>';
+      }
+      // Ints row
+      for (let k = 0; k < 2; k++) {
+        const x = 20 + k * 320;
+        const leftRole = isLE ? 'LSB' : 'MSB';
+        const rightRole = isLE ? 'MSB' : 'LSB';
+        svg += '<rect x="' + x + '" y="109" width="314" height="30" rx="5" fill="#fef3c7" stroke="#f59e0b"/>';
+        svg += '<text x="' + (x + 18) + '" y="128" fill="#b45309" font-family="monospace" font-size="10" font-weight="bold">' + leftRole + '</text>';
+        svg += '<text x="' + (x + 157) + '" y="128" text-anchor="middle" fill="#78350f" font-family="monospace" font-weight="bold" font-size="11.5">i[' + k + '] = ' + ints[k] + '</text>';
+        svg += '<text x="' + (x + 286) + '" y="128" fill="#b45309" font-family="monospace" font-size="10" font-weight="bold">' + rightRole + '</text>';
+      }
+      // Long row (4 bytes on 32-bit IA32/Sun, 8 bytes on x86-64!)
+      const lWidth = is64 ? 634 : 314;
+      svg += '<rect x="20" y="146" width="' + lWidth + '" height="32" rx="5" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.5"/>';
+      svg += '<text x="' + (20 + lWidth / 2) + '" y="166" text-anchor="middle" fill="#881337" font-family="monospace" font-weight="bold" font-size="12">l[0] (' + (is64 ? '8-Byte 64-bit long' : '4-Byte 32-bit long') + ') = ' + longVal + '</text>';
+      if (!is64) {
+        svg += '<rect x="340" y="146" width="314" height="32" rx="5" fill="none" stroke="#94a3b8" stroke-dasharray="4 3"/>';
+        svg += '<text x="497" y="166" text-anchor="middle" class="fill-slate-400" font-family="monospace" font-size="10.5">(32 位架构下 l[0] 仅占前 4 字节)</text>';
+      }
+      document.getElementById('endian-svg').innerHTML = svg;
+    }
+
+    /* =========================================================================
+       5. Section 6: Comprehensive 12-Question Mastery Exam
+       ========================================================================= */
+    const FINAL_QUESTIONS = [
+      {
+        id: 1,
+        type: '单选题',
+        q: '在 x86-64 Linux 进程虚拟内存布局（Slides 03–05）中，局部自动变量、小块 malloc(256) 内存、超大块 malloc(1L<<32) (4GB) 内存分别位于哪个区域？',
+        options: [
+          'A. Stack（高地址 0x7ffe...）、传统 brk Heap（Data 段上方）、高地址 mmap 映射区（0x7f71...）',
+          'B. Data 段、Stack 段、Text 段',
+          'C. 全部位于紧邻 Data 段上方的连续低地址 Heap 区',
+          'D. Stack 段、高地址 mmap 区、低地址 Text 段'
+        ],
+        answer: 0,
+        explain: 'Slide 05 实测地址揭示：局部变量 local 在高地址 Stack (0x7ffe...)；256B 的 p2/p4 由 brk 在 Data 段上方向高地址分配 (0x8359d...)；而 256MB 的 p1 和 4GB 的 p3 超过阈值，由 mmap 分配在靠近 Shared Libraries 的高地址区 (0x7f71..7f72...)。'
+      },
+      {
+        id: 2,
+        type: '单选题',
+        q: '在 Slide 06 的 Runaway Stack 递归函数 recurse(int x) 中，每次调用声明 int a[1<<15]。已知 Linux 默认栈空间上限为 8 MB，为什么 ./runaway 67 在打印到 x = 2 后发生 Segmentation fault？',
+        options: [
+          'A. 因为 x = 2 时除以零触发了算术异常',
+          'B. 每个栈帧仅占 32 KB，67 层只用了 2 MB，崩溃是因为堆内存耗尽',
+          'C. 每个局部数组 a 占用 4 × 2^15 = 128 KiB（相邻栈帧地址差 0x20010），66 层递归累计消耗超过 8192 KiB (8 MB) 栈上限',
+          'D. 因为代码段 (.text) 只有 8 MB，递归复制了机器指令导致代码段溢出'
+        ],
+        answer: 2,
+        explain: 'int 占 4 字节，4 * 32768 = 131,072 B = 128 KiB。从 x=67 到 x=2 共建立 66 层栈帧，66 * 128 KiB = 8448 KiB > 8 MB，继续下探时突破栈边界触发 SIGSEGV。'
+      },
+      {
+        id: 3,
+        type: '单选题',
+        q: '在 Slide 08–09 的 struct_t { int a[2]; double d; } 越界写实验 fun(i) 中（先赋 s.d = 3.14，再写 s.a[i] = 1073741824 即 0x40000000），为什么 fun(3) 返回约 2.0000006104？',
+        options: [
+          'A. s.a[3] 改写了小端序 double d 的低 32 位尾数',
+          'B. s.a[3] 将小端序 double d 的高 32 位改写为 0x40000000（IEEE 754 阶码 1024，E = 1024 - 1023 = 1），配合残留的低 32 位尾数得到 2^1 × (1 + ε)',
+          'C. 编译器自动将 1073741824 除以 536870912 转换成了 double',
+          'D. s.a[3] 覆盖了函数的返回地址，碰巧跳转到了返回 2.0 的库函数'
+        ],
+        answer: 1,
+        explain: 'a[0] 和 a[1] 占偏移 0..7，double d 占偏移 8..15：其中 a[2] 对应 d 的低 4 字节（d3..d0），a[3] 对应 d 的高 4 字节（d7..d4）。写入 0x40000000 后符号位为 0、阶码 0x400=1024（指数 E=1）、高 20 位尾数清零，仅剩低 32 位原有尾数，故值变为 2.0000006104。'
+      },
+      {
+        id: 4,
+        type: '单选题',
+        q: '在无栈保护的 echo()（Slide 13：sub $24, %rsp；char buf[4] 位于 %rsp）中，攻击者想利用 gets(buf) 将返回地址劫持到 0x00000000004006fb (<smash>)。输入的十六进制攻击字节串应当如何构造（Slides 20–21）？',
+        options: [
+          'A. 4 字节填充 + 00 00 00 00 00 40 06 fb',
+          'B. 24 字节非换行填充 + fb 06 40 00 00 00 00 00（小端序 8 字节目标地址）',
+          'C. 24 字节非换行填充 + 00 00 00 00 00 40 06 fb（大端序 8 字节目标地址）',
+          'D. 20 字节填充 + fb 06 40 00'
+        ],
+        answer: 1,
+        explain: 'echo 栈帧共分配 24 字节（4B buf + 20B unused），偏移 +24..+31 才是 call_echo 压入的 8 字节返回地址；x86-64 为小端序，0x00000000004006fb 必须按低字节在前写为 fb 06 40 00 00 00 00 00。'
+      },
+      {
+        id: 5,
+        type: '单选题',
+        q: '在 Slide 30 的 ROP Gadget Example #2 中，函数 setval 包含指令 `4004d9: c7 07 d4 48 89 c7  movl $0xc78948d4,(%rdi)` 和 `4004df: c3  retq`。若将栈上返回地址改写为 `0x4004dc`，CPU 将执行什么操作？',
+        options: [
+          'A. 触发非法指令对齐异常（x86-64 要求指令必须 4 字节对齐）',
+          'B. 仍然执行完整的 movl $0xc78948d4, (%rdi)',
+          'C. 从 0x4004dc 处对字节序列 `48 89 c7 c3` 重新解码，执行 `movq %rax, %rdi` 后执行 `retq`',
+          'D. 直接把 3347663060u 压入栈顶'
+        ],
+        answer: 2,
+        explain: 'x86-64 是变长指令集且无指令地址对齐限制！从 0x4004dc 切入立即数后 3 个字节 `48 89 c7` 恰好是 `movq %rax, %rdi` 的机器码，紧接 `4004df` 处的 `c3` (`retq`)，完美构成一个将 %rax 赋给 %rdi 的 ROP Gadget！'
+      },
+      {
+        id: 6,
+        type: '单选题',
+        q: '观察 Slide 35 开启 GCC `-fstack-protector` 后的 echo 反汇编：`mov %fs:0x28, %rax`、`mov %rax, 0x8(%rsp)`、`xor %eax, %eax`。紧接着放置 Canary 后立刻执行 `xor %eax, %eax` 的安全考量是什么？',
+        options: [
+          'A. 将 gets() 的返回值预先清零',
+          'B. 立即抹除寄存器 %rax 中残留的 Canary 明文副本，防止后续指令或信息泄露漏洞读取寄存器暴露 Canary 值',
+          'C. 将栈上的 Canary 值清零以便比较',
+          'D. 设置进位标志 CF=1 以启用硬件段保护'
+        ],
+        answer: 1,
+        explain: 'Slide 36 注释明确指出：`xorl %eax, %eax # Erase canary`。把 Canary 写入栈槽位 `8(%rsp)` 后立刻清空 `%rax`，确保 Canary 不会残留在通用寄存器中被恶意利用或泄露。'
+      },
+      {
+        id: 7,
+        type: '单选题',
+        q: '在 x86-64 Linux 下，对于 Slide 40 的 `union U1 { char c; int i[2]; double v; }` 与 `struct S1 { char c; int i[2]; double v; }`，它们的 `sizeof` 大小分别是多少？',
+        options: [
+          'A. sizeof(union U1) = 8，sizeof(struct S1) = 17',
+          'B. sizeof(union U1) = 8，sizeof(struct S1) = 24',
+          'C. sizeof(union U1) = 17，sizeof(struct S1) = 24',
+          'D. sizeof(union U1) = 8，sizeof(struct S1) = 20'
+        ],
+        answer: 1,
+        explain: 'union U1 按最大成员（int[2] 8B / double 8B）分配，总长 8 字节；struct S1 中 c 占 1B + 3B 填充（对齐 int），i[2] 占偏移 4..11（8B）+ 4B 填充（使 double 满足 8 字节对齐要求！），v 占偏移 16..23（8B），总计 24 字节！'
+      },
+      {
+        id: 8,
+        type: '单选题',
+        q: '在 Slide 44–48 的 8 字节联合体 `dw` 实验中（`dw.c[j] = 0xf0 + j`，即内存低到高依次为 f0..f7），在 32 位大端序机器 Sun SPARC 上打印 `dw.s[0]` 和 `dw.l[0]` 的结果分别是：',
+        options: [
+          'A. 0xf1f0 和 0xf3f2f1f0',
+          'B. 0xf0f1 和 0xf0f1f2f3',
+          'C. 0xf0f1 和 0xf0f1f2f3f4f5f6f7',
+          'D. 0xf1f0 和 0xf7f6f5f4f3f2f1f0'
+        ],
+        answer: 1,
+        explain: 'Slide 47：Sun SPARC 为 32 位大端序（最高有效字节在最低地址，且 sizeof(long) == 4）。因此 2 字节 short s[0] 为 0xf0f1，4 字节 long l[0] 为 0xf0f1f2f3！'
+      },
+      {
+        id: 9,
+        type: '判断题',
+        q: '【判断】面向返回编程（ROP）攻击借用了可执行代码段（如 .text 或标准库）中以 `0xc3 (ret)` 结尾的已有指令片段，因此既能绕过 NX（不可执行栈），也能在毫不知情的情况下直接绕过编译器的 Stack Canaries 保护。',
+        options: [
+          'A. 正确（ROP 可同时直接绕过 NX 和 Stack Canaries）',
+          'B. 错误（ROP 能绕过 NX，但在没有信息泄露获取 Canary 值的前提下无法绕过 Stack Canaries）'
+        ],
+        answer: 1,
+        explain: 'Slide 28 明确强调："Does not overcome stack canaries"！因为 ROP 依然需要通过栈缓冲区溢出连续覆盖栈上的返回地址槽位，必然会涂抹位于缓冲区与返回地址之间的 Canary，在函数执行第一条 ret 之前就会触发 __stack_chk_fail。'
+      },
+      {
+        id: 10,
+        type: '判断题',
+        q: '【判断】在 Slide 41–42 中，通过联合体实现的 `float bit2float(unsigned u)` 与 C 语言强制类型转换 `(float) u` 作用相同，对于 `u = 1078523331` 都会返回 `3.140000`。',
+        options: [
+          'A. 正确',
+          'B. 错误'
+        ],
+        answer: 1,
+        explain: '完全不同！`bit2float(1078523331u)` 按 IEEE 754 浮点格式原样解读位模式 `0x4048f5c3` 得到 `3.140000`；而 `(float)1078523331u` 执行整数到浮点数值转换，且因 32 位 float 只有 24 位尾数精度，舍入后变成了 `1078523392.000000`（Slide 42 原图 2）！'
+      },
+      {
+        id: 11,
+        type: '场景分析题',
+        isText: true,
+        q: '【场景分析 1】某 x86-64 服务器程序关闭了 Canary 但开启了 NX（栈不可执行），其中漏洞函数 `vuln()` 反汇编开头为 `sub $0x28, %rsp; mov %rsp, %rdi; call gets`。请回答：(1) 攻击者至少需要输入多少字节的填充才能恰好到达返回地址槽位？(2) 为什么此时传统的“栈上注入 shellcode（Code Injection）”会失败，而 ROP 攻击却能生效？（输入核心数字与关键词即可自动批改）',
+        keywords: [['40', '0x28'], ['nx', '不可执行', '执行权限', 'ret', 'gadget', '已有代码', 'text']],
+        modelAnswer: '(1) 填充长度：40 字节（0x28 = 40 Bytes，偏移 0..39 为栈帧空间，偏移 +40..+47 为返回地址）。(2) 原因：x86-64 页表 NX 位将栈标记为不可执行（Non-executable），跳入栈地址执行注入的 shellcode 会直接触发硬件段错误；而 ROP 利用的是 .text 段或共享库中原本就具有可执行权限的既有指令片段（以 0xc3 ret 结尾的 Gadgets），因此不受 NX 限制。'
+      },
+      {
+        id: 12,
+        type: '场景分析题',
+        isText: true,
+        q: '【场景分析 2】结合第 5 章安全史话（Slides 52–56）：(1) 1988 年初代互联网蠕虫攻击了 `fingerd` 守护进程中的哪个危险 C 标准库函数？该如何修复该行代码？(2) 简述蠕虫（Worm）与病毒（Virus）在“能否独立运行”上的核心区别。',
+        keywords: [['gets', 'fgets'], ['独立', '寄生', '宿主', 'independently', 'itself']],
+        modelAnswer: '(1) 漏洞函数与修复：利用了无长度检查的 `gets()` 函数；应替换为显式限制读取长度的 `fgets(buf, sizeof(buf), stdin)`。(2) 核心区别：蠕虫（Worm）是可以独立运行的完整程序（Can run by itself），能主动将自身完整副本传播到其他主机；病毒（Virus）必须将自身附着/寄生在其他宿主程序中（Adds itself to other programs），不能独立运行。'
+      }
+    ];
+
+    let examUserState = {}; // id -> { answered: bool, correct: bool, choice: int|string }
+    let filterWrongOnly = false;
+
+    function renderFinalExam() {
+      const box = document.getElementById('exam-questions-container');
+      if (!box) return;
+      let html = '';
+      let visibleCount = 0;
+
+      FINAL_QUESTIONS.forEach(function(item) {
+        const st = examUserState[item.id] || { answered: false, correct: false, choice: null };
+        if (filterWrongOnly && (!st.answered || st.correct)) return;
+        visibleCount++;
+
+        let borderCls = 'border-slate-200 dark:border-slate-800';
+        if (st.answered) {
+          borderCls = st.correct ? 'border-emerald-400 dark:border-emerald-700' : 'border-rose-400 dark:border-rose-700';
+        }
+
+        html += '<div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 ' + borderCls + ' shadow-sm space-y-4">';
+        html += '<div class="flex flex-wrap items-center justify-between gap-2">';
+        html += '<span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">Q' + item.id + ' · ' + item.type + '</span>';
+        if (st.answered) {
+          html += st.correct
+            ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">✅ 回答正确 (+1)</span>'
+            : '<span class="text-xs font-bold text-rose-600 dark:text-rose-400">❌ 待订正 (0)</span>';
+        }
+        html += '</div>';
+        html += '<p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">' + item.q + '</p>';
+
+        if (!item.isText) {
+          html += '<div class="space-y-2">';
+          item.options.forEach(function(opt, idx) {
+            let optCls = 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-indigo-400';
+            if (st.answered) {
+              if (idx === item.answer) {
+                optCls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold';
+              } else if (idx === st.choice && !st.correct) {
+                optCls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+              }
+            }
+            html += '<button onclick="answerMcq(' + item.id + ', ' + idx + ')" class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition ' + optCls + '">' + opt + '</button>';
+          });
+          html += '</div>';
+        } else {
+          const val = st.choice !== null ? st.choice : '';
+          html += '<div class="space-y-2.5">';
+          html += '<textarea id="sa-input-' + item.id + '" rows="3" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm" placeholder="在此输入你的分析要点，点击下方按钮即时核对得分与标准解析...">' + val.replace(/</g, '&lt;') + '</textarea>';
+          html += '<div class="flex flex-wrap gap-2">';
+          html += '<button onclick="submitSa(' + item.id + ')" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">提交并智能核对要点</button>';
+          if (st.answered && !st.correct) {
+            html += '<button onclick="markSaSelfCorrect(' + item.id + ')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">对照解析一致 · 标记为已答对</button>';
+          }
+          html += '</div></div>';
+        }
+
+        if (st.answered) {
+          const expText = item.isText ? item.modelAnswer : item.explain;
+          html += '<div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">';
+          html += '<strong>💡 详尽解析与参考标准：</strong> ' + expText;
+          html += '</div>';
+        }
+        html += '</div>';
+      });
+
+      if (visibleCount === 0) {
+        html = '<div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">🎉 当前没有错题记录！可点击右上角“仅看错题 (ON)”切回全部题目。</div>';
+      }
+      box.innerHTML = html;
+      updateExamStats();
+    }
+
+    function answerMcq(qid, choiceIdx) {
+      const q = FINAL_QUESTIONS.find(function(x) { return x.id === qid; });
+      if (!q) return;
+      examUserState[qid] = {
+        answered: true,
+        correct: (choiceIdx === q.answer),
+        choice: choiceIdx
+      };
+      renderFinalExam();
+    }
+
+    function submitSa(qid) {
+      const q = FINAL_QUESTIONS.find(function(x) { return x.id === qid; });
+      const ta = document.getElementById('sa-input-' + qid);
+      if (!q || !ta) return;
+      const raw = ta.value.trim();
+      const low = raw.toLowerCase();
+      // Check every keyword group has at least one hit
+      const allGroupsHit = raw.length >= 6 && q.keywords.every(function(grp) {
+        return grp.some(function(kw) { return low.indexOf(kw.toLowerCase()) !== -1; });
+      });
+      examUserState[qid] = {
+        answered: true,
+        correct: allGroupsHit,
+        choice: raw || '（未填写文本，直接查看解析）'
+      };
+      renderFinalExam();
+    }
+
+    function markSaSelfCorrect(qid) {
+      if (!examUserState[qid]) return;
+      examUserState[qid].correct = true;
+      renderFinalExam();
+    }
+
+    function updateExamStats() {
+      let score = 0;
+      let answered = 0;
+      FINAL_QUESTIONS.forEach(function(q) {
+        const st = examUserState[q.id];
+        if (st && st.answered) {
+          answered++;
+          if (st.correct) score++;
+        }
+      });
+      document.getElementById('exam-score-text').textContent = score + ' / ' + FINAL_QUESTIONS.length;
+      document.getElementById('exam-answered-text').textContent = answered + ' / ' + FINAL_QUESTIONS.length;
+      if (score === FINAL_QUESTIONS.length) {
+        toggleMastery('ch6', true);
+      }
+    }
+
+    function toggleWrongOnly() {
+      filterWrongOnly = !filterWrongOnly;
+      const btn = document.getElementById('btn-filter-wrong');
+      if (btn) {
+        btn.textContent = filterWrongOnly ? '仅看错题 (ON)' : '仅看错题 (OFF)';
+        btn.className = filterWrongOnly
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 transition';
+      }
+      renderFinalExam();
+    }
+
+    function resetFinalExam() {
+      examUserState = {};
+      filterWrongOnly = false;
+      const btn = document.getElementById('btn-filter-wrong');
+      if (btn) {
+        btn.textContent = '仅看错题 (OFF)';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 transition';
+      }
+      renderFinalExam();
+    }
+
+    /* =========================================================================
+       6. Bootstrapping Everything Safely (Offline-Resilient)
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', function() {
+      initTheme();
+      syncMasteryUI();
+      selectVmSym('local');
+      updateRunawaySim(67);
+      loadOverflowScenario('safe23');
+      setUnionFloat(3.14);
+      renderEndiannessLab();
+      renderFinalExam();
+
+      if (window.hljs) {
+        try { window.hljs.highlightAll(); } catch (e) {}
+      }
+      if (window.renderMathInElement) {
+        try {
+          window.renderMathInElement(document.body, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '\\[', right: '\\]', display: true },
+              { left: '\\(', right: '\\)', display: false }
+            ],
+            throwOnError: false,
+            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+          });
+        } catch (e) {}
+      }
+    });
+  </script>
+</body>
+</html>
