@@ -1,0 +1,2835 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecture 15: Persistence — RAID 深度交互式学习讲义</title>
+
+  <!-- Tailwind CSS CDN (Must load BEFORE tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                500: '#6366f1',
+                600: '#4f46e5',
+                700: '#4338ca',
+                900: '#1e1b4b'
+              }
+            },
+            fontFamily: {
+              sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- KaTeX CDN for LaTeX Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    /* Custom scrollbars & offline-resilient base polish */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    .sidebar-collapsed #sidebar {
+      width: 0 !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+      border-right-width: 0 !important;
+      padding: 0 !important;
+    }
+
+    .code-block {
+      font-family: "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+
+    .toc-link.active {
+      background-color: rgba(79, 70, 229, 0.12);
+      color: #4f46e5;
+      border-left-color: #4f46e5;
+      font-weight: 600;
+    }
+    .dark .toc-link.active {
+      background-color: rgba(99, 102, 241, 0.22);
+      color: #a5b4fc;
+      border-left-color: #818cf8;
+    }
+
+    .pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <button id="toggleSidebarBtn" type="button" title="折叠/展开章节目录" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-indigo-600 text-white">OS · LECTURE 15</span>
+        <h1 class="text-base sm:text-lg font-bold truncate text-slate-900 dark:text-white">Persistence: RAID（廉价磁盘冗余阵列）</h1>
+      </div>
+    </div>
+
+    <!-- Header Progress & Theme Controls -->
+    <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+      <div class="hidden md:flex items-center gap-2.5">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400">掌握进度</span>
+        <div class="w-32 h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="headerProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="headerProgressText" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 w-9 text-right">0%</span>
+      </div>
+
+      <a href="#sec-quiz" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
+        <span>综合测验</span>
+        <span id="headerQuizBadge" class="px-1.5 py-0.2 bg-emerald-600 text-white rounded text-[11px]">12题</span>
+      </a>
+
+      <button id="themeToggleBtn" type="button" title="切换亮色/暗色主题" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:ring-2 ring-indigo-400 transition">
+        <svg id="iconSun" class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/>
+        </svg>
+        <svg id="iconMoon" class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Backdrop for Drawer -->
+  <div id="mobileBackdrop" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden"></div>
+
+  <!-- Main Workspace Layout -->
+  <div id="layoutRoot" class="flex min-h-[calc(100vh-4rem)] relative">
+
+    <!-- Left Collapsible Sidebar TOC & Mastery Tracker -->
+    <aside id="sidebar" class="fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-72 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-all duration-200 -translate-x-full lg:translate-x-0">
+      <!-- Progress Card inside Sidebar -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">学习掌握度追踪</span>
+          <span id="sidebarProgressCount" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">0 / 7 章节</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+          <div id="sidebarProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">勾选各章节末尾或右侧复选框记录掌握状态（自动离线保存）</p>
+      </div>
+
+      <!-- TOC Navigation List -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm" aria-label="章节导航">
+        <div class="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">课程章节目录 (Slides 01–58)</div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-intro" data-sec="sec-intro" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            1. 多盘动机：JBOD 与 RAID
+          </a>
+          <input type="checkbox" data-mastery-check="sec-intro" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-metrics" data-sec="sec-metrics" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            2. 评估框架：负载与归一化指标
+          </a>
+          <input type="checkbox" data-mastery-check="sec-metrics" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-raid0" data-sec="sec-raid0" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            3. RAID-0：条带化与分块权衡
+          </a>
+          <input type="checkbox" data-mastery-check="sec-raid0" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-raid1" data-sec="sec-raid1" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            4. RAID-1：镜像与一致性更新
+          </a>
+          <input type="checkbox" data-mastery-check="sec-raid1" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-raid4" data-sec="sec-raid4" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            5. RAID-4：奇偶校验与写瓶颈
+          </a>
+          <input type="checkbox" data-mastery-check="sec-raid4" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-raid5" data-sec="sec-raid5" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            6. RAID-5：旋转校验与终极对比
+          </a>
+          <input type="checkbox" data-mastery-check="sec-raid5" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="flex items-center gap-1 group">
+          <a href="#sec-quiz" data-sec="sec-quiz" class="toc-link flex-1 py-2 px-3 rounded-r-lg border-l-2 border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition truncate">
+            7. 综合通关测验 (12 题)
+          </a>
+          <input type="checkbox" data-mastery-check="sec-quiz" title="标记本章已掌握" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer mr-1" />
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 px-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">四大交互实验室直达</div>
+          <div class="space-y-1.5 text-xs">
+            <a href="#lab-mapper" class="block px-2.5 py-1.5 rounded-md bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition">🔬 实验室 1：LBA 静态映射探针</a>
+            <a href="#lab-crash" class="block px-2.5 py-1.5 rounded-md bg-amber-50/80 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition">⚡ 实验室 2：崩溃与一致性更新</a>
+            <a href="#lab-parity" class="block px-2.5 py-1.5 rounded-md bg-rose-50/80 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition">🧮 实验室 3：XOR 恢复与写瓶颈</a>
+            <a href="#lab-calc" class="block px-2.5 py-1.5 rounded-md bg-emerald-50/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">📊 实验室 4：RAID 定量性能仪</a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <span>OSTEP · Persistence</span>
+        <button id="resetProgressBtn" type="button" class="text-rose-600 dark:text-rose-400 hover:underline">重置学习进度</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <main class="flex-1 min-w-0 px-4 sm:px-8 lg:px-12 py-8 max-w-5xl mx-auto space-y-14">
+      <!-- OS-COURSE-TOP-BAR-START -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-4 sm:px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-600 dark:text-slate-300">
+          <a href="index.html" class="inline-flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 hover:underline">
+            <span>🏠</span>
+            <span>操作系统课程首页</span>
+          </a>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <span class="font-bold text-slate-900 dark:text-white">张凯</span>
+          <span class="text-slate-400">·</span>
+          <span class="font-medium text-slate-700 dark:text-slate-200">复旦大学</span>
+          <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+          <a href="mailto:zhangk@fudan.edu.cn" class="font-mono text-blue-600 dark:text-blue-400 hover:underline">zhangk@fudan.edu.cn</a>
+          <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+          <a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="font-mono text-emerald-600 dark:text-emerald-400 hover:underline">kay21s.github.io ↗</a>
+        </div>
+        <a href="index.html" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-slate-700 transition">
+          <span>← 返回课程首页</span>
+        </a>
+      </div>
+      <!-- OS-COURSE-TOP-BAR-END -->
+
+      <!-- Hero Banner & Lecture Core Questions (Slide 01) -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-900 via-slate-900 to-slate-950 text-white p-6 sm:p-10 shadow-xl border border-indigo-500/20">
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-4">
+            <span>Operating Systems · Persistence Pillar</span>
+            <span>•</span>
+            <span>Slides 01 – 58 全量精讲</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-4">
+            RAID：如何用多块廉价磁盘构建<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 to-emerald-300">大容量、高性能、高可靠</span>逻辑存储？
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl mb-6">
+            在单块物理磁盘受限于机械寻道延迟、容量上限与硬件故障率的现实下，<strong>RAID (Redundant Array of Inexpensive Disks)</strong> 通过<strong>静态数学地址映射（Mapping）</strong>与<strong>数据冗余（Redundancy）</strong>，在文件系统下方透明地虚拟出一块既大、又快、还能容忍磁盘损坏的“逻辑磁盘（Fake Logical Disk）”。
+          </p>
+
+          <!-- Four Core Questions from Slide 01 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
+              <div class="font-bold text-indigo-300 mb-1">Q1 · Why more than one disk?</div>
+              <div class="text-slate-200">为什么我们需要多块磁盘？如何在<strong>容量 (Capacity)</strong>、<strong>可靠性 (Reliability)</strong> 与<strong>性能 (Performance)</strong> 之间破局？</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
+              <div class="font-bold text-emerald-300 mb-1">Q2 · What are the different RAID levels?</div>
+              <div class="text-slate-200"><strong>条带化 (Striping, RAID-0)</strong>、<strong>镜像 (Mirroring, RAID-1)</strong> 与<strong>奇偶校验 (Parity, RAID-4/5)</strong> 的底层机制是什么？</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
+              <div class="font-bold text-amber-300 mb-1">Q3 · Best for reliability &amp; capacity?</div>
+              <div class="text-slate-200">在故障停止（Fail-stop）模型与一致性更新崩溃（Crash）场景下，各级别的容错极限与空间利用率如何？</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/10">
+              <div class="font-bold text-rose-300 mb-1">Q4 · Best for sequential vs. random I/O?</div>
+              <div class="text-slate-200">面对单次延迟与稳态<strong>顺序/随机读写</strong>负载，为何 RAID-4 随机写仅有 $R/2$，而 RAID-5 能达到 $\frac{N}{4}R$？</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 1: Why Multiple Disks? JBOD vs. RAID (Slides 02 - 09)         -->
+      <!-- ===================================================================== -->
+      <section id="sec-intro" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 01 · Slides 02–09</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">1. 为什么需要多盘存储？从 JBOD 到 RAID 架构哲学</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-intro" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- Slide 02: Three Motivations & Single-Disk FS Challenge -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-indigo-500"></span>
+            <span>单盘瓶颈与多盘诉求 (Only One Disk?)</span>
+          </h3>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            在实际系统中，单块磁盘往往无法满足业务需求。我们希望同时使用多块磁盘，核心源于三大诉求：
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60">
+              <div class="font-bold text-indigo-700 dark:text-indigo-300 text-sm mb-1">1. 容量 (Capacity)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">单个物理盘容量有物理上限，海量数据集需要汇聚多块磁盘的空间。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/60">
+              <div class="font-bold text-emerald-700 dark:text-emerald-300 text-sm mb-1">2. 可靠性 (Reliability)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">机械部件终会损坏；单盘一旦损毁即导致数据永久丢失，需跨盘冗余容错。</p>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/60">
+              <div class="font-bold text-amber-700 dark:text-amber-300 text-sm mb-1">3. 性能 (Performance)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">单盘吞吐量与寻道并发度受限，多盘并行读写可成倍放大系统总带宽。</p>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border-l-4 border-slate-500 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+            <strong>核心挑战 (Challenge, Slide 02)：</strong> 绝大多数传统文件系统（File Systems，如 FFS/ext2/ext4）在设计时<strong>只面向单块磁盘（work on only one disk）</strong>！如何在不重写所有操作系统文件系统的前提下驾驭多块磁盘？
+          </div>
+        </div>
+
+        <!-- Slides 03-04: JBOD vs RAID Architecture SVG Comparison -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-indigo-500"></span>
+            <span>方案演进：JBOD vs. RAID (Slides 03–04)</span>
+          </h3>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Solution 1: JBOD -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-bold text-sm text-slate-900 dark:text-white">Solution 1: JBOD (Just a Bunch Of Disks)</span>
+                  <span class="px-2 py-0.5 text-[11px] rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 font-semibold">应用层强耦合</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
+                  在每块物理磁盘（A, B, C, D）上各自格式化一个独立的文件系统（FS）。<strong>应用程序必须足够“聪明”（Application is smart）</strong>，自行决定把不同文件分散存放在不同文件系统上。一旦某盘写满或损坏，应用需自行处理迁移与恢复。
+                </p>
+              </div>
+              <!-- Inline SVG for JBOD -->
+              <svg viewBox="0 0 360 190" class="w-full h-auto rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2" role="img" aria-label="JBOD Architecture Diagram">
+                <rect x="80" y="10" width="200" height="34" rx="6" fill="#6366f1" />
+                <text x="180" y="31" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">Smart Application (显式分盘)</text>
+                <!-- Arrows App -> 4 FS -->
+                <line x1="120" y1="44" x2="50" y2="74" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="160" y1="44" x2="136" y2="74" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="200" y1="44" x2="223" y2="74" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="240" y1="44" x2="310" y2="74" stroke="#94a3b8" stroke-width="1.8"/>
+                <!-- 4 FS boxes -->
+                <rect x="20" y="75" width="60" height="28" rx="5" fill="#e2e8f0" stroke="#64748b"/>
+                <text x="50" y="93" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">FS 1</text>
+                <rect x="106" y="75" width="60" height="28" rx="5" fill="#e2e8f0" stroke="#64748b"/>
+                <text x="136" y="93" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">FS 2</text>
+                <rect x="193" y="75" width="60" height="28" rx="5" fill="#e2e8f0" stroke="#64748b"/>
+                <text x="223" y="93" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">FS 3</text>
+                <rect x="280" y="75" width="60" height="28" rx="5" fill="#e2e8f0" stroke="#64748b"/>
+                <text x="310" y="93" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">FS 4</text>
+                <!-- Arrows FS -> Disks -->
+                <line x1="50" y1="103" x2="50" y2="132" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="136" y1="103" x2="136" y2="132" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="223" y1="103" x2="223" y2="132" stroke="#94a3b8" stroke-width="1.8"/>
+                <line x1="310" y1="103" x2="310" y2="132" stroke="#94a3b8" stroke-width="1.8"/>
+                <!-- 4 Physical Disks -->
+                <rect x="20" y="133" width="60" height="42" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+                <text x="50" y="158" text-anchor="middle" fill="#92400e" font-size="12" font-weight="bold">Disk A</text>
+                <rect x="106" y="133" width="60" height="42" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+                <text x="136" y="158" text-anchor="middle" fill="#1e40af" font-size="12" font-weight="bold">Disk B</text>
+                <rect x="193" y="133" width="60" height="42" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+                <text x="223" y="158" text-anchor="middle" fill="#166534" font-size="12" font-weight="bold">Disk C</text>
+                <rect x="280" y="133" width="60" height="42" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+                <text x="310" y="158" text-anchor="middle" fill="#9d174d" font-size="12" font-weight="bold">Disk D</text>
+              </svg>
+            </div>
+
+            <!-- Solution 2: RAID -->
+            <div class="rounded-xl border-2 border-indigo-500/50 dark:border-indigo-400/40 p-4 bg-indigo-50/30 dark:bg-indigo-950/20 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-bold text-sm text-slate-900 dark:text-white">Solution 2: RAID (Redundant Array of Inexpensive Disks)</span>
+                  <span class="px-2 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-semibold">透明 · 易部署</span>
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
+                  在多块物理磁盘之上构建一个<strong>虚拟逻辑磁盘（Fake Logical Disk）</strong>。上层只需运行<strong>单个标准文件系统（FS）</strong>，无需修改任何一行应用或 FS 代码！具备<strong>透明性 (Transparent)</strong> 与<strong>极强可部署性 (Deployable)</strong>。
+                </p>
+              </div>
+              <!-- Inline SVG for RAID -->
+              <svg viewBox="0 0 360 190" class="w-full h-auto rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2" role="img" aria-label="RAID Architecture Diagram">
+                <rect x="105" y="6" width="150" height="28" rx="6" fill="#6366f1" />
+                <text x="180" y="24" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">Unmodified Application</text>
+                <line x1="180" y1="34" x2="180" y2="48" stroke="#94a3b8" stroke-width="2"/>
+                <rect x="105" y="48" width="150" height="26" rx="5" fill="#e2e8f0" stroke="#64748b"/>
+                <text x="180" y="65" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="bold">Single Standard FS</text>
+                <line x1="180" y1="74" x2="180" y2="90" stroke="#10b981" stroke-width="2.2"/>
+                <!-- Fake Logical Disk / RAID Layer -->
+                <rect x="30" y="90" width="300" height="32" rx="7" fill="#059669" />
+                <text x="180" y="110" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="bold">RAID: Fake Logical Disk (Capacity + Perf + Reliability)</text>
+                <!-- Fan-out to Physical Disks -->
+                <line x1="90" y1="122" x2="50" y2="142" stroke="#10b981" stroke-width="1.8"/>
+                <line x1="150" y1="122" x2="136" y2="142" stroke="#10b981" stroke-width="1.8"/>
+                <line x1="210" y1="122" x2="223" y2="142" stroke="#10b981" stroke-width="1.8"/>
+                <line x1="270" y1="122" x2="310" y2="142" stroke="#10b981" stroke-width="1.8"/>
+                <!-- 4 Physical Disks -->
+                <rect x="20" y="143" width="60" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+                <text x="50" y="165" text-anchor="middle" fill="#065f46" font-size="11" font-weight="bold">Disk 0</text>
+                <rect x="106" y="143" width="60" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+                <text x="136" y="165" text-anchor="middle" fill="#065f46" font-size="11" font-weight="bold">Disk 1</text>
+                <rect x="193" y="143" width="60" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+                <text x="223" y="165" text-anchor="middle" fill="#065f46" font-size="11" font-weight="bold">Disk 2</text>
+                <rect x="280" y="143" width="60" height="36" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+                <text x="310" y="165" text-anchor="middle" fill="#065f46" font-size="11" font-weight="bold">Disk 3</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide 05 - 09: Economies of Scale, Mapping (Dynamic vs Static), Redundancy -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Slide 05: Why Inexpensive Disks? -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">💡 为什么强调“廉价磁盘” (Why Inexpensive Disks? Slide 05)</h3>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-disc pl-5">
+              <li><strong>规模经济 (Economies of scale!)：</strong> 大众消费级/商用磁盘（Commodity disks）由于海量生产，单位容量成本远低于大型机专用高端磁盘。</li>
+              <li><strong>性价比杠杆：</strong> 购买少量昂贵高端硬件的预算，足以买下一大批普通商用硬件组件。</li>
+              <li><strong>系统软件哲学：</strong> 编写聪明的软件/固件逻辑（Write S/W），将大量廉价组件聚合为高质量逻辑设备，击败“单块昂贵高端大盘（Alternative: buy an expensive, high-end disk）”。</li>
+            </ul>
+          </div>
+
+          <!-- Slides 06-09: Mapping & Redundancy -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 两大通用策略：地址映射与冗余 (Slides 06–09)</h3>
+            <div class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <div>
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">1. 映射 (Mapping, Slides 06 &amp; 08)：</span> 将逻辑块地址（如 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0..200</code>）映射到多块小盘（如两块 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0..100</code>）。类似虚拟内存，映射分两类：
+                <ul class="list-disc pl-5 mt-1 space-y-1">
+                  <li><strong>动态映射 (Dynamic mapping)：</strong> 借助哈希表或树等数据结构（如虚拟内存中的<strong>页表 Page Tables</strong>）。灵活但有查表与元数据持久化开销。</li>
+                  <li><strong>静态映射 (Static mapping)：</strong> 仅使用<strong>简单数学公式（use simple math）</strong>！<strong>RAID 采用静态映射</strong>，零内存查表开销，瞬间算出目标物理盘与偏移。</li>
+                </ul>
+              </div>
+              <div>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">2. 冗余 (Redundancy, Slides 07 &amp; 09)：</span> 加入更多物理盘（如 4 块 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0..100</code> 仍对外暴露 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0..200</code>）。
+                <ul class="list-disc pl-5 mt-1 space-y-1">
+                  <li><strong>增加副本数 (Increase copies)：</strong> 提升<strong>可靠性</strong>（且可能通过并行读提升读性能）。</li>
+                  <li><strong>减少副本 / 去重 (Deduplication)：</strong> 提升<strong>空间效率 (Space efficiency)</strong>。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #1 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #1：为什么 RAID 比 JBOD 更容易在现有操作系统中大规模普及？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <p class="text-slate-700 dark:text-slate-300">请选择最准确揭示 RAID 核心架构优势的选项：</p>
+            <div class="space-y-1.5" data-mini-quiz="mq1">
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. RAID 使用动态页表（Page Table）记录每个块的任意位置，而 JBOD 使用静态数学公式。</button>
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. RAID 向上暴露标准的单逻辑块设备接口（Fake Logical Disk），对文件系统和应用程序完全透明（Transparent &amp; Deployable）。</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. JBOD 必须依赖昂贵的大型机定制磁盘，而 RAID 只能运行在无文件系统的裸应用上。</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 2: Reasoning About RAID: Workloads & Metrics (Slides 10 - 13) -->
+      <!-- ===================================================================== -->
+      <section id="sec-metrics" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 02 · Slides 10–13</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">2. RAID 评估框架：工作负载分类与单盘归一化指标体系</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-metrics" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            分析任何一种 RAID 级别（RAID Level），本质上都在回答两个设计决策（Slide 11）：<strong>① 哪些逻辑块映射到哪些物理块？</strong> <strong>② 如果有额外的物理块，我们如何利用它们？</strong> 不同的回答构成了容量、可靠性与性能的不同权衡。
+          </p>
+
+          <!-- Slide 12: Workloads Matrix -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold text-sm text-slate-900 dark:text-white mb-2">📖 读工作负载 (Reads · Slide 12)</div>
+              <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                <li>• <strong>单次操作 (One operation)：</strong> 衡量单次小 I/O 的<strong>读延迟 (Read Latency)</strong>。</li>
+                <li>• <strong>稳态持续 I/O (Steady-state I/O)：</strong> 衡量高负载下的持续<strong>吞吐量 (Throughput)</strong>：
+                  <div class="pl-4 mt-1 space-y-1">
+                    <div>↳ <strong>顺序读 (Sequential Read)：</strong> 大块连续逻辑地址流读取（无寻道浪费）。</div>
+                    <div>↳ <strong>随机读 (Random Read)：</strong> 大量分散在不同逻辑地址的独立小块读取。</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div class="font-bold text-sm text-slate-900 dark:text-white mb-2">✍️ 写工作负载 (Writes · Slide 12)</div>
+              <ul class="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                <li>• <strong>单次操作 (One operation)：</strong> 衡量单次小 I/O 的<strong>写延迟 (Write Latency)</strong>（注意：维护冗余可能引发额外读写轮次！）。</li>
+                <li>• <strong>稳态持续 I/O (Steady-state I/O)：</strong>
+                  <div class="pl-4 mt-1 space-y-1">
+                    <div>↳ <strong>顺序写 (Sequential Write)：</strong> 连续大流写入（可触发全条带写 Full-stripe write 优化）。</div>
+                    <div>↳ <strong>随机写 (Random Write)：</strong> 分散小块覆写（最考验镜像与奇偶校验更新开销！）。</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Slide 13: Normalization Variables Table -->
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3">📐 单盘归一化基准参数表 (Normalized Metrics · Slide 13)</h3>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-3">
+              为了得出不依赖具体厂商型号的普适解析解，我们将<strong>容量、可靠性（默认假设 Fail-stop 故障停止模型！）、性能</strong>全部归一化为单块物理磁盘的五个基础变量：
+            </p>
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">
+                  <tr>
+                    <th class="px-4 py-2.5">符号</th>
+                    <th class="px-4 py-2.5">英文定义 (Slide 13)</th>
+                    <th class="px-4 py-2.5">物理含义与典型量级示例</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td class="px-4 py-2.5 font-mono font-bold text-indigo-600 dark:text-indigo-400">$N$</td>
+                    <td class="px-4 py-2.5">Number of disks</td>
+                    <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">RAID 阵列中的物理磁盘总数（如 $N = 4, 5, 8$）</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 font-mono font-bold text-indigo-600 dark:text-indigo-400">$C$</td>
+                    <td class="px-4 py-2.5">Capacity of 1 disk</td>
+                    <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">单块物理磁盘的原始容量（如 $C = 4\text{ TB}$）</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 font-mono font-bold text-emerald-600 dark:text-emerald-400">$S$</td>
+                    <td class="px-4 py-2.5">Sequential throughput of 1 disk</td>
+                    <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">单盘顺序传输吞吐量/带宽（很高，如 $S = 200\text{ MB/s}$）</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 font-mono font-bold text-amber-600 dark:text-amber-400">$R$</td>
+                    <td class="px-4 py-2.5">Random throughput of 1 disk</td>
+                    <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">单盘随机小 I/O 吞吐量（受寻道+旋转限制远小于 $S$，如 $R = 1\sim 2\text{ MB/s}$）</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-2.5 font-mono font-bold text-rose-600 dark:text-rose-400">$D$</td>
+                    <td class="px-4 py-2.5">Latency of one small I/O operation</td>
+                    <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300">单盘完成一次小块读写请求的延迟（如 $D = 8\sim 10\text{ ms}$）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #2 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #2：什么是 RAID 可靠性分析中的 “Fail-stop（故障停止）” 假设？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <div class="space-y-1.5" data-mini-quiz="mq2">
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 磁盘一旦出现单个坏扇区，整个操作系统内核立即停机（Kernel Panic）拒绝服务。</button>
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 每块磁盘要么完全正常工作，要么彻底停止工作，且 RAID 控制器能立即准确知晓具体是哪一块磁盘发生了故障。</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 磁盘可能偷偷返回翻转的错误比特（静默数据损坏）而不报错。</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 3: RAID-0 Striping & Chunk Size (Slides 14 - 19)              -->
+      <!-- ===================================================================== -->
+      <section id="sec-raid0" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 03 · Slides 14–19</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">3. RAID-0：条带化（Striping）、静态地址公式与 Chunk Size 权衡</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-raid0" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- Theory Card: Striping & Static Math -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">🚀 RAID-0 核心设计：极致容量与性能，零冗余 (No Redundancy)</h3>
+            <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">注：RAID-0 实际上没有任何冗余！</span>
+          </div>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            如果我们只是把逻辑块 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0,1,2,3</code> 放在 Disk 0，把 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">4,5,6,7</code> 放在 Disk 1（单纯拼接 Concatenation），那么访问一个小文件时只会压在 Disk 0 一块盘上。<strong>RAID-0 采用条带化（Striping，Slide 14）</strong>：以轮询（Round-robin）方式将连续逻辑块交错铺展到所有物理磁盘上！同一横行的所有块合称为一个<strong>条带（Stripe，Slides 16–17）</strong>。
+          </p>
+
+          <!-- Static Mapping Formula Box (Slide 16 & Generalized Chunk Size Slide 17) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">Slide 16 · 基础静态映射公式 (Chunk Size = 1 Block)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mb-2">给定逻辑块地址 $A$ 与磁盘总数 $\text{disk\_count} = N$：</p>
+              <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900 text-sm text-center overflow-x-auto">
+                $$\text{Disk} = A \bmod N, \qquad \text{Offset} = \lfloor A / N \rfloor$$
+              </div>
+              <pre class="code-block text-xs mt-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 overflow-x-auto">Disk   = A % disk_count;
+Offset = A / disk_count; // 整数除法</pre>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">Slide 17 · 通用分块映射公式 (Chunk Size = $K$ Blocks)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mb-2">当每块盘连续存放 $K$ 个逻辑块（如 $K=2$ 时 Disk 0 存 <code class="px-1 bg-white/70 dark:bg-slate-800 rounded">0,1</code> 再存 <code class="px-1 bg-white/70 dark:bg-slate-800 rounded">8,9</code>）：</p>
+              <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900 text-sm text-center overflow-x-auto">
+                $$c = \lfloor A / K \rfloor, \quad \text{Disk} = c \bmod N, \quad \text{Offset} = \lfloor c / N \rfloor \cdot K + (A \bmod K)$$
+              </div>
+              <pre class="code-block text-xs mt-2 p-2.5 rounded-lg bg-slate-900 text-emerald-300 overflow-x-auto">chunk_idx = A / chunk_size;
+Disk      = chunk_idx % disk_count;
+Offset    = (chunk_idx / disk_count) * chunk_size + (A % chunk_size);</pre>
+            </div>
+          </div>
+
+          <!-- Slide 18: Chunk Size Trade-offs & Slide 19: Analysis -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white">⚖️ Chunk Size（分块大小）的工程权衡 (Slide 18)</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                例如 <code class="px-1 rounded bg-slate-200 dark:bg-slate-700">size=1</code> 对应 4KB（1 个块），<code class="px-1 rounded bg-slate-200 dark:bg-slate-700">size=16</code> 对应 64KB。如果增大 Chunk Size：
+              </p>
+              <ul class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+                <li><strong>负面 — 降低单文件内并行度 (Less intra-file parallelism)：</strong> 较小的文件可能完全落在单块盘的一个 Chunk 内，无法享受到多盘同时传输同一个文件的带宽叠加。</li>
+                <li><strong>正面 — 减少磁头定位时间开销 (Reduces positioning time)：</strong> 读取较大数据块时只需在单盘寻道一次即可连续传输更多字节；不必让所有磁盘都为一次请求各自付出寻道+旋转延迟。</li>
+                <li><strong>最佳值？</strong> 高度依赖工作负载（Depend on workload, hard to decide），工业界常取 64KB～256KB。</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white">📊 RAID-0 定量指标分析 (Slide 19)</h4>
+              <ul class="text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+                <li>• <strong>有效容量 (Capacity)：</strong> $N \cdot C$（100% 空间利用率）</li>
+                <li>• <strong>容错盘数 (Reliability)：</strong> $0$（<strong>任意一块盘损坏即导致数据丢失！</strong>）</li>
+                <li>• <strong>单次读写延迟 (Latency)：</strong> $D$</li>
+                <li>• <strong>稳态吞吐量 (Throughput)：</strong> 顺序读写均为 $N \cdot S$；随机读写均为 $N \cdot R$</li>
+              </ul>
+              <div class="p-2.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                🔥 黄金定律 (Slide 19)：<br/>“Buying more disks improves throughput, but not latency!”（买更多磁盘能提升总吞吐量，但不能缩短单次小 I/O 的延迟 $D$！）
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- INTERACTIVE LAB #1: RAID Layout & LBA-to-PBA Static Mapper        -->
+        <!-- ================================================================= -->
+        <div id="lab-mapper" class="scroll-mt-20 rounded-2xl border-2 border-indigo-500/40 dark:border-indigo-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
+          <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Lab 01 · 动态内联 SVG 探针</span>
+              <h3 class="text-base sm:text-lg font-bold mt-1">🔬 交互式 RAID 布局与 LBA → PBA 静态地址映射探针</h3>
+            </div>
+            <span class="text-xs text-indigo-100">支持 RAID-0 / RAID-1 / RAID-4 / RAID-5 实时切换</span>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <!-- Controls Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">RAID 级别 (Level)</label>
+                <div class="grid grid-cols-4 gap-1" id="mapperLevelBtns">
+                  <button type="button" data-level="0" class="mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-indigo-600 text-white">RAID-0</button>
+                  <button type="button" data-level="1" class="mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">RAID-1</button>
+                  <button type="button" data-level="4" class="mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">RAID-4</button>
+                  <button type="button" data-level="5" class="mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">RAID-5</button>
+                </div>
+              </div>
+
+              <div>
+                <label for="mapperDiskSlider" class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                  <span>磁盘总数 $N$</span>
+                  <span id="mapperDiskVal" class="text-indigo-600 dark:text-indigo-400 font-mono">4 盘</span>
+                </label>
+                <input id="mapperDiskSlider" type="range" min="3" max="6" step="1" value="4" class="w-full cursor-pointer" />
+                <div id="mapperDiskHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">拖动改变阵列宽度</div>
+              </div>
+
+              <div>
+                <label for="mapperChunkSelect" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">分块大小 (Chunk Size $K$)</label>
+                <select id="mapperChunkSelect" class="w-full px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100">
+                  <option value="1">K = 1 Block (4 KB / Slide 16)</option>
+                  <option value="2">K = 2 Blocks (8 KB / Slide 17)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="mapperLbaInput" class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                  <span>探测逻辑块地址 $A$</span>
+                  <span class="text-emerald-600 dark:text-emerald-400 font-mono">点击下方格子亦可</span>
+                </label>
+                <input id="mapperLbaInput" type="number" min="0" max="23" value="5" class="w-full px-3 py-1.5 rounded-md text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100" />
+              </div>
+            </div>
+
+            <!-- Live Formula & Explanation Readout -->
+            <div id="mapperFormulaBox" class="p-4 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm font-mono space-y-1">
+            </div>
+
+            <!-- Dynamic SVG Disk Grid Container -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/60 p-3">
+              <svg id="mapperSvg" viewBox="0 0 760 330" class="w-full min-w-[560px] h-auto select-none" role="img" aria-label="Interactive RAID Disk Block Layout"></svg>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-indigo-600 inline-block"></span> 当前选中目标逻辑块 $A$</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-500 inline-block"></span> 镜像副本块 (RAID-1 Mirror)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-rose-500 inline-block"></span> 保护该条带的奇偶校验块 $P$ (Parity)</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-amber-200 dark:bg-amber-900 border border-amber-500 inline-block"></span> 所属同一条带 (Same Stripe)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #3 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #3：在 4 盘 RAID-0（Chunk Size = 1）中，逻辑块 A = 14 位于哪块物理盘的哪个偏移？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <p class="text-slate-600 dark:text-slate-300">提示：您可以在上方实验室 1 中将 $A$ 设为 <code class="px-1 rounded bg-slate-200 dark:bg-slate-800">14</code> 验证公式！</p>
+            <div class="space-y-1.5" data-mini-quiz="mq3">
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. Disk = 14 % 4 = 2（Disk 2），Offset = ⌊14 / 4⌋ = 3</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. Disk = 14 / 4 = 3（Disk 3），Offset = 14 % 4 = 2</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. Disk = 1（Disk 1），Offset = 3</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 4: RAID-1 Mirroring & Consistent-Update Problem (Slides 20-35)-->
+      <!-- ===================================================================== -->
+      <section id="sec-raid1" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 04 · Slides 20–35</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">4. RAID-1：镜像容错、顺序读半带宽之谜与一致性更新问题</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-raid1" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- RAID-1 Layout, Reliability & Tougher Errors -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">🪞 RAID-1 镜像布局（Mirroring）与真实世界棘手故障 (Slides 20–23)</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>RAID-1</strong> 对所有数据保留<strong>两份完全相同的副本（Keep two copies of all data）</strong>。当磁盘数 $N=4$ 时（工业界亦称 <strong>RAID-10 / RAID 1+0</strong>，Slides 21–22），先在镜像对内复制、再跨镜像对条带化：Disk 0 与 Disk 1 同存偶数块 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">0, 2, 4, 6</code>，Disk 2 与 Disk 3 同存奇数块 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">1, 3, 5, 7</code>。
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-2">
+              <div class="font-bold text-sm text-emerald-900 dark:text-emerald-200">🛡️ 能容忍多少块磁盘损坏？(Slides 22–23)</div>
+              <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+                <li><strong>最坏情况确定保证：</strong> <strong>$1$ 块盘</strong>（任意坏 1 块盘，其伙伴镜像盘必有完整副本）。</li>
+                <li><strong>最佳情况上限（or maybe $N/2$）：</strong> 如果运气足够好，每组镜像对各坏 1 块盘（例如 4 盘阵列中 Disk 0 和 Disk 2 同时损坏，而 Disk 1 和 Disk 3 存活），最多可容忍 <strong>$N / 2$ 块盘</strong>损坏而不丢数据！</li>
+                <li><strong>有效容量：</strong> $\frac{N}{2} \cdot C$（牺牲一半容量换取高可靠与低写延迟）。</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/70 space-y-2">
+              <div class="font-bold text-sm text-rose-900 dark:text-rose-200">⚠️ 超越 Fail-stop 的更棘手错误 (Tougher Errors · Slide 22)</div>
+              <p class="text-xs text-slate-700 dark:text-slate-300">标准分析假设磁盘是 <em>Fail-stop</em>（要么好要么坏，系统立刻知情）。但真实存储面临两大难题：</p>
+              <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-disc pl-4">
+                <li><strong>潜在扇区错误 (Latent Sector Errors, LSE)：</strong> 整盘看似正常，但某个局部扇区静默损坏，直到未来某次读取或重建校验时才触发 ECC 报错。</li>
+                <li><strong>静默数据损坏 (Silent Data Corruption / Bit Rot)：</strong> 磁盘控制器未报错却返回了错误比特！仅靠两份无校验和（Checksum）的镜像将无法裁决谁对谁错。</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Slides 24 - 25: Deep Dive into RAID-1 Sequential Read N/2 * S -->
+          <div class="p-5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-sm sm:text-base text-amber-900 dark:text-amber-200">🔍 深度辨析 (Slides 24–25)：为什么教材中 RAID-1 顺序读吞吐量是 $\frac{N}{2} \cdot S$ 而非 $N \cdot S$？</h4>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-100">高频考点</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              先看其他三项：<strong>随机读 = $N \cdot R$</strong>（所有 $N$ 块盘可各自独立服务不同随机读请求）；<strong>随机写 = $\frac{N}{2} \cdot R$</strong>、<strong>顺序写 = $\frac{N}{2} \cdot S$</strong>（每次逻辑写必须在两块镜像盘上各写一次，吞吐量减半；由于两盘并行写入，单次写延迟仍为 $D$）。
+            </p>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              那当应用程序发起<strong>连续顺序读流 <code class="px-1 rounded bg-white dark:bg-slate-800">0, 1, 2, 3, 4, 5, 6, 7</code></strong> 时（观察 4 盘 RAID-1，Chunk Size = 1）：
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
+                <div class="font-bold text-slate-900 dark:text-white mb-1">调度视角 1：四盘分摊请求（Slide 25 解释）</div>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  把请求分给全部 4 块盘：<strong>Disk 0 读块 <code class="font-mono">0, 4</code></strong>，<strong>Disk 1 读块 <code class="font-mono">2, 6</code></strong>，Disk 2 读 <code class="font-mono">1, 5</code>，Disk 3 读 <code class="font-mono">3, 7</code>。注意 Disk 0 上物理连续存放的是 <code class="font-mono">0, 2, 4, 6</code>！读完 <code class="font-mono">0</code> 后<strong>必须跳过物理块 <code class="font-mono">2</code> 才能读 <code class="font-mono">4</code></strong>（“Each disk needs to skip a block”），盘片空转滑过未读扇区（近似退化为随机跳读或浪费一半顺序带宽），每盘仅贡献 $\frac{1}{2}S$，合计 $N \times \frac{1}{2}S = \mathbf{\frac{N}{2} \cdot S}$！
+                </p>
+              </div>
+              <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800">
+                <div class="font-bold text-slate-900 dark:text-white mb-1">调度视角 2：两盘满速 + 其它模型（Slide 24 补充）</div>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  即便只让 Disk 0 连续读 <code class="font-mono">0,2,4,6</code>（满速 $S$）、Disk 2 连续读 <code class="font-mono">1,3,5,7</code>（满速 $S$），此时 Disk 1 与 Disk 3 闲置，总带宽依然是 $\mathbf{\frac{N}{2} \cdot S}$。<em>（注：Slide 24 亦指出在“Other models”即并发多条大跨度顺序流或超大分段调度下，理论上可逼近 $N \cdot S$，但 OSTEP 标准对比表统一计为 $\mathbf{\frac{N}{2} \cdot S}$）。</em>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- INTERACTIVE LAB #2: Consistent-Update Crash & WAL/NVRAM Simulator -->
+        <!-- ================================================================= -->
+        <div id="lab-crash" class="scroll-mt-20 rounded-2xl border-2 border-amber-500/40 dark:border-amber-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
+          <div class="px-6 py-4 bg-gradient-to-r from-amber-600 to-orange-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Lab 02 · Slides 26–35 状态机动画</span>
+              <h3 class="text-base sm:text-lg font-bold mt-1">⚡ 一致性更新问题（Consistent-Update Problem）崩溃与恢复模拟器</h3>
+            </div>
+            <span class="text-xs text-amber-100">完整复现 Slides 26–35 断电现场与 H/W NVRAM · S/W WAL 恢复</span>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              单块磁盘或许支持单扇区原子写，但 RAID 需要跨<strong>多块独立物理磁盘</strong>更新数据副本或校验块，硬件上无法天然保证多盘同时落盘！当 <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono">write(T) to 3</code> 刚写完 Disk 1 尚未写入 Disk 0 时突然遭遇<strong>断电崩溃（CRASH!!! Slide 33）</strong>，重启后系统面对一边是旧值 <code class="font-mono">D</code>、一边是新值 <code class="font-mono">T</code> 的分裂现场，该如何自救？请选择保护模式并单步/自动播放体验：
+            </p>
+
+            <!-- Mode Selector & Playback Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="flex flex-wrap items-center gap-1.5" id="crashModeBtns">
+                <button type="button" data-cmode="none" class="cmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white">1. 裸 RAID-1（无保护 → 数据分裂）</button>
+                <button type="button" data-cmode="nvram" class="cmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">2. 硬件方案：控制器 NVRAM (Slide 35)</button>
+                <button type="button" data-cmode="wal" class="cmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">3. 软件方案：预写日志 WAL (Slide 35)</button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="crashPrevBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">◀ 上一步</button>
+                <button id="crashNextBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">下一步 ▶</button>
+                <button id="crashPlayBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">▶ 自动播放</button>
+                <button id="crashResetBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:underline">重置</button>
+              </div>
+            </div>
+
+            <!-- SVG Stage + Step Log Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
+              <div class="lg:col-span-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-3 flex items-center justify-center">
+                <svg id="crashSvg" viewBox="0 0 480 300" class="w-full h-auto" role="img" aria-label="RAID-1 Crash Consistency State Machine"></svg>
+              </div>
+
+              <div class="lg:col-span-2 flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 space-y-3">
+                <div>
+                  <div class="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                    <span id="crashStepCounter">Step 1 / 7</span>
+                    <span id="crashSlideRef" class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">Slide 26</span>
+                  </div>
+                  <h4 id="crashStepTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-2">初始一致状态</h4>
+                  <p id="crashStepDesc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+                </div>
+
+                <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+                  <div class="font-bold text-slate-800 dark:text-slate-200">Slide 35 软硬件解决方案总结：</div>
+                  <div>• <strong>H/W (硬件)：</strong> RAID 卡配备带电池/电容保护的 <strong>Non-Volatile RAM (NVRAM)</strong>，断电不丢挂起写请求，重启自动重放。</div>
+                  <div>• <strong>S/W (软件)：</strong> 持久化<strong>预写式日志 (Write-Ahead Log, WAL)</strong>，动手改盘前先在磁盘日志区记录“即将执行的更新意图”。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #4 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #4：软件 RAID（无硬件 NVRAM 卡）如何解决一致性更新问题（Consistent-Update Problem）？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <div class="space-y-1.5" data-mini-quiz="mq4">
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 每次断电重启后随机挑选 Disk 0 或 Disk 1 的值覆盖另一块盘。</button>
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 使用持久化预写日志（Write-Ahead Log, WAL），在实际覆写镜像/条带块之前先在磁盘日志区记录即将执行的操作。</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 将 Chunk Size 调大到 1MB 即可让多块物理磁盘在电气层面实现绝对原子同时写入。</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 5: RAID-4 Parity, Subtractive Write & Bottleneck (Slides 36-50)-->
+      <!-- ===================================================================== -->
+      <section id="sec-raid4" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 05 · Slides 36–50</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">5. RAID-4：用奇偶校验拯救容量、XOR 代数恢复与校验盘瓶颈</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-raid4" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- Algebraic Intuition & XOR Truth Table (Slides 36 - 48) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">🧮 从代数方程到二进制异或（XOR）奇偶校验 (Slides 36–48)</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            RAID-0 容量满分（$N \cdot C$）但可靠性为零；RAID-1 可靠但浪费了一半磁盘容量（$\frac{N}{2} \cdot C$）。<strong>RAID-4（Slide 36–37）</strong> 提出了一种绝妙的折中：能否<strong>只牺牲 1 块专用奇偶校验盘（Parity Disk）的容量</strong>，使有效容量高达 $(N-1)\cdot C$，同时依然容忍任意 1 块盘损坏？
+          </p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Slides 37-47 Algebraic Examples -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="font-bold text-sm text-slate-900 dark:text-white">1. 代数直觉演示 (Slides 37–47 三个递进算例)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                在代数学中，若一个方程包含 $N$ 个变量，只要已知其中 $N-1$ 个，就能解出唯一的未知数 $X$！把同一条带（Stripe）跨盘的扇区看作一个方程，坏盘上的数据就是未知数 $X$（假设先用加法求和作为校验直觉）：
+              </p>
+              <div class="space-y-1.5 font-mono text-xs bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                <div>• <span class="text-indigo-600 dark:text-indigo-400">例 1 (Slides 40–43):</span> [5, <strong class="text-rose-600">X</strong>, 0, 1 | P=9] ⇒ 5+X+0+1=9 ⇒ <strong class="text-emerald-600">X = 3</strong></div>
+                <div>• <span class="text-indigo-600 dark:text-indigo-400">例 2 (Slides 44–45):</span> [2, 1, 1, <strong class="text-rose-600">X</strong> | P=5] ⇒ 2+1+1+X=5 ⇒ <strong class="text-emerald-600">X = 1</strong></div>
+                <div>• <span class="text-indigo-600 dark:text-indigo-400">例 3 (Slides 46–47):</span> [3, 0, 1, 2 | P=<strong class="text-rose-600">X</strong>] ⇒ 3+0+1+2=X ⇒ <strong class="text-emerald-600">P = 6</strong></div>
+              </div>
+            </div>
+
+            <!-- Slide 48 XOR Truth Table -->
+            <div class="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5">
+              <div class="font-bold text-sm text-indigo-950 dark:text-indigo-200">2. 计算机硬件真实函数：按位异或 XOR ($\oplus$, Slide 48)</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                普通整数加法会产生进位溢出，而二进制<strong>异或（XOR, $\oplus$）</strong>逐比特独立运算、无进位且满足自反律（$A \oplus A = 0$）：当对应位上 <code class="font-mono">1</code> 的个数为<strong>偶数</strong>时结果为 <code class="font-mono">0</code>，为<strong>奇数</strong>时结果为 <code class="font-mono">1</code>（使得 $C_0 \oplus C_1 \oplus C_2 \oplus C_3 \oplus P = 0$ 恒成立）：
+              </p>
+              <div class="overflow-x-auto rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900">
+                <table class="w-full text-center text-xs font-mono">
+                  <thead class="bg-indigo-100/80 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-200 font-bold">
+                    <tr>
+                      <th class="py-1.5 px-2">C0</th>
+                      <th class="py-1.5 px-2">C1</th>
+                      <th class="py-1.5 px-2">C2</th>
+                      <th class="py-1.5 px-2">C3</th>
+                      <th class="py-1.5 px-3">P (Parity · Slide 48)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                    <tr>
+                      <td class="py-1.5">0</td><td>0</td><td>1</td><td>1</td>
+                      <td class="py-1.5 font-bold text-emerald-600 dark:text-emerald-400">XOR(0,0,1,1) = 0 (偶数个1)</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5">0</td><td>1</td><td>0</td><td>0</td>
+                      <td class="py-1.5 font-bold text-amber-600 dark:text-amber-400">XOR(0,1,0,0) = 1 (奇数个1)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slides 49 - 50: Subtractive Parity, Original PPT Image + Lightbox, & Parity Bottleneck -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">✍️ RAID-4 写入机制：全条带写 vs. 减法校验更新（Subtractive Parity · Slides 49–50）</h3>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p>
+                <strong>① 顺序大流写入 — 全条带写 (Full-stripe write, Slide 50)：</strong> 如果一次性写入整个条带的全部 $N-1$ 个新数据块，控制器在内存中直接算出新校验块并<strong>同时下发写入</strong>，无需任何预读取！因此<strong>稳态顺序写吞吐量高达 $(N-1)\cdot S$</strong>。
+              </p>
+              <p>
+                <strong>② 单块随机小写 — 减法奇偶校验更新 (Subtractive Parity, Slides 49–50)：</strong> 如果只修改某一块盘（如 Disk 1）的一个块，若采用“加法更新（Additive parity）”则需读取其余全部 $N-2$ 块数据盘，代价随 $N$ 暴增。聪明的做法是利用 XOR 自反律，仅对比目标块的<strong>旧值 $C_{\text{old}}$ 与新值 $C_{\text{new}}$</strong> 是否发生比特翻转，并同步翻转<strong>旧校验块 $P_{\text{old}}$</strong>：
+              </p>
+              <ul class="list-disc pl-5 space-y-1">
+                <li><strong>第一轮（并行 2 次读，耗时 $D$）：</strong> 读目标数据盘的 $C_{\text{old}}$ + 读校验盘（Disk 4）的 $P_{\text{old}}$。</li>
+                <li><strong>第二轮（并行 2 次写，耗时 $D$）：</strong> 计算 $P_{\text{new}} = (C_{\text{old}} \oplus C_{\text{new}}) \oplus P_{\text{old}}$，然后将 $C_{\text{new}}$ 写回目标盘、$P_{\text{new}}$ 写回校验盘。</li>
+                <li><strong>结论：</strong> 单次小写共需 <strong>两轮 4 次物理 I/O（2 读 + 2 写）</strong>，因此<strong>单次写延迟翻倍为 $2D$</strong>！</li>
+              </ul>
+            </div>
+
+            <!-- Original PPT Image from Slide 50 with Lightbox Trigger -->
+            <div class="lg:col-span-5">
+              <figure class="rounded-xl border-2 border-indigo-200 dark:border-indigo-800 bg-slate-50 dark:bg-slate-800/70 p-4 text-center space-y-3">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">PPT 原版公式配图 · Slide 50 (点击放大查看)</div>
+                <button type="button" data-lightbox-src="assets/lecture15_raid/slide_50_img_1.png" data-lightbox-caption="Slide 50 原图：RAID-4 / RAID-5 减法奇偶校验更新公式 P_new = (C_old ⊕ C_new) ⊕ P_old" class="group relative block w-full rounded-lg bg-white p-4 shadow-xs border border-slate-200 hover:ring-2 hover:ring-indigo-500 transition cursor-zoom-in">
+                  <img src="assets/lecture15_raid/slide_50_img_1.png" alt="Slide 50 Subtractive Parity Formula: P_new = (C_old XOR C_new) XOR P_old" class="mx-auto max-h-14 w-auto object-contain" />
+                  <span class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 group-hover:underline">
+                    🔍 点击启用全屏灯箱放大 (Lightbox)
+                  </span>
+                </button>
+                <figcaption class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed text-left">
+                  <strong>图注（Slide 49–50 实例验证）：</strong> 设 <code class="font-mono">Disk 1</code> 旧位 $C_{\text{old}}=0$，校验盘 <code class="font-mono">Disk 4</code> 旧位 $P_{\text{old}}=1$。若写入 $C_{\text{new}}=0$，则 $P_{\text{new}}=(0\oplus 0)\oplus 1 = 1$（不变）；若写入 $C_{\text{new}}=1$，则 $P_{\text{new}}=(0\oplus 1)\oplus 1 = 0$（翻转）！
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <!-- Fatal Parity Bottleneck Box -->
+          <div class="p-4 rounded-xl bg-rose-50/80 dark:bg-rose-950/35 border-l-4 border-rose-600 space-y-1.5">
+            <div class="font-bold text-sm text-rose-900 dark:text-rose-200">🚨 RAID-4 致命软肋：专用校验盘随机写瓶颈 = $R / 2$ (Slide 50)</div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              在稳态并发随机写下，即使 Disk 0 与 Disk 2 上的数据写入完全不冲突，<strong>每一次逻辑小写都必须在唯一的那块专用奇偶校验盘（如 Disk 4）上执行 1 次读 + 1 次写 = 2 次随机 I/O</strong>！由于单块校验盘每秒最多只能完成 $R$ 次随机 I/O，整个阵列的稳态随机写吞吐量被死死卡在 <strong>$\mathbf{R / 2}$</strong> —— <strong>哪怕你买 100 块磁盘组成 RAID-4，随机写速度依然只有半块盘的水平（$R/2$）！</strong>（同时由于校验盘不存主数据，随机读吞吐量为 $(N-1)\cdot R$）。<br/>
+              <span class="font-semibold text-rose-700 dark:text-rose-300">👉 Slide 50 灵魂发问：“How to avoid parity bottleneck?”（如何消除校验盘瓶颈？）—— 答案正是下一章的 RAID-5！</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- INTERACTIVE LAB #3: XOR Parity Reconstruction & Bottleneck Sim    -->
+        <!-- ================================================================= -->
+        <div id="lab-parity" class="scroll-mt-20 rounded-2xl border-2 border-rose-500/40 dark:border-rose-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
+          <div class="px-6 py-4 bg-gradient-to-r from-rose-600 to-pink-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Lab 03 · XOR 恢复 + 并发写瓶颈仿真</span>
+              <h3 class="text-base sm:text-lg font-bold mt-1">🧮 XOR 奇偶校验故障重构 &amp; RAID-4 vs RAID-5 随机写瓶颈对比实验室</h3>
+            </div>
+            <div class="flex gap-1.5" id="parityLabTabs">
+              <button type="button" data-ptab="xor" class="ptab-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-rose-700">模块 A：XOR 读写与坏盘重构</button>
+              <button type="button" data-ptab="bottleneck" class="ptab-btn px-3 py-1 rounded-md text-xs font-bold bg-rose-700/60 text-white hover:bg-rose-700">模块 B：RAID-4 vs RAID-5 并发瓶颈动画</button>
+            </div>
+          </div>
+
+          <!-- Panel A: XOR Calculator, Subtractive Update & Disk Failure Recovery -->
+          <div id="parityPanelXor" class="p-6 space-y-5">
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              下方是包含 4 块数据盘（<code class="font-mono">Disk 0..3</code>）与 1 块校验盘（<code class="font-mono">Disk 4 [Parity]</code>）的一个条带（每个单元存 4-bit 值 <code class="font-mono">0..15</code>）。您可以：<strong>① 修改任意数据盘的值</strong>观察减法奇偶校验公式 $P_{\text{new}} = (C_{\text{old}} \oplus C_{\text{new}}) \oplus P_{\text{old}}$ 的逐位计算过程；<strong>② 点击任意磁盘上的“模拟拔盘损坏”</strong>，观察系统如何利用其余 4 块存活盘通过 XOR 瞬间解出未知数 $X$！
+            </p>
+
+            <!-- 5 Disk Interactive Cards -->
+            <div id="xorDiskCards" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+
+            <!-- Subtractive Update & Reconstruction Live Trace -->
+            <div id="xorEquationPanel" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm space-y-2"></div>
+          </div>
+
+          <!-- Panel B: RAID-4 vs RAID-5 Concurrent Small Writes Bottleneck Canvas/SVG Sim -->
+          <div id="parityPanelBottleneck" class="p-6 space-y-5 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+                假设系统同时收到<strong>两条针对不同条带、不同数据盘的独立随机小写请求</strong>：<strong class="text-indigo-600 dark:text-indigo-400">请求 #1 写 Stripe 0 的 Disk 0</strong>，<strong class="text-emerald-600 dark:text-emerald-400">请求 #2 写 Stripe 1 的 Disk 1</strong>。点击下方按钮对比 RAID-4 与 RAID-5 的磁盘队列负载热度与完成耗时：
+              </p>
+              <button id="runBottleneckAnimBtn" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition">▶ 触发双并发随机写仿真</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <!-- RAID-4 Bottleneck SVG -->
+              <div class="p-4 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/40 dark:bg-rose-950/20 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-rose-800 dark:text-rose-300">RAID-4：专用校验盘（Disk 4 严重排队拥塞！）</span>
+                  <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-rose-600 text-white">吞吐上限: R / 2</span>
+                </div>
+                <svg id="raid4BottleSvg" viewBox="0 0 380 210" class="w-full h-auto rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2"></svg>
+                <p id="raid4BottleLog" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  请求 #1 需读写 <strong>(Disk 0, Disk 4)</strong>；请求 #2 需读写 <strong>(Disk 1, Disk 4)</strong>。<strong>Disk 4 被迫串行承受 4 次 I/O</strong>，Disk 2/3 完全闲置！
+                </p>
+              </div>
+
+              <!-- RAID-5 Parallel SVG -->
+              <div class="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-emerald-800 dark:text-emerald-300">RAID-5：旋转校验块（双写 100% 无冲突并行！）</span>
+                  <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-emerald-600 text-white">吞吐上限: (N·R) / 4</span>
+                </div>
+                <svg id="raid5BottleSvg" viewBox="0 0 380 210" class="w-full h-auto rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2"></svg>
+                <p id="raid5BottleLog" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Stripe 0 校验在 Disk 4，请求 #1 访问 <strong>(Disk 0, Disk 4)</strong>；Stripe 1 校验旋转至 Disk 3，请求 #2 访问 <strong>(Disk 1, Disk 3)</strong> —— <strong>四块盘同时并行工作，耗时减半！</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #5 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #5：为什么拥有 20 块磁盘的 RAID-4 阵列，其稳态随机写吞吐量依然只有 R / 2？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <div class="space-y-1.5" data-mini-quiz="mq5">
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. 因为每次随机写都要读取全部 19 块数据盘才能算出奇偶校验值。</button>
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. 因为所有条带共享同一块专用校验盘，而每次减法校验小写都必须在该校验盘上做 1 次读（P_old）和 1 次写（P_new）共 2 次 I/O，单盘每秒上限 R 次 I/O 故被限制在 R/2。</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 因为 CPU 计算二进制 XOR 异或指令的速度比磁盘寻道慢一倍。</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 6: RAID-5 Rotating Parity & Full Comparisons (Slides 51 - 58) -->
+      <!-- ===================================================================== -->
+      <section id="sec-raid5" class="scroll-mt-20 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 06 · Slides 51–58</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">6. RAID-5 旋转奇偶校验、全级别终极对比矩阵与选型总结</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-raid5" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- Slides 51 - 53: RAID-5 Analysis -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">🔄 RAID-5：跨盘旋转奇偶校验（Rotate Parity Across Disks · Slides 51–53）</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            为了彻底打破 RAID-4 的单一校验盘热点，<strong>RAID-5（Slide 51）</strong> 取消了固定校验盘，而是将每个条带的奇偶校验块 <code class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-mono">P</code> 按条带号轮流旋转分布到不同磁盘上（如 Stripe 0 在 Disk 4，Stripe 1 在 Disk 3，Stripe 2 在 Disk 2……）。
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs sm:text-sm">
+              <div class="font-bold text-slate-900 dark:text-white">与 RAID-4 保持一致的指标 (Slide 52)</div>
+              <ul class="space-y-1 text-slate-600 dark:text-slate-300 list-disc pl-4">
+                <li><strong>有效容量：</strong> $(N - 1) \cdot C$（每条带依然有 1 个校验块）</li>
+                <li><strong>容错能力：</strong> $1$ 块盘</li>
+                <li><strong>单次读 / 写延迟：</strong> 读延迟 $= D$；<strong>单次写延迟依然 $= 2D$</strong>（单次小写仍需两轮共 4 次 I/O：并行读旧数据+旧校验，并行写新数据+新校验）</li>
+                <li><strong>顺序读 / 顺序写吞吐量：</strong> 均为 $(N - 1) \cdot S$</li>
+              </ul>
+            </div>
+
+            <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 space-y-1.5 text-xs sm:text-sm">
+              <div class="font-bold text-emerald-900 dark:text-emerald-200">🚀 全面超越 RAID-4 的两大飞跃 (Slide 53)</div>
+              <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+                <li><strong>随机读吞吐量跃升至 $N \cdot R$：</strong>（RAID-4 为 $(N-1)\cdot R$）。因为现在<strong>全部 $N$ 块盘上都均匀分布着主数据块</strong>，随机读不再有任何一块盘闲置！</li>
+                <li><strong>随机写吞吐量跃升至 $\frac{N \cdot R}{4}$：</strong>（RAID-4 为常数 $R/2$）。每次逻辑写仍消耗 <strong>4 次物理 I/O</strong>（2 读 + 2 写），但因为校验块均匀旋转到所有 $N$ 块盘，全阵列总随机能力 $N \cdot R$ 被全部调动起来，除以每次写的 4 次 I/O 开销，即得 $\mathbf{\frac{N}{4} \cdot R}$ —— <strong>随磁盘数 $N$ 线性增长！</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slides 54 - 58: Master Comparison Table & Golden Conclusions -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">🏆 RAID 全级别终极定量对比总表 (Slides 54–57 完整汇总)</h3>
+            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">建议背诵并结合推导理解每一项！</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table class="w-full text-center text-xs sm:text-sm">
+              <thead class="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold">
+                <tr>
+                  <th class="px-3 py-3 text-left">RAID 级别</th>
+                  <th class="px-3 py-3">容错盘数<br/><span class="text-[11px] font-normal text-slate-500">Reliability</span></th>
+                  <th class="px-3 py-3">有效容量<br/><span class="text-[11px] font-normal text-slate-500">Capacity</span></th>
+                  <th class="px-3 py-3">读延迟<br/><span class="text-[11px] font-normal text-slate-500">Read Lat</span></th>
+                  <th class="px-3 py-3">写延迟<br/><span class="text-[11px] font-normal text-slate-500">Write Lat</span></th>
+                  <th class="px-3 py-3">稳态顺序读<br/><span class="text-[11px] font-normal text-slate-500">Seq Read</span></th>
+                  <th class="px-3 py-3">稳态顺序写<br/><span class="text-[11px] font-normal text-slate-500">Seq Write</span></th>
+                  <th class="px-3 py-3">稳态随机读<br/><span class="text-[11px] font-normal text-slate-500">Rand Read</span></th>
+                  <th class="px-3 py-3">稳态随机写<br/><span class="text-[11px] font-normal text-slate-500">Rand Write</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 font-mono">
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <td class="px-3 py-3 text-left font-sans font-bold text-indigo-600 dark:text-indigo-400">RAID-0 (条带)</td>
+                  <td class="px-3 py-3 text-rose-600 font-bold">0</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · C</td>
+                  <td class="px-3 py-3">D</td>
+                  <td class="px-3 py-3">D</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · S</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · S</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · R</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · R</td>
+                </tr>
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                  <td class="px-3 py-3 text-left font-sans font-bold text-emerald-600 dark:text-emerald-400">RAID-1 (镜像)</td>
+                  <td class="px-3 py-3">1 <span class="text-[11px] text-slate-400">(~N/2)</span></td>
+                  <td class="px-3 py-3 text-amber-600">(N/2) · C</td>
+                  <td class="px-3 py-3">D</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">D</td>
+                  <td class="px-3 py-3">(N/2) · S</td>
+                  <td class="px-3 py-3">(N/2) · S</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · R</td>
+                  <td class="px-3 py-3 font-bold text-indigo-600 dark:text-indigo-400">(N/2) · R</td>
+                </tr>
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 opacity-80">
+                  <td class="px-3 py-3 text-left font-sans font-bold text-slate-500">RAID-4 (专盘校验)</td>
+                  <td class="px-3 py-3">1</td>
+                  <td class="px-3 py-3">(N−1) · C</td>
+                  <td class="px-3 py-3">D</td>
+                  <td class="px-3 py-3 text-amber-600">2D</td>
+                  <td class="px-3 py-3">(N−1) · S</td>
+                  <td class="px-3 py-3">(N−1) · S</td>
+                  <td class="px-3 py-3">(N−1) · R</td>
+                  <td class="px-3 py-3 text-rose-600 font-bold">R / 2</td>
+                </tr>
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 bg-indigo-50/30 dark:bg-indigo-950/20">
+                  <td class="px-3 py-3 text-left font-sans font-bold text-violet-600 dark:text-violet-400">RAID-5 (旋转校验)</td>
+                  <td class="px-3 py-3">1</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">(N−1) · C</td>
+                  <td class="px-3 py-3">D</td>
+                  <td class="px-3 py-3 text-amber-600">2D</td>
+                  <td class="px-3 py-3 font-bold">(N−1) · S</td>
+                  <td class="px-3 py-3 font-bold">(N−1) · S</td>
+                  <td class="px-3 py-3 font-bold text-emerald-600">N · R</td>
+                  <td class="px-3 py-3 font-bold text-amber-600">(N/4) · R</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Four Takeaways from Slides 56 - 58 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800/70">
+              <strong class="text-violet-800 dark:text-violet-300">结论 1 (Slide 56)：RAID-5 严格优于 RAID-4</strong>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">容量、容错、延迟、顺序性能完全相同，而随机读（$N\cdot R > (N-1)R$）与随机写（$\frac{N}{4}R > \frac{R}{2}$，当 $N>2$）全面胜出，因此通用场景下 RAID-5 彻底取代 RAID-4。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70">
+              <strong class="text-indigo-800 dark:text-indigo-300">结论 2 (Slide 57)：RAID-0 永远最快且容量最大</strong>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">但代价是零可靠性（Reliability = 0）。仅适用于临时缓存、可随时重算的科学计算暂存盘等不惧丢数据的场景。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70">
+              <strong class="text-emerald-800 dark:text-emerald-300">结论 3 (Slide 57)：顺序负载与大容量选 RAID-5</strong>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">当 $N > 2$ 时，$(N-1)S > \frac{N}{2}S$ 且有效容量 $(N-1)C > \frac{N}{2}C$，RAID-5 在顺序流媒体、大文件备份归档场景显著优于 RAID-1。</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70">
+              <strong class="text-amber-800 dark:text-amber-300">结论 4 (Slides 57–58)：随机写密集负载选 RAID-1 + 透明块接口制胜</strong>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">随机写下 RAID-1 的 $\frac{N}{2}R$ 是 RAID-5 $\frac{N}{4}R$ 的 <strong>2 倍</strong>，且单次写延迟 $D < 2D$（OLTP 数据库首选）。而 RAID 之所以长盛不衰，正源于其<strong>基于块接口（Block-based interface）的透明性与易部署性（Slide 58）</strong>。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- INTERACTIVE LAB #4: High-DPI HTML5 Canvas RAID Performance Calc   -->
+        <!-- ================================================================= -->
+        <div id="lab-calc" class="scroll-mt-20 rounded-2xl border-2 border-emerald-500/40 dark:border-emerald-400/30 bg-white dark:bg-slate-900 shadow-lg overflow-hidden">
+          <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">Interactive Lab 04 · 高分屏 HTML5 Canvas 实时计算器</span>
+              <h3 class="text-base sm:text-lg font-bold mt-1">📊 RAID 全级别定量性能与容量动态对比仪</h3>
+            </div>
+            <span class="text-xs text-emerald-100">拖动滑块实时观察 $N$ 扩大时 RAID-4 瓶颈与 RAID-1/5 扩展曲线</span>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <!-- 5 Parameter Sliders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+              <div>
+                <label for="calcN" class="flex justify-between font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  <span>磁盘数 $N$ (偶数)</span>
+                  <span id="calcNVal" class="font-mono text-indigo-600 dark:text-indigo-400">8</span>
+                </label>
+                <input id="calcN" type="range" min="4" max="24" step="2" value="8" class="w-full cursor-pointer" />
+              </div>
+
+              <div>
+                <label for="calcC" class="flex justify-between font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  <span>单盘容量 $C$</span>
+                  <span id="calcCVal" class="font-mono text-indigo-600 dark:text-indigo-400">4 TB</span>
+                </label>
+                <input id="calcC" type="range" min="1" max="20" step="1" value="4" class="w-full cursor-pointer" />
+              </div>
+
+              <div>
+                <label for="calcS" class="flex justify-between font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  <span>单盘顺序 $S$</span>
+                  <span id="calcSVal" class="font-mono text-emerald-600 dark:text-emerald-400">200 MB/s</span>
+                </label>
+                <input id="calcS" type="range" min="50" max="500" step="25" value="200" class="w-full cursor-pointer" />
+              </div>
+
+              <div>
+                <label for="calcR" class="flex justify-between font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  <span>单盘随机 $R$</span>
+                  <span id="calcRVal" class="font-mono text-amber-600 dark:text-amber-400">2.0 MB/s</span>
+                </label>
+                <input id="calcR" type="range" min="0.5" max="10" step="0.5" value="2" class="w-full cursor-pointer" />
+              </div>
+
+              <div>
+                <label for="calcD" class="flex justify-between font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  <span>单盘延迟 $D$</span>
+                  <span id="calcDVal" class="font-mono text-rose-600 dark:text-rose-400">8 ms</span>
+                </label>
+                <input id="calcD" type="range" min="1" max="20" step="1" value="8" class="w-full cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Metric View Switcher -->
+            <div class="flex flex-wrap items-center gap-2" id="calcMetricBtns">
+              <button type="button" data-cmetric="rand" class="cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">随机读 vs 随机写吞吐量 (MB/s)</button>
+              <button type="button" data-cmetric="seq" class="cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">顺序读/写吞吐量 (MB/s)</button>
+              <button type="button" data-cmetric="cap" class="cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">有效可用容量 (TB)</button>
+              <button type="button" data-cmetric="lat" class="cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">单次读 vs 写延迟 (ms，越低越好)</button>
+            </div>
+
+            <!-- High-DPI Canvas Chart -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 p-3">
+              <canvas id="raidCalcCanvas" class="w-full h-72 block"></canvas>
+            </div>
+
+            <!-- Live Computed Summary Cards -->
+            <div id="calcSummaryCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Mini-Quiz #6 -->
+        <details class="group bg-indigo-50/50 dark:bg-indigo-950/20 rounded-xl border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden">
+          <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between font-bold text-sm text-indigo-900 dark:text-indigo-200 select-none">
+            <span>⚡ 随堂小测 #6：当磁盘数 N = 8 时，RAID-1 与 RAID-5 的稳态随机写吞吐量之比是多少？</span>
+            <span class="text-xs font-normal text-indigo-600 dark:text-indigo-400 group-open:rotate-180 transition-transform">▼ 展开检验</span>
+          </summary>
+          <div class="px-5 pb-4 pt-1 space-y-2.5 text-xs sm:text-sm border-t border-indigo-100 dark:border-indigo-900/50">
+            <div class="space-y-1.5" data-mini-quiz="mq6">
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">A. RAID-5 更快，RAID-5 为 7R 而 RAID-1 为 4R。</button>
+              <button type="button" data-correct="true" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">B. RAID-1 是 RAID-5 的 2 倍：RAID-1 为 (8/2)·R = 4R，而 RAID-5 为 (8/4)·R = 2R。</button>
+              <button type="button" data-correct="false" class="mq-btn w-full text-left px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400 transition">C. 两者相等，均为 2R。</button>
+            </div>
+            <div class="mq-feedback hidden p-3 rounded-lg text-xs leading-relaxed"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- CHAPTER 7: Comprehensive Mastery Quiz (12 Questions)                  -->
+      <!-- ===================================================================== -->
+      <section id="sec-quiz" class="scroll-mt-20 space-y-6 pb-12">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Chapter 07 · Comprehensive Assessment</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-0.5">7. 综合通关测验（涵盖单选、判断、定量计算与架构选型共 12 题）</h2>
+          </div>
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+            <input type="checkbox" data-mastery-check="sec-quiz" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>标记本章已掌握</span>
+          </label>
+        </div>
+
+        <!-- Real-Time Scoreboard & Filter Bar -->
+        <div class="sticky top-16 z-20 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 sm:p-5 border-2 border-indigo-500/30 shadow-md flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-4 sm:gap-6">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">实时总得分</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">
+                <span id="quizScoreNum">0</span> <span class="text-sm font-normal text-slate-500">/ <span id="quizMaxNum">120</span> 分</span>
+              </div>
+            </div>
+            <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
+            <div class="text-xs space-y-0.5">
+              <div>已作答：<strong id="quizAnsweredCount" class="text-slate-900 dark:text-white">0 / 12</strong></div>
+              <div>客观题错题数：<strong id="quizWrongCount" class="text-rose-600 dark:text-rose-400">0</strong></div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold cursor-pointer select-none">
+              <input id="filterWrongOnly" type="checkbox" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500" />
+              <span>仅看错题</span>
+            </label>
+            <button id="resetQuizBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-bold transition">
+              重置测验
+            </button>
+          </div>
+        </div>
+
+        <!-- Quiz Questions Container -->
+        <div id="quizContainer" class="space-y-5"></div>
+        <div id="quizEmptyWrongMsg" class="hidden p-8 rounded-2xl border border-dashed border-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20 text-center text-sm text-emerald-800 dark:text-emerald-300 font-semibold">
+          🎉 当前没有任何错题记录！取消勾选“仅看错题”可查看全部 12 道题目。
+        </div>
+      </section>
+
+      <!-- Footer -->
+
+      
+      <!-- OS-COURSE-BOTTOM-NAV-START -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="w-full sm:w-auto flex justify-center sm:justify-start">
+          <a href="lecture14-IODevices.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 transition"><span>← 上一讲</span><span class="hidden sm:inline text-slate-400">|</span><span class="hidden sm:inline truncate max-w-[160px]">Lecture 14: I/O 设备与磁盘</span></a>
+        </div>
+        <a href="index.html" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 transition">
+          <span>🏠 返回课程首页</span>
+        </a>
+        <div class="w-full sm:w-auto flex justify-center sm:justify-end">
+          <a href="lecture16-FileSystem.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 transition"><span class="hidden sm:inline truncate max-w-[160px]">Lecture 16: 文件系统 API</span><span class="hidden sm:inline text-slate-400">|</span><span>下一讲 →</span></a>
+        </div>
+      </div>
+      <!-- OS-COURSE-BOTTOM-NAV-END -->
+
+      <footer class="border-t border-slate-200 dark:border-slate-800 pt-6 pb-10 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <div>Operating Systems Interactive Courseware · Lecture 15: Persistence — RAID (Slides 01–58 Complete Coverage)</div>
+        <div>离线单文件零构建依赖架构 · 支持明暗主题与本地学习进度安全持久化</div>
+      
+        <!-- OS-COURSE-FOOTER-INFO-START -->
+        <div class="pt-3 mt-3 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+          <span class="font-bold text-slate-900 dark:text-white">张凯</span>
+          <span class="text-slate-400">·</span>
+          <span class="font-medium">复旦大学</span>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <a href="mailto:zhangk@fudan.edu.cn" class="font-mono text-blue-600 dark:text-blue-400 hover:underline">zhangk@fudan.edu.cn</a>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="font-mono text-emerald-600 dark:text-emerald-400 hover:underline">kay21s.github.io ↗</a>
+        </div>
+        <!-- OS-COURSE-FOOTER-INFO-END -->
+      </footer>
+    </main>
+  </div>
+
+  <!-- Full-Screen Lightbox Modal for Original PPT Images -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div class="relative max-w-4xl w-full bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">PPT 原图高清灯箱预览 (按 Esc 或点击遮罩关闭)</span>
+        <button id="lightboxCloseBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-rose-100 hover:text-rose-700 text-xs font-bold transition">✕ 关闭</button>
+      </div>
+      <div class="bg-white rounded-xl p-8 flex items-center justify-center border border-slate-200 overflow-auto">
+        <img id="lightboxImg" src="assets/lecture15_raid/slide_50_img_1.png" alt="Enlarged PPT Slide Figure" class="max-w-full max-h-[65vh] object-contain scale-125 sm:scale-150 my-4" />
+      </div>
+      <p id="lightboxCaption" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 text-center font-medium"></p>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- ALL INTERACTIVE LOGIC (Offline-Safe, High-DPI Canvas & SVG, LocalStore) -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_PREFIX = 'os_lecture15_raid_';
+      var SECTIONS = ['sec-intro', 'sec-metrics', 'sec-raid0', 'sec-raid1', 'sec-raid4', 'sec-raid5', 'sec-quiz'];
+
+      function safeGetStorage(key, fallback) {
+        try {
+          var val = window.localStorage.getItem(STORAGE_PREFIX + key);
+          return val !== null ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetStorage(key, val) {
+        try {
+          window.localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function isDarkMode() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      /* ---------------------------------------------------------------------
+       * 1. Theme Toggle (Light / Dark) & KaTeX Safe Auto-Render
+       * -------------------------------------------------------------------*/
+      var savedTheme = safeGetStorage('theme', null);
+      if (savedTheme === 'dark' || (savedTheme === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+
+      document.getElementById('themeToggleBtn').addEventListener('click', function () {
+        document.documentElement.classList.toggle('dark');
+        safeSetStorage('theme', isDarkMode() ? 'dark' : 'light');
+        renderMapper();
+        renderCrashSim();
+        renderBottleneckSvgs(false);
+        renderCalcCanvas();
+      });
+
+      function triggerKaTeX(rootEl) {
+        try {
+          if (typeof renderMathInElement === 'function') {
+            renderMathInElement(rootEl || document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false },
+                { left: '\\(', right: '\\)', display: false },
+                { left: '\\[', right: '\\]', display: true }
+              ],
+              throwOnError: false
+            });
+          }
+        } catch (e) {}
+      }
+
+      window.addEventListener('load', function () {
+        triggerKaTeX(document.body);
+      });
+
+      /* ---------------------------------------------------------------------
+       * 2. Collapsible Sidebar TOC, Scroll-Spy & Mastery Progress Tracker
+       * -------------------------------------------------------------------*/
+      var sidebar = document.getElementById('sidebar');
+      var layoutRoot = document.getElementById('layoutRoot');
+      var mobileBackdrop = document.getElementById('mobileBackdrop');
+
+      document.getElementById('toggleSidebarBtn').addEventListener('click', function () {
+        var isDesktop = window.innerWidth >= 1024;
+        if (isDesktop) {
+          layoutRoot.classList.toggle('sidebar-collapsed');
+        } else {
+          var isHidden = sidebar.classList.contains('-translate-x-full');
+          if (isHidden) {
+            sidebar.classList.remove('-translate-x-full');
+            mobileBackdrop.classList.remove('hidden');
+          } else {
+            sidebar.classList.add('-translate-x-full');
+            mobileBackdrop.classList.add('hidden');
+          }
+        }
+        setTimeout(renderCalcCanvas, 220);
+      });
+
+      mobileBackdrop.addEventListener('click', function () {
+        sidebar.classList.add('-translate-x-full');
+        mobileBackdrop.classList.add('hidden');
+      });
+
+      var masteryState = safeGetStorage('mastery', {});
+
+      function syncMasteryUI() {
+        var doneCount = 0;
+        SECTIONS.forEach(function (secId) {
+          if (masteryState[secId]) doneCount++;
+        });
+        var pct = Math.round((doneCount / SECTIONS.length) * 100);
+        document.getElementById('headerProgressBar').style.width = pct + '%';
+        document.getElementById('headerProgressText').textContent = pct + '%';
+        document.getElementById('sidebarProgressBar').style.width = pct + '%';
+        document.getElementById('sidebarProgressCount').textContent = doneCount + ' / ' + SECTIONS.length + ' 章节';
+
+        var checkboxes = document.querySelectorAll('[data-mastery-check]');
+        checkboxes.forEach(function (cb) {
+          var id = cb.getAttribute('data-mastery-check');
+          cb.checked = !!masteryState[id];
+        });
+      }
+
+      document.querySelectorAll('[data-mastery-check]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var id = cb.getAttribute('data-mastery-check');
+          masteryState[id] = cb.checked;
+          safeSetStorage('mastery', masteryState);
+          syncMasteryUI();
+        });
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', function () {
+        masteryState = {};
+        safeSetStorage('mastery', masteryState);
+        syncMasteryUI();
+      });
+
+      syncMasteryUI();
+
+      // Scroll-Spy for TOC links
+      var tocLinks = document.querySelectorAll('.toc-link');
+      function updateScrollSpy() {
+        var scrollPos = window.scrollY + 130;
+        var currentId = SECTIONS[0];
+        SECTIONS.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && el.offsetTop <= scrollPos) {
+            currentId = id;
+          }
+        });
+        tocLinks.forEach(function (link) {
+          if (link.getAttribute('data-sec') === currentId) {
+            link.classList.add('active');
+          } else {
+            link.classList.remove('active');
+          }
+        });
+      }
+      window.addEventListener('scroll', updateScrollSpy, { passive: true });
+      updateScrollSpy();
+
+      /* ---------------------------------------------------------------------
+       * 3. Lightbox Modal for Original PPT Images
+       * -------------------------------------------------------------------*/
+      var lightboxModal = document.getElementById('lightboxModal');
+      var lightboxImg = document.getElementById('lightboxImg');
+      var lightboxCaption = document.getElementById('lightboxCaption');
+
+      document.querySelectorAll('[data-lightbox-src]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          lightboxImg.src = trigger.getAttribute('data-lightbox-src');
+          lightboxCaption.textContent = trigger.getAttribute('data-lightbox-caption') || '';
+          lightboxModal.classList.remove('hidden');
+        });
+      });
+
+      function closeLightbox() {
+        lightboxModal.classList.add('hidden');
+      }
+
+      document.getElementById('lightboxCloseBtn').addEventListener('click', closeLightbox);
+      lightboxModal.addEventListener('click', function (e) {
+        if (e.target === lightboxModal) closeLightbox();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) {
+          closeLightbox();
+        }
+      });
+
+      /* ---------------------------------------------------------------------
+       * 4. Chapter Mini-Quizzes (Instant Check)
+       * -------------------------------------------------------------------*/
+      document.querySelectorAll('[data-mini-quiz]').forEach(function (group) {
+        var buttons = group.querySelectorAll('.mq-btn');
+        var feedback = group.parentElement.querySelector('.mq-feedback');
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var isCorrect = btn.getAttribute('data-correct') === 'true';
+            buttons.forEach(function (b) {
+              b.classList.remove('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50');
+              if (b.getAttribute('data-correct') === 'true') {
+                b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+              }
+            });
+            if (!isCorrect) {
+              btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50');
+            }
+            feedback.classList.remove('hidden', 'bg-emerald-100/80', 'text-emerald-900', 'dark:bg-emerald-950/70', 'dark:text-emerald-200', 'bg-rose-100/80', 'text-rose-900', 'dark:bg-rose-950/70', 'dark:text-rose-200');
+            if (isCorrect) {
+              feedback.classList.add('bg-emerald-100/80', 'text-emerald-900', 'dark:bg-emerald-950/70', 'dark:text-emerald-200');
+              feedback.innerHTML = '<strong>✅ 回答正确！</strong> 概念理解非常扎实，已掌握该页 PPT 的核心推导。';
+            } else {
+              feedback.classList.add('bg-rose-100/80', 'text-rose-900', 'dark:bg-rose-950/70', 'dark:text-rose-200');
+              feedback.innerHTML = '<strong>❌ 再想一想：</strong> 已为您用绿色高亮标出正确选项，请对照上方讲义卡片复盘原理。';
+            }
+          });
+        });
+      });
+
+      /* ---------------------------------------------------------------------
+       * 5. INTERACTIVE LAB #1: RAID Layout & LBA-to-PBA Static Address Mapper
+       * -------------------------------------------------------------------*/
+      var mapperState = {
+        level: '0',
+        N: 4,
+        K: 1,
+        A: 5
+      };
+
+      var mapperDiskSlider = document.getElementById('mapperDiskSlider');
+      var mapperDiskVal = document.getElementById('mapperDiskVal');
+      var mapperDiskHint = document.getElementById('mapperDiskHint');
+      var mapperChunkSelect = document.getElementById('mapperChunkSelect');
+      var mapperLbaInput = document.getElementById('mapperLbaInput');
+      var mapperFormulaBox = document.getElementById('mapperFormulaBox');
+      var mapperSvg = document.getElementById('mapperSvg');
+
+      function computeMappingForLba(level, N, K, A) {
+        var chunkIdx = Math.floor(A / K);
+        var inChunk = A % K;
+        if (level === '0') {
+          var stripe = Math.floor(chunkIdx / N);
+          var disk = chunkIdx % N;
+          var offset = stripe * K + inChunk;
+          return { disk: disk, mirrorDisk: -1, parityDisk: -1, offset: offset, stripe: stripe };
+        } else if (level === '1') {
+          var pairs = Math.floor(N / 2);
+          var stripe1 = Math.floor(chunkIdx / pairs);
+          var pairIdx = chunkIdx % pairs;
+          var primaryDisk = pairIdx * 2;
+          var mirrorDisk = pairIdx * 2 + 1;
+          var offset1 = stripe1 * K + inChunk;
+          return { disk: primaryDisk, mirrorDisk: mirrorDisk, parityDisk: -1, offset: offset1, stripe: stripe1 };
+        } else if (level === '4') {
+          var dataDisks = N - 1;
+          var stripe4 = Math.floor(chunkIdx / dataDisks);
+          var disk4 = chunkIdx % dataDisks;
+          var offset4 = stripe4 * K + inChunk;
+          return { disk: disk4, mirrorDisk: -1, parityDisk: N - 1, offset: offset4, stripe: stripe4 };
+        } else {
+          // RAID-5 Rotating Parity (Left-Asymmetric per Slide 51: Stripe 0 -> P on N-1, Stripe 1 -> P on N-2...)
+          var dataDisks5 = N - 1;
+          var stripe5 = Math.floor(chunkIdx / dataDisks5);
+          var posInData = chunkIdx % dataDisks5;
+          var pDisk = (N - 1) - (stripe5 % N);
+          var disk5 = posInData >= pDisk ? posInData + 1 : posInData;
+          var offset5 = stripe5 * K + inChunk;
+          return { disk: disk5, mirrorDisk: -1, parityDisk: pDisk, offset: offset5, stripe: stripe5 };
+        }
+      }
+
+      function renderMapper() {
+        var N = mapperState.N;
+        if (mapperState.level === '1' && N % 2 !== 0) {
+          N = N + 1 > 6 ? 6 : N + 1;
+          mapperState.N = N;
+          mapperDiskSlider.value = String(N);
+        }
+        mapperDiskVal.textContent = N + ' 盘';
+        mapperDiskHint.textContent = mapperState.level === '1' ? 'RAID-1 自动对齐为偶数镜像对' : '拖动改变物理盘数量 (3~6)';
+
+        var K = mapperState.K;
+        var rows = 4; // 4 physical offsets shown (0..3)
+        var dataCols = mapperState.level === '0' ? N : (mapperState.level === '1' ? Math.floor(N / 2) : N - 1);
+        var maxLba = rows * dataCols - 1;
+        if (mapperState.A > maxLba) mapperState.A = maxLba;
+        if (mapperState.A < 0) mapperState.A = 0;
+        mapperLbaInput.max = String(maxLba);
+        mapperLbaInput.value = String(mapperState.A);
+
+        var target = computeMappingForLba(mapperState.level, N, K, mapperState.A);
+
+        // Build cell matrix [disk][offset]
+        var grid = [];
+        for (var d = 0; d < N; d++) {
+          grid[d] = [];
+          for (var r = 0; r < rows; r++) {
+            grid[d][r] = { type: 'empty', label: '-', lba: -1, stripe: Math.floor(r / K) };
+          }
+        }
+
+        // Populate parity cells for RAID-4 / RAID-5
+        if (mapperState.level === '4' || mapperState.level === '5') {
+          for (var r2 = 0; r2 < rows; r2++) {
+            var st = Math.floor(r2 / K);
+            var pCol = mapperState.level === '4' ? (N - 1) : ((N - 1) - (st % N));
+            grid[pCol][r2] = { type: 'parity', label: 'P' + st, lba: -1, stripe: st };
+          }
+        }
+
+        // Populate all logical blocks
+        for (var a = 0; a <= maxLba; a++) {
+          var m = computeMappingForLba(mapperState.level, N, K, a);
+          if (m.offset < rows) {
+            grid[m.disk][m.offset] = { type: 'data', label: String(a), lba: a, stripe: m.stripe };
+            if (m.mirrorDisk !== -1) {
+              grid[m.mirrorDisk][m.offset] = { type: 'mirror', label: String(a) + ' (副本)', lba: a, stripe: m.stripe };
+            }
+          }
+        }
+
+        // Update Formula Readout
+        var A = mapperState.A;
+        var cIdx = Math.floor(A / K);
+        if (mapperState.level === '0') {
+          mapperFormulaBox.innerHTML =
+            '<div class="font-bold text-indigo-700 dark:text-indigo-300">RAID-0 静态算术映射推导 (LBA A = ' + A + ', N = ' + N + ', Chunk K = ' + K + ')：</div>' +
+            '<div>chunk_idx = ⌊' + A + ' / ' + K + '⌋ = <strong>' + cIdx + '</strong> &nbsp;|&nbsp; ' +
+            'Disk = ' + cIdx + ' % ' + N + ' = <strong class="text-indigo-600 dark:text-indigo-400">Disk ' + target.disk + '</strong> &nbsp;|&nbsp; ' +
+            'Offset = ⌊' + cIdx + ' / ' + N + '⌋ × ' + K + ' + (' + A + ' % ' + K + ') = <strong class="text-emerald-600 dark:text-emerald-400">' + target.offset + '</strong> (Stripe ' + target.stripe + ')</div>';
+        } else if (mapperState.level === '1') {
+          var pairsCnt = Math.floor(N / 2);
+          mapperFormulaBox.innerHTML =
+            '<div class="font-bold text-emerald-700 dark:text-emerald-300">RAID-1 镜像条带映射推导 (LBA A = ' + A + ', 镜像对数 = ' + pairsCnt + ', Chunk K = ' + K + ')：</div>' +
+            '<div>pair_idx = ⌊' + A + '/' + K + '⌋ % ' + pairsCnt + ' = <strong>' + (cIdx % pairsCnt) + '</strong> ⇒ 主盘 <strong class="text-indigo-600 dark:text-indigo-400">Disk ' + target.disk + '</strong> + 镜像盘 <strong class="text-emerald-600 dark:text-emerald-400">Disk ' + target.mirrorDisk + '</strong>，盘内 Offset = <strong>' + target.offset + '</strong></div>';
+        } else if (mapperState.level === '4') {
+          mapperFormulaBox.innerHTML =
+            '<div class="font-bold text-rose-700 dark:text-rose-300">RAID-4 专用校验盘映射推导 (LBA A = ' + A + ', 数据盘数 N−1 = ' + (N - 1) + ')：</div>' +
+            '<div>数据落于 <strong class="text-indigo-600 dark:text-indigo-400">Disk ' + target.disk + '</strong> (Offset <strong>' + target.offset + '</strong>) &nbsp;|&nbsp; 所属 Stripe ' + target.stripe + ' 的奇偶校验块固定在专用盘 <strong class="text-rose-600 dark:text-rose-400">Disk ' + target.parityDisk + '</strong></div>';
+        } else {
+          mapperFormulaBox.innerHTML =
+            '<div class="font-bold text-violet-700 dark:text-violet-300">RAID-5 旋转奇偶校验映射推导 (LBA A = ' + A + ', N = ' + N + ', Slide 51 左非对称旋转)：</div>' +
+            '<div>Stripe = <strong>' + target.stripe + '</strong> ⇒ 本条带校验块旋转至 <strong class="text-rose-600 dark:text-rose-400">Disk ' + target.parityDisk + '</strong> &nbsp;|&nbsp; 逻辑块 A=' + A + ' 映射至 <strong class="text-indigo-600 dark:text-indigo-400">Disk ' + target.disk + '</strong> (Offset <strong>' + target.offset + '</strong>)</div>';
+        }
+
+        // Draw SVG
+        var dark = isDarkMode();
+        var colW = Math.min(112, Math.floor(650 / N));
+        var gapX = 12;
+        var startX = Math.max(78, Math.floor((760 - (N * colW + (N - 1) * gapX)) / 2));
+        var startY = 62;
+        var cellH = 54;
+        var gapY = 8;
+
+        var svgParts = [];
+        // Offset / Stripe left axis labels
+        for (var r3 = 0; r3 < rows; r3++) {
+          var cy = startY + r3 * (cellH + gapY) + cellH / 2;
+          var isTargetOffset = r3 === target.offset;
+          svgParts.push(
+            '<text x="' + (startX - 12) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="11" font-weight="' + (isTargetOffset ? 'bold' : 'normal') + '" fill="' + (isTargetOffset ? '#6366f1' : (dark ? '#94a3b8' : '#64748b')) + '">Offset ' + r3 + '</text>'
+          );
+        }
+
+        for (var d2 = 0; d2 < N; d2++) {
+          var dx = startX + d2 * (colW + gapX);
+          var isDedicatedP = (mapperState.level === '4' && d2 === N - 1);
+          var headerFill = isDedicatedP ? (dark ? '#881337' : '#ffe4e6') : (dark ? '#1e293b' : '#e2e8f0');
+          var headerText = isDedicatedP ? (dark ? '#fda4af' : '#be123c') : (dark ? '#f1f5f9' : '#0f172a');
+
+          // Disk container cylinder header
+          svgParts.push(
+            '<rect x="' + dx + '" y="14" width="' + colW + '" height="36" rx="8" fill="' + headerFill + '" stroke="' + (isDedicatedP ? '#f43f5e' : (dark ? '#475569' : '#94a3b8')) + '" stroke-width="1.5"/>' +
+            '<text x="' + (dx + colW / 2) + '" y="36" text-anchor="middle" font-size="12" font-weight="bold" fill="' + headerText + '">Disk ' + d2 + (isDedicatedP ? ' (P)' : '') + '</text>'
+          );
+
+          for (var r4 = 0; r4 < rows; r4++) {
+            var dy = startY + r4 * (cellH + gapY);
+            var cell = grid[d2][r4];
+            var sameOffsetRow = (r4 === target.offset);
+            var isPrimaryHit = (d2 === target.disk && r4 === target.offset);
+            var isMirrorHit = (d2 === target.mirrorDisk && r4 === target.offset);
+            var isParityHit = (d2 === target.parityDisk && r4 === target.offset);
+
+            var fill = dark ? '#0f172a' : '#ffffff';
+            var stroke = dark ? '#334155' : '#cbd5e1';
+            var textColor = dark ? '#e2e8f0' : '#1e293b';
+            var strokeW = 1.4;
+
+            if (sameOffsetRow) {
+              fill = dark ? '#451a03' : '#fef3c7';
+              stroke = '#f59e0b';
+            }
+            if (cell.type === 'parity') {
+              fill = isParityHit ? '#e11d48' : (dark ? '#4c0519' : '#ffe4e6');
+              stroke = '#f43f5e';
+              textColor = isParityHit ? '#ffffff' : (dark ? '#fda4af' : '#be123c');
+              if (isParityHit) strokeW = 2.6;
+            }
+            if (isMirrorHit) {
+              fill = '#10b981';
+              stroke = '#059669';
+              textColor = '#ffffff';
+              strokeW = 2.6;
+            }
+            if (isPrimaryHit) {
+              fill = '#4f46e5';
+              stroke = '#818cf8';
+              textColor = '#ffffff';
+              strokeW = 2.8;
+            }
+
+            var clickAttr = cell.lba >= 0 ? ' data-click-lba="' + cell.lba + '" style="cursor:pointer"' : '';
+            svgParts.push(
+              '<g' + clickAttr + '>' +
+              '<rect x="' + dx + '" y="' + dy + '" width="' + colW + '" height="' + cellH + '" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + strokeW + '"/>' +
+              '<text x="' + (dx + colW / 2) + '" y="' + (dy + 24) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="' + textColor + '">' + (cell.type === 'parity' ? cell.label : ('LBA ' + cell.label)) + '</text>' +
+              '<text x="' + (dx + colW / 2) + '" y="' + (dy + 42) + '" text-anchor="middle" font-size="10" fill="' + (isPrimaryHit || isMirrorHit || isParityHit ? '#e0e7ff' : (dark ? '#94a3b8' : '#64748b')) + '">' +
+              (cell.type === 'parity' ? 'XOR 奇偶校验' : ('Stripe ' + cell.stripe)) + '</text>' +
+              '</g>'
+            );
+          }
+        }
+
+        mapperSvg.innerHTML = svgParts.join('');
+        mapperSvg.querySelectorAll('[data-click-lba]').forEach(function (gEl) {
+          gEl.addEventListener('click', function () {
+            mapperState.A = parseInt(gEl.getAttribute('data-click-lba'), 10) || 0;
+            renderMapper();
+          });
+        });
+      }
+
+      document.querySelectorAll('.mapper-lvl-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          mapperState.level = btn.getAttribute('data-level');
+          document.querySelectorAll('.mapper-lvl-btn').forEach(function (b) {
+            if (b === btn) {
+              b.className = 'mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-indigo-600 text-white';
+            } else {
+              b.className = 'mapper-lvl-btn py-1.5 rounded-md text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600';
+            }
+          });
+          renderMapper();
+        });
+      });
+
+      mapperDiskSlider.addEventListener('input', function () {
+        mapperState.N = parseInt(mapperDiskSlider.value, 10) || 4;
+        renderMapper();
+      });
+
+      mapperChunkSelect.addEventListener('change', function () {
+        mapperState.K = parseInt(mapperChunkSelect.value, 10) || 1;
+        renderMapper();
+      });
+
+      mapperLbaInput.addEventListener('input', function () {
+        var v = parseInt(mapperLbaInput.value, 10);
+        if (!isNaN(v)) {
+          mapperState.A = v;
+          renderMapper();
+        }
+      });
+
+      renderMapper();
+
+      /* ---------------------------------------------------------------------
+       * 6. INTERACTIVE LAB #2: Consistent-Update Crash & Recovery Simulator
+       * -------------------------------------------------------------------*/
+      var CRASH_SCENARIOS = {
+        none: [
+          { slide: 'Slide 26', title: '1. 初始一致状态', d0: ['A','B','C','D'], d1: ['A','B','C','D'], hi: -1, crash: false, aux: '无保护 (裸 RAID-1)', desc: 'Disk 0 与 Disk 1 的 4 个镜像槽位（0..3）完全一致：[A/A, B/B, C/C, D/D]。' },
+          { slide: 'Slides 27–28', title: '2. 正常请求 write(A) to 2：先写 Disk 0', d0: ['A','B','A','D'], d1: ['A','B','C','D'], hi: 2, crash: false, aux: '正在下发 write(A)->2', desc: '收到 write(A) to 2。控制器先更新 Disk0[2] = A，此时 Disk1[2] 仍为旧值 C（短暂飞行窗口）。' },
+          { slide: 'Slides 29–30', title: '3. 正常请求完成：再写 Disk 1', d0: ['A','B','A','D'], d1: ['A','B','A','D'], hi: 2, crash: false, aux: 'write(A)->2 已一致完成', desc: '没有发生断电，Disk1[2] 也顺利更新为 A，槽位 2 恢复镜像一致 [A / A]。' },
+          { slide: 'Slides 31–32', title: '4. 新请求 write(T) to 3：仅写完 Disk 1', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: false, aux: 'Disk1[3]=T 已落盘，Disk0[3] 待写', desc: '收到第二个请求 write(T) to 3。Disk1[3] 率先完成了写入变成 T，而 Disk0[3] 还没来得及写入（仍是 D）。' },
+          { slide: 'Slide 33', title: '5. ⚡ CRASH!!! 突发断电崩溃！', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: true, aux: '⚡ POWER LOSS!', desc: '就在 Disk0[3] 落盘前的一瞬间，机房断电或系统崩溃（CRASH!!!）！内存中未完成的 I/O 队列瞬间蒸发。' },
+          { slide: 'Slide 34', title: '6. 重启后陷入死局：到底谁才是正确数据？', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: false, conflict: true, aux: '❌ 无法裁决 D vs T！', desc: '机器重启后（After reboot），槽位 3 左边是 D，右边是 T！由于没有任何持久化的意图记录，RAID 无法分辨哪块盘的数据是对的，每次随机读还会读出不同结果！' }
+        ],
+        nvram: [
+          { slide: 'Slide 26 & 35', title: '1. 初始一致状态（配备电池备份 NVRAM）', d0: ['A','B','A','D'], d1: ['A','B','A','D'], hi: -1, crash: false, aux: 'NVRAM: [ 空 / Clean ]', desc: 'RAID 硬件控制器上集成了非易失性内存（Non-Volatile RAM，带超级电容/电池保护）。' },
+          { slide: 'Slide 31 & 35', title: '2. 请求 write(T) to 3 先写入控制器 NVRAM', d0: ['A','B','A','D'], d1: ['A','B','A','D'], hi: 3, crash: false, aux: 'NVRAM: [ PENDING: slot 3 -> T ]', desc: '在下发物理磁盘写之前，RAID 卡先在高速 NVRAM 中记录挂起状态 [slot 3 -> T]（微秒级，几乎零延迟开销）。' },
+          { slide: 'Slide 32', title: '3. Disk 1 完成写入 T，Disk 0 尚未完成', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: false, aux: 'NVRAM: [ PENDING: slot 3 -> T ]', desc: 'Disk1[3] 已更新为 T，Disk0[3] 仍为 D。' },
+          { slide: 'Slide 33', title: '4. ⚡ CRASH!!! 突发断电！NVRAM 保留现场', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: true, aux: '🔋 NVRAM 供电保持: [ slot 3 -> T ]', desc: '主机断电崩溃！但控制器 NVRAM 依靠后备电源完好保留了未完成事务 [slot 3 -> T]。' },
+          { slide: 'Slide 35', title: '5. ✅ 重启自动重放 NVRAM：镜像完美修复！', d0: ['A','B','A','T'], d1: ['A','B','A','T'], hi: 3, crash: false, recovered: true, aux: '✅ NVRAM 已重放并清空', desc: '重启上电后，RAID 卡固件发现 NVRAM 中有未完成条目，立即将 T 重放写入 Disk0[3]，槽位 3 恢复一致 [T / T]！' }
+        ],
+        wal: [
+          { slide: 'Slide 26 & 35', title: '1. 初始一致状态（启用软件预写日志 WAL）', d0: ['A','B','A','D'], d1: ['A','B','A','D'], hi: -1, crash: false, aux: '磁盘 WAL 日志区: [ Clean ]', desc: '无昂贵硬件卡时，操作系统软件 RAID 在磁盘保留分区维护持久化预写日志（Write-Ahead Log）。' },
+          { slide: 'Slide 35', title: '2. 预写日志落盘：记录“即将写 T 到槽位 3”', d0: ['A','B','A','D'], d1: ['A','B','A','D'], hi: 3, crash: false, aux: 'WAL 持久化: [ INTENT: write(3, T) ]', desc: '遵循 WAL 铁律：在修改任何镜像数据块之前，先把“准备将槽位 3 更新为 T”的日志记录持久化写入磁盘！' },
+          { slide: 'Slide 32–33', title: '3. ⚡ Disk 1 写完 T 后突发断电崩溃！', d0: ['A','B','A','D'], d1: ['A','B','A','T'], hi: 3, crash: true, aux: '⚡ CRASH! WAL 仍在磁盘上: [ write(3, T) ]', desc: 'Disk1[3]=T 刚写完、Disk0[3]=D 还没写时系统崩溃！' },
+          { slide: 'Slide 35', title: '4. ✅ 重启扫描 WAL 日志并恢复一致性！', d0: ['A','B','A','T'], d1: ['A','B','A','T'], hi: 3, crash: false, recovered: true, aux: '✅ 依据 WAL 修复为 T/T 并提交日志', desc: '重启后无需全盘盲扫，软件 RAID 读取磁盘 WAL 日志，明确得知崩溃前正在写 T 到槽位 3，于是补写 Disk0[3]=T 并清理日志，完美化解不一致！' }
+        ]
+      };
+
+      var crashState = {
+        mode: 'none',
+        step: 0,
+        timer: null
+      };
+
+      function stopCrashAutoPlay() {
+        if (crashState.timer) {
+          clearInterval(crashState.timer);
+          crashState.timer = null;
+          document.getElementById('crashPlayBtn').textContent = '▶ 自动播放';
+        }
+      }
+
+      function renderCrashSim() {
+        var steps = CRASH_SCENARIOS[crashState.mode];
+        if (crashState.step >= steps.length) crashState.step = steps.length - 1;
+        if (crashState.step < 0) crashState.step = 0;
+        var cur = steps[crashState.step];
+
+        document.getElementById('crashStepCounter').textContent = 'Step ' + (crashState.step + 1) + ' / ' + steps.length;
+        document.getElementById('crashSlideRef').textContent = cur.slide;
+        document.getElementById('crashStepTitle').textContent = cur.title;
+        document.getElementById('crashStepDesc').textContent = cur.desc;
+
+        var dark = isDarkMode();
+        var svg = [];
+
+        // Top Controller / NVRAM / WAL status bar
+        var auxBg = cur.crash ? '#e11d48' : (cur.recovered ? '#059669' : (cur.conflict ? '#dc2626' : (dark ? '#1e293b' : '#e2e8f0')));
+        var auxFg = (cur.crash || cur.recovered || cur.conflict) ? '#ffffff' : (dark ? '#f8fafc' : '#0f172a');
+        svg.push(
+          '<rect x="50" y="12" width="380" height="36" rx="8" fill="' + auxBg + '" stroke="' + (dark ? '#475569' : '#94a3b8') + '"/>' +
+          '<text x="240" y="35" text-anchor="middle" font-size="12.5" font-weight="bold" fill="' + auxFg + '">' + cur.aux + '</text>'
+        );
+
+        // Two Disk columns: Disk 0 (x=85) and Disk 1 (x=285)
+        var cols = [
+          { name: 'Disk 0', x: 85, arr: cur.d0 },
+          { name: 'Disk 1', x: 285, arr: cur.d1 }
+        ];
+
+        cols.forEach(function (col) {
+          svg.push(
+            '<text x="' + (col.x + 55) + '" y="72" text-anchor="middle" font-size="13" font-weight="bold" fill="' + (dark ? '#e2e8f0' : '#1e293b') + '">' + col.name + '</text>'
+          );
+          for (var i = 0; i < 4; i++) {
+            var y = 84 + i * 48;
+            var isHi = (cur.hi === i);
+            var differ = (cur.d0[i] !== cur.d1[i]);
+            var fill = dark ? '#0f172a' : '#ffffff';
+            var stroke = dark ? '#334155' : '#cbd5e1';
+            var txt = dark ? '#f1f5f9' : '#0f172a';
+
+            if (isHi && cur.recovered) {
+              fill = dark ? '#064e3b' : '#d1fae5';
+              stroke = '#10b981';
+            } else if (differ) {
+              fill = dark ? '#7f1d1d' : '#fee2e2';
+              stroke = '#ef4444';
+              txt = dark ? '#fecaca' : '#991b1b';
+            } else if (isHi) {
+              fill = dark ? '#312e81' : '#e0e7ff';
+              stroke = '#6366f1';
+            }
+
+            svg.push(
+              '<rect x="' + col.x + '" y="' + y + '" width="110" height="40" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isHi ? '2.4' : '1.4') + '"/>' +
+              '<text x="' + (col.x + 55) + '" y="' + (y + 25) + '" text-anchor="middle" font-family="monospace" font-size="16" font-weight="bold" fill="' + txt + '">' + col.arr[i] + '</text>'
+            );
+          }
+        });
+
+        // Middle slot index & comparison badges
+        for (var s = 0; s < 4; s++) {
+          var sy = 84 + s * 48 + 24;
+          var eq = (cur.d0[s] === cur.d1[s]);
+          svg.push(
+            '<text x="240" y="' + sy + '" text-anchor="middle" font-size="12" font-weight="bold" fill="' + (eq ? '#10b981' : '#ef4444') + '">Slot ' + s + (eq ? ' (==)' : ' (≠?!)') + '</text>'
+          );
+        }
+
+        if (cur.crash) {
+          svg.push(
+            '<rect x="135" y="135" width="210" height="44" rx="10" fill="#e11d48" stroke="#fecdd3" stroke-width="2.5"/>' +
+            '<text x="240" y="163" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">⚡ CRASH!!! 断电崩溃</text>'
+          );
+        }
+
+        document.getElementById('crashSvg').innerHTML = svg.join('');
+      }
+
+      document.querySelectorAll('.cmode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          stopCrashAutoPlay();
+          crashState.mode = btn.getAttribute('data-cmode');
+          crashState.step = 0;
+          document.querySelectorAll('.cmode-btn').forEach(function (b) {
+            if (b === btn) {
+              b.className = 'cmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white';
+            } else {
+              b.className = 'cmode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600';
+            }
+          });
+          renderCrashSim();
+        });
+      });
+
+      document.getElementById('crashPrevBtn').addEventListener('click', function () {
+        stopCrashAutoPlay();
+        if (crashState.step > 0) crashState.step--;
+        renderCrashSim();
+      });
+
+      document.getElementById('crashNextBtn').addEventListener('click', function () {
+        stopCrashAutoPlay();
+        var maxS = CRASH_SCENARIOS[crashState.mode].length - 1;
+        if (crashState.step < maxS) crashState.step++;
+        renderCrashSim();
+      });
+
+      document.getElementById('crashResetBtn').addEventListener('click', function () {
+        stopCrashAutoPlay();
+        crashState.step = 0;
+        renderCrashSim();
+      });
+
+      document.getElementById('crashPlayBtn').addEventListener('click', function () {
+        if (crashState.timer) {
+          stopCrashAutoPlay();
+          return;
+        }
+        var maxS = CRASH_SCENARIOS[crashState.mode].length - 1;
+        if (crashState.step >= maxS) crashState.step = 0;
+        renderCrashSim();
+        document.getElementById('crashPlayBtn').textContent = '⏸ 暂停播放';
+        crashState.timer = setInterval(function () {
+          if (crashState.step < maxS) {
+            crashState.step++;
+            renderCrashSim();
+          } else {
+            stopCrashAutoPlay();
+          }
+        }, 1600);
+      });
+
+      renderCrashSim();
+
+      /* ---------------------------------------------------------------------
+       * 7. INTERACTIVE LAB #3: XOR Parity Reconstruction & Bottleneck Sim
+       * -------------------------------------------------------------------*/
+      var xorState = {
+        data: [5, 3, 0, 1], // Initial values matching Slide 40 ([5, 3, 0, 1])!
+        failedDisk: -1,     // -1 = healthy, 0..4 = failed disk index
+        lastWriteMsg: ''
+      };
+
+      function toBin4(n) {
+        var s = (n & 15).toString(2);
+        while (s.length < 4) s = '0' + s;
+        return s;
+      }
+
+      function getParityVal(arr) {
+        return (arr[0] ^ arr[1] ^ arr[2] ^ arr[3]) & 15;
+      }
+
+      function renderXorLab() {
+        var pVal = getParityVal(xorState.data);
+        var allVals = [xorState.data[0], xorState.data[1], xorState.data[2], xorState.data[3], pVal];
+        var cardsHtml = [];
+
+        for (var d = 0; d < 5; d++) {
+          var isP = (d === 4);
+          var isDead = (xorState.failedDisk === d);
+          var borderCls = isDead
+            ? 'border-2 border-rose-500 bg-rose-50/80 dark:bg-rose-950/40'
+            : (isP ? 'border-2 border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30' : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900');
+
+          cardsHtml.push(
+            '<div class="rounded-xl p-3.5 flex flex-col justify-between gap-2 ' + borderCls + '">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="text-xs font-bold ' + (isP ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200') + '">Disk ' + d + (isP ? ' (Parity)' : '') + '</span>' +
+                '<span class="text-[10px] px-1.5 py-0.5 rounded font-bold ' + (isDead ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300') + '">' + (isDead ? 'FAILED (X)' : 'ONLINE') + '</span>' +
+              '</div>' +
+              '<div class="text-center py-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono">' +
+                (isDead
+                  ? '<div class="text-xl font-extrabold text-rose-600">X = ?</div><div class="text-[11px] text-rose-500">数据丢失待重构</div>'
+                  : '<div class="text-lg font-extrabold text-slate-900 dark:text-white">' + toBin4(allVals[d]) + '</div><div class="text-[11px] text-slate-500">十进制: ' + allVals[d] + '</div>') +
+              '</div>' +
+              (!isP && !isDead
+                ? '<div class="flex items-center gap-1">' +
+                    '<label class="text-[11px] text-slate-500 shrink-0">改写:</label>' +
+                    '<input type="number" min="0" max="15" value="' + allVals[d] + '" data-xor-edit="' + d + '" class="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono font-bold"/>' +
+                  '</div>'
+                : '<div class="text-[11px] text-center text-slate-400">' + (isP ? '自动由 XOR 维护' : '故障盘无法直接读写') + '</div>') +
+              '<button type="button" data-xor-kill="' + d + '" class="w-full py-1 rounded-md text-xs font-bold transition ' +
+                (isDead ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 hover:bg-rose-200') + '">' +
+                (isDead ? '🔧 更换新盘并恢复' : '💥 模拟拔盘损坏') +
+              '</button>' +
+            '</div>'
+          );
+        }
+
+        document.getElementById('xorDiskCards').innerHTML = cardsHtml.join('');
+
+        // Attach listeners
+        document.querySelectorAll('[data-xor-edit]').forEach(function (inp) {
+          inp.addEventListener('change', function () {
+            var diskIdx = parseInt(inp.getAttribute('data-xor-edit'), 10);
+            var cOld = xorState.data[diskIdx];
+            var pOld = getParityVal(xorState.data);
+            var cNew = Math.max(0, Math.min(15, parseInt(inp.value, 10) || 0));
+            var pNew = (cOld ^ cNew) ^ pOld;
+            xorState.data[diskIdx] = cNew;
+            xorState.lastWriteMsg =
+              '✅ <strong>减法奇偶校验更新 (Slide 50 Subtractive Parity)</strong> 触发于 <strong>Disk ' + diskIdx + '</strong>：<br/>' +
+              'Round 1 (并行读 2 I/Os)：读取 C_old = ' + toBin4(cOld) + ' (' + cOld + '), P_old = ' + toBin4(pOld) + ' (' + pOld + ')<br/>' +
+              'XOR 计算：P_new = (C_old ⊕ C_new) ⊕ P_old = (' + toBin4(cOld) + ' ⊕ ' + toBin4(cNew) + ') ⊕ ' + toBin4(pOld) + ' = <strong class="text-indigo-600 dark:text-indigo-400">' + toBin4(pNew) + ' (' + pNew + ')</strong><br/>' +
+              'Round 2 (并行写 2 I/Os)：写入 C_new 到 Disk ' + diskIdx + '，写入 P_new 到 Disk 4（总耗时 2D，无需读取其余数据盘！）。';
+            renderXorLab();
+          });
+        });
+
+        document.querySelectorAll('[data-xor-kill]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var dIdx = parseInt(btn.getAttribute('data-xor-kill'), 10);
+            xorState.failedDisk = (xorState.failedDisk === dIdx) ? -1 : dIdx;
+            renderXorLab();
+          });
+        });
+
+        // Equation readout
+        var eqBox = document.getElementById('xorEquationPanel');
+        if (xorState.failedDisk !== -1) {
+          var fd = xorState.failedDisk;
+          var terms = [];
+          var rec = 0;
+          for (var j = 0; j < 5; j++) {
+            if (j !== fd) {
+              terms.push('Disk' + j + '(' + toBin4(allVals[j]) + ')');
+              rec = rec ^ allVals[j];
+            }
+          }
+          eqBox.innerHTML =
+            '<div class="text-rose-600 dark:text-rose-400 font-bold">🚨 检测到 Disk ' + fd + ' 发生 Fail-stop 故障！启动 XOR 代数方程在线重构：</div>' +
+            '<div>X = ' + terms.join(' ⊕ ') + ' = <strong class="text-emerald-600 dark:text-emerald-400 text-base">' + toBin4(rec) + ' (十进制 ' + rec + ')</strong> —— 与损坏前原始数据 100% 吻合！</div>';
+        } else {
+          var baseEq = '当前条带偶校验不变量：' +
+            toBin4(allVals[0]) + ' ⊕ ' + toBin4(allVals[1]) + ' ⊕ ' + toBin4(allVals[2]) + ' ⊕ ' + toBin4(allVals[3]) +
+            ' = <strong class="text-indigo-600 dark:text-indigo-400">' + toBin4(allVals[4]) + ' (Parity = ' + allVals[4] + ')</strong>';
+          eqBox.innerHTML = '<div>' + baseEq + '</div>' +
+            (xorState.lastWriteMsg ? '<div class="pt-2 mt-2 border-t border-slate-200 dark:border-slate-700 font-sans text-xs leading-relaxed">' + xorState.lastWriteMsg + '</div>' : '<div class="text-xs text-slate-500 font-sans">提示：尝试修改上方任一数据盘的数字体验减法校验写入，或点击“模拟拔盘损坏”验证容错恢复。</div>');
+        }
+      }
+
+      renderXorLab();
+
+      // Switch Tabs in Lab #3
+      document.querySelectorAll('.ptab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tab = btn.getAttribute('data-ptab');
+          var isXor = (tab === 'xor');
+          document.getElementById('parityPanelXor').classList.toggle('hidden', !isXor);
+          document.getElementById('parityPanelBottleneck').classList.toggle('hidden', isXor);
+          document.querySelectorAll('.ptab-btn').forEach(function (b) {
+            if (b === btn) {
+              b.className = 'ptab-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-rose-700';
+            } else {
+              b.className = 'ptab-btn px-3 py-1 rounded-md text-xs font-bold bg-rose-700/60 text-white hover:bg-rose-700';
+            }
+          });
+          if (!isXor) renderBottleneckSvgs(false);
+        });
+      });
+
+      function renderBottleneckSvgs(animatePulse) {
+        var dark = isDarkMode();
+        var r4Svg = document.getElementById('raid4BottleSvg');
+        var r5Svg = document.getElementById('raid5BottleSvg');
+        if (!r4Svg || !r5Svg) return;
+
+        function drawArray(isRaid5) {
+          var loads = isRaid5 ? [2, 2, 0, 2, 2] : [2, 2, 0, 0, 4]; // physical I/Os per disk for 2 small writes
+          var parts = [];
+          for (var d = 0; d < 5; d++) {
+            var x = 14 + d * 72;
+            var io = loads[d];
+            var hot = io === 4;
+            var busy = io === 2;
+            var boxFill = hot ? '#e11d48' : (busy ? (isRaid5 ? '#10b981' : '#6366f1') : (dark ? '#1e293b' : '#f1f5f9'));
+            var txtFill = (hot || busy) ? '#ffffff' : (dark ? '#94a3b8' : '#64748b');
+            var cls = (animatePulse && (hot || busy)) ? ' class="pulse-ring"' : '';
+
+            parts.push(
+              '<g' + cls + '>' +
+              '<rect x="' + x + '" y="16" width="60" height="44" rx="8" fill="' + boxFill + '"/>' +
+              '<text x="' + (x + 30) + '" y="35" text-anchor="middle" font-size="11" font-weight="bold" fill="' + txtFill + '">Disk ' + d + '</text>' +
+              '<text x="' + (x + 30) + '" y="51" text-anchor="middle" font-size="10" font-family="monospace" fill="' + txtFill + '">' + io + ' I/Os</text>' +
+              '</g>'
+            );
+
+            // Stripe 0 & Stripe 1 cells
+            for (var st = 0; st < 2; st++) {
+              var sy = 76 + st * 52;
+              var isP = isRaid5 ? (d === 4 - st) : (d === 4);
+              var isTarget1 = (st === 0 && (d === 0 || (isRaid5 ? d === 4 : d === 4)));
+              var isTarget2 = (st === 1 && (d === 1 || (isRaid5 ? d === 3 : d === 4)));
+
+              var cFill = dark ? '#0f172a' : '#ffffff';
+              var cStroke = dark ? '#334155' : '#cbd5e1';
+              if (isTarget1 && isTarget2) {
+                cFill = '#ffe4e6';
+                cStroke = '#e11d48';
+              } else if (isTarget1) {
+                cFill = dark ? '#312e81' : '#e0e7ff';
+                cStroke = '#6366f1';
+              } else if (isTarget2) {
+                cFill = dark ? '#064e3b' : '#d1fae5';
+                cStroke = '#10b981';
+              }
+
+              parts.push(
+                '<rect x="' + x + '" y="' + sy + '" width="60" height="40" rx="6" fill="' + cFill + '" stroke="' + cStroke + '" stroke-width="1.8"/>' +
+                '<text x="' + (x + 30) + '" y="' + (sy + 24) + '" text-anchor="middle" font-size="11" font-weight="bold" fill="' + (isP ? '#e11d48' : (dark ? '#e2e8f0' : '#1e293b')) + '">' +
+                (isP ? ('P' + st) : ('S' + st + '·D' + d)) + '</text>'
+              );
+            }
+          }
+
+          parts.push(
+            '<text x="190" y="196" text-anchor="middle" font-size="11.5" font-weight="bold" fill="' + (isRaid5 ? '#059669' : '#e11d48') + '">' +
+            (isRaid5 ? '✅ 最忙磁盘仅 2 I/Os（耗时 2D 完成双写！）' : '❌ Disk 4 排队 4 I/Os（耗时 4D，沦为全局瓶颈！）') +
+            '</text>'
+          );
+          return parts.join('');
+        }
+
+        r4Svg.innerHTML = drawArray(false);
+        r5Svg.innerHTML = drawArray(true);
+      }
+
+      document.getElementById('runBottleneckAnimBtn').addEventListener('click', function () {
+        renderBottleneckSvgs(true);
+        setTimeout(function () {
+          renderBottleneckSvgs(false);
+        }, 2600);
+      });
+
+      renderBottleneckSvgs(false);
+
+      /* ---------------------------------------------------------------------
+       * 8. INTERACTIVE LAB #4: High-DPI HTML5 Canvas RAID Performance Calc
+       * -------------------------------------------------------------------*/
+      var calcMetric = 'rand';
+
+      function getCalcParams() {
+        return {
+          N: parseInt(document.getElementById('calcN').value, 10) || 8,
+          C: parseFloat(document.getElementById('calcC').value) || 4,
+          S: parseFloat(document.getElementById('calcS').value) || 200,
+          R: parseFloat(document.getElementById('calcR').value) || 2,
+          D: parseFloat(document.getElementById('calcD').value) || 8
+        };
+      }
+
+      function computeAllLevels(p) {
+        var N = p.N, C = p.C, S = p.S, R = p.R, D = p.D;
+        return [
+          { name: 'RAID-0', rel: '0 盘', cap: N * C, rLat: D, wLat: D, seqR: N * S, seqW: N * S, randR: N * R, randW: N * R, color: '#6366f1' },
+          { name: 'RAID-1', rel: '1~' + (N / 2) + ' 盘', cap: (N / 2) * C, rLat: D, wLat: D, seqR: (N / 2) * S, seqW: (N / 2) * S, randR: N * R, randW: (N / 2) * R, color: '#10b981' },
+          { name: 'RAID-4', rel: '1 盘', cap: (N - 1) * C, rLat: D, wLat: 2 * D, seqR: (N - 1) * S, seqW: (N - 1) * S, randR: (N - 1) * R, randW: R / 2, color: '#f43f5e' },
+          { name: 'RAID-5', rel: '1 盘', cap: (N - 1) * C, rLat: D, wLat: 2 * D, seqR: (N - 1) * S, seqW: (N - 1) * S, randR: N * R, randW: (N / 4) * R, color: '#8b5cf6' }
+        ];
+      }
+
+      function renderCalcCanvas() {
+        var p = getCalcParams();
+        document.getElementById('calcNVal').textContent = String(p.N);
+        document.getElementById('calcCVal').textContent = p.C + ' TB';
+        document.getElementById('calcSVal').textContent = p.S + ' MB/s';
+        document.getElementById('calcRVal').textContent = p.R.toFixed(1) + ' MB/s';
+        document.getElementById('calcDVal').textContent = p.D + ' ms';
+
+        var levels = computeAllLevels(p);
+
+        // Render Summary Cards
+        var cardHtml = levels.map(function (lv) {
+          return (
+            '<div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-1">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="font-bold text-sm" style="color:' + lv.color + '">' + lv.name + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-[11px] font-mono">容错: ' + lv.rel + '</span>' +
+              '</div>' +
+              '<div class="font-mono text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 pt-1">' +
+                '<div>有效容量: <strong>' + lv.cap.toFixed(1) + ' TB</strong></div>' +
+                '<div>顺序读/写: <strong>' + lv.seqR.toFixed(0) + ' / ' + lv.seqW.toFixed(0) + ' MB/s</strong></div>' +
+                '<div>随机读/写: <strong>' + lv.randR.toFixed(1) + ' / ' + lv.randW.toFixed(2) + ' MB/s</strong></div>' +
+                '<div>读/写延迟: <strong>' + lv.rLat + ' / ' + lv.wLat + ' ms</strong></div>' +
+              '</div>' +
+            '</div>'
+          );
+        });
+        document.getElementById('calcSummaryCards').innerHTML = cardHtml.join('');
+
+        // High-DPI Canvas Drawing
+        var canvas = document.getElementById('raidCalcCanvas');
+        if (!canvas) return;
+        var rect = canvas.getBoundingClientRect();
+        var cssW = Math.max(320, rect.width || 680);
+        var cssH = Math.max(240, rect.height || 288);
+        var dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        var dark = isDarkMode();
+        var textColor = dark ? '#e2e8f0' : '#1e293b';
+        var subTextColor = dark ? '#94a3b8' : '#64748b';
+        var gridColor = dark ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.16)';
+
+        var seriesA = [], seriesB = [], labelA = '', labelB = '', unit = '';
+        if (calcMetric === 'rand') {
+          labelA = '稳态随机读 (Rand Read)';
+          labelB = '稳态随机写 (Rand Write)';
+          unit = 'MB/s';
+          levels.forEach(function (l) { seriesA.push(l.randR); seriesB.push(l.randW); });
+        } else if (calcMetric === 'seq') {
+          labelA = '稳态顺序读 (Seq Read)';
+          labelB = '稳态顺序写 (Seq Write)';
+          unit = 'MB/s';
+          levels.forEach(function (l) { seriesA.push(l.seqR); seriesB.push(l.seqW); });
+        } else if (calcMetric === 'cap') {
+          labelA = '有效可用容量 (Effective Capacity)';
+          labelB = '';
+          unit = 'TB';
+          levels.forEach(function (l) { seriesA.push(l.cap); });
+        } else {
+          labelA = '单次读延迟 (Read Latency)';
+          labelB = '单次写延迟 (Write Latency)';
+          unit = 'ms';
+          levels.forEach(function (l) { seriesA.push(l.rLat); seriesB.push(l.wLat); });
+        }
+
+        var allNums = seriesA.concat(seriesB);
+        var maxVal = Math.max.apply(null, allNums) * 1.18 || 10;
+
+        var padL = 58, padR = 24, padT = 40, padB = 42;
+        var plotW = cssW - padL - padR;
+        var plotH = cssH - padT - padB;
+
+        // Legend at top
+        ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.fillStyle = '#6366f1';
+        ctx.fillRect(padL, 12, 14, 12);
+        ctx.fillStyle = textColor;
+        ctx.fillText(labelA + ' (' + unit + ')', padL + 20, 22);
+
+        if (labelB) {
+          var leg2X = padL + 230;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(leg2X, 12, 14, 12);
+          ctx.fillStyle = textColor;
+          ctx.fillText(labelB + ' (' + unit + ')', leg2X + 20, 22);
+        }
+
+        // Horizontal Grid lines
+        var ticks = 4;
+        ctx.font = '11px monospace';
+        for (var t = 0; t <= ticks; t++) {
+          var v = (maxVal / ticks) * t;
+          var gy = padT + plotH - (t / ticks) * plotH;
+          ctx.strokeStyle = gridColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, gy);
+          ctx.lineTo(padL + plotW, gy);
+          ctx.stroke();
+
+          ctx.fillStyle = subTextColor;
+          ctx.textAlign = 'right';
+          ctx.fillText(v >= 100 ? v.toFixed(0) : v.toFixed(1), padL - 8, gy + 4);
+        }
+
+        // Grouped Bars
+        var groupW = plotW / levels.length;
+        levels.forEach(function (lv, idx) {
+          var gx = padL + idx * groupW;
+          var center = gx + groupW / 2;
+
+          if (labelB) {
+            var barW = Math.min(36, groupW * 0.28);
+            var hA = (seriesA[idx] / maxVal) * plotH;
+            var hB = (seriesB[idx] / maxVal) * plotH;
+
+            // Bar A
+            ctx.fillStyle = '#6366f1';
+            ctx.fillRect(center - barW - 4, padT + plotH - hA, barW, hA);
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 11px monospace';
+            ctx.fillText(seriesA[idx] >= 100 ? seriesA[idx].toFixed(0) : seriesA[idx].toFixed(1), center - barW / 2 - 4, padT + plotH - hA - 6);
+
+            // Bar B
+            ctx.fillStyle = (lv.name === 'RAID-4' && calcMetric === 'rand') ? '#e11d48' : '#f59e0b';
+            ctx.fillRect(center + 4, padT + plotH - hB, barW, hB);
+            ctx.fillStyle = (lv.name === 'RAID-4' && calcMetric === 'rand') ? '#f43f5e' : textColor;
+            ctx.fillText(seriesB[idx] >= 100 ? seriesB[idx].toFixed(0) : seriesB[idx].toFixed(2), center + barW / 2 + 4, padT + plotH - hB - 6);
+          } else {
+            var singleW = Math.min(54, groupW * 0.45);
+            var hS = (seriesA[idx] / maxVal) * plotH;
+            ctx.fillStyle = lv.color;
+            ctx.fillRect(center - singleW / 2, padT + plotH - hS, singleW, hS);
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 11.5px monospace';
+            ctx.fillText(seriesA[idx].toFixed(1) + ' ' + unit, center, padT + plotH - hS - 6);
+          }
+
+          // X-axis label
+          ctx.fillStyle = textColor;
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText(lv.name, center, padT + plotH + 22);
+        });
+      }
+
+      ['calcN', 'calcC', 'calcS', 'calcR', 'calcD'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', renderCalcCanvas);
+      });
+
+      document.querySelectorAll('.cmetric-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          calcMetric = btn.getAttribute('data-cmetric');
+          document.querySelectorAll('.cmetric-btn').forEach(function (b) {
+            if (b === btn) {
+              b.className = 'cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+            } else {
+              b.className = 'cmetric-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+            }
+          });
+          renderCalcCanvas();
+        });
+      });
+
+      window.addEventListener('resize', renderCalcCanvas);
+      setTimeout(renderCalcCanvas, 60);
+
+      /* ---------------------------------------------------------------------
+       * 9. COMPREHENSIVE MASTERY QUIZ (12 Questions: Single, TF, Short-Answer)
+       * -------------------------------------------------------------------*/
+      var QUIZ_DATA = [
+        {
+          id: 'q1',
+          type: 'single',
+          points: 10,
+          tag: '架构哲学 · Slides 03–04',
+          stem: '1. 相较于让应用程序自行管理多个独立文件系统的 JBOD（Just a Bunch Of Disks）方案，RAID 在系统工程上得以广泛普及的最核心架构特征是什么？',
+          options: [
+            'A. RAID 强制要求修改上层应用程序的系统调用接口以显式指定物理盘号',
+            'B. RAID 在多块物理磁盘之上构建透明的逻辑块设备（Fake Logical Disk），无需修改现有单盘文件系统即可直接部署（Transparent & Deployable）',
+            'C. RAID 使用类似虚拟内存页表的动态哈希树结构来消除所有冗余存储开销',
+            'D. RAID 只能使用昂贵的大型机定制磁盘才能避免单点故障'
+          ],
+          answer: 1,
+          explanation: '解析（Slides 03–04, 58）：绝大多数文件系统只面向单盘设计。JBOD 迫使应用程序感知多文件系统；而 RAID 在块设备层之下将多块廉价磁盘聚合为单个虚拟逻辑盘，对上层文件系统与应用完全透明（Transparent），因此极具可部署性（Deployable）。'
+        },
+        {
+          id: 'q2',
+          type: 'single',
+          points: 10,
+          tag: '静态映射计算 · Slides 16–17',
+          stem: '2. 一个由 N = 4 块磁盘（Disk 0 ~ Disk 3）组成的 RAID-0 阵列，设分块大小 Chunk Size = 2 个块（如 Slide 17 所示：Disk 0 存放 0,1 后接 8,9）。请问逻辑块地址 A = 11 映射到哪块物理磁盘及哪个盘内偏移（Offset）？',
+          options: [
+            'A. Disk 3，Offset = 2',
+            'B. Disk 1，Offset = 3',
+            'C. Disk 2，Offset = 3',
+            'D. Disk 3，Offset = 1'
+          ],
+          answer: 1,
+          explanation: '解析（Slide 17）：当 Chunk Size K = 2 时，先求分块序号 chunk_idx = ⌊11 / 2⌋ = 5；目标物理盘 Disk = chunk_idx % 4 = 5 % 4 = 1（即 Disk 1）；所在条带行 stripe = ⌊5 / 4⌋ = 1，盘内偏移 Offset = stripe × 2 + (11 % 2) = 1 × 2 + 1 = 3（Disk 1 上依次存放块 2, 3, 10, 11，第 4 个位置即 Offset 3）。'
+        },
+        {
+          id: 'q3',
+          type: 'tf',
+          points: 10,
+          tag: '延迟 vs 吞吐量 · Slide 19',
+          stem: '3. 【判断题】在 RAID-0 中，将磁盘数量从 1 块增加到 N 块，不仅能使稳态顺序与随机吞吐量提升至 N 倍，也能将单次小 I/O 请求的访问延迟从 D 缩短为 D / N。',
+          options: ['正确 (True)', '错误 (False)'],
+          answer: 1,
+          explanation: '解析（Slide 19 核心警句）：“Buying more disks improves throughput, but not latency!” 单次小 I/O 请求依然需要落到某 1 块具体物理磁盘上完成寻道、旋转与传输，因此单次延迟依然是 D，不会变为 D/N。'
+        },
+        {
+          id: 'q4',
+          type: 'single',
+          points: 10,
+          tag: '分块权衡 · Slide 18',
+          stem: '4. 在 RAID-0 条带化设计中，如果管理员将 Chunk Size 从 4KB（1 个块）大幅调大到 256KB（64 个块），会带来怎样的性能权衡？',
+          options: [
+            'A. 单文件内并行度（Intra-file parallelism）增加，但磁头定位时间开销占比恶化',
+            'B. 单文件内并行度降低，但减少了单盘磁头寻道定位时间占比（Reduces positioning time）',
+            'C. 阵列的容错能力从 0 块盘提升到 1 块盘',
+            'D. 静态地址映射退化为必须使用动态B+树索引'
+          ],
+          answer: 1,
+          explanation: '解析（Slide 18）：Larger chunk size 意味着连续更多数据存放在同一块盘上，因此：(1) 降低了单个小文件跨多盘并行传输的机会（Less intra-file parallelism）；(2) 单盘一次寻道定位后可连续读写更大块数据，摊薄并减少了定位时间开销（Reduces positioning time）。'
+        },
+        {
+          id: 'q5',
+          type: 'single',
+          points: 10,
+          tag: 'RAID-1 带宽解析 · Slides 24–25',
+          stem: '5. 在 OSTEP 教材与本讲 PPT（Slides 24–25）的 4 盘 RAID-1 模型（Chunk Size = 1，Disk 0/1 存 0,2,4,6；Disk 2/3 存 1,3,5,7）中，为什么稳态顺序读（Sequential Read）吞吐量被评估为 (N/2)·S 而非 N·S？',
+          options: [
+            'A. 因为每次顺序读都必须同时读取两个镜像副本并在内存中按位比对校验',
+            'B. 因为当 4 块盘分摊连续读流 0..7 时（如 Disk 0 读 0,4，Disk 1 读 2,6），每块盘在物理上每读一块就必须跳过一块（skip a block），仅利用了一半的顺序旋转带宽',
+            'C. 因为 RAID-1 中有一半磁盘处于断电休眠的冷备状态，平时不允许参与读请求',
+            'D. 因为顺序读必须先写预写日志（WAL）才能读取'
+          ],
+          answer: 1,
+          explanation: '解析（Slide 25 原文）：读取逻辑序列 0,1,2,3,4,5,6,7 时，若分配 Disk 0 读 0,4、Disk 1 读 2,6，由于 Disk 0 物理连续布局是 0,2,4,6，每块盘都需要跳过中间的物理块（Each disk needs to skip a block），导致每盘仅发挥一半顺序带宽，总计 N × (S/2) = (N/2)·S。'
+        },
+        {
+          id: 'q6',
+          type: 'tf',
+          points: 10,
+          tag: 'RAID-1 容错边界 · Slides 22–23',
+          stem: '6. 【判断题】在由 N = 6 块磁盘组成的 RAID-1（3 组镜像对）阵列中，在故障停止（Fail-stop）假设下，系统在最坏情况下确定保证能容忍 1 块盘损坏，但在最佳情况下最多可容忍 N/2 = 3 块盘同时损坏而不丢失任何数据。',
+          options: ['正确 (True)', '错误 (False)'],
+          answer: 0,
+          explanation: '解析（Slide 23）：完全正确！Slide 23 明确标注 RAID-1 可容忍坏盘数为 “1 (or maybe N / 2)”：若同一镜像对的两块盘同时坏则丢数据（故最坏确定保证为 1 块）；若 3 组镜像对恰好每组各坏 1 块盘，则剩下 3 块盘依然保有全量数据！'
+        },
+        {
+          id: 'q7',
+          type: 'single',
+          points: 10,
+          tag: '一致性更新 · Slides 26–35',
+          stem: '7. 关于 RAID 中的“一致性更新问题（Consistent-Update Problem）”，下列说法哪一项是错误的？',
+          options: [
+            'A. 该问题源于一次逻辑写需要更新多块物理磁盘（如两块镜像盘，或数据盘+奇偶校验盘），若中途断电崩溃会导致副本间或数据与校验间不一致',
+            'B. 硬件解决方案是在 RAID 控制器中配备带后备电源的非易失性内存（NVRAM），重启后重放未完成写操作',
+            'C. 软件解决方案是使用持久化的预写日志（Write-Ahead Log, WAL），先在磁盘记录即将执行的更新操作再实际修改数据块',
+            'D. 只要磁盘符合 Fail-stop（故障停止）模型，断电重启后就绝对不会发生一致性更新问题'
+          ],
+          answer: 3,
+          explanation: '解析（Slides 26–35）：D 错误！即使磁盘本身完好无损且符合 Fail-stop，整机突然断电（Power Crash，Slide 33）依然会让跨盘多步写入只完成一半（如 Disk1[3]=T 而 Disk0[3]=D），必须依靠硬件 NVRAM 或软件 WAL 才能在重启后恢复一致。'
+        },
+        {
+          id: 'q8',
+          type: 'single',
+          points: 10,
+          tag: 'XOR 故障重构 · Slides 48–49',
+          stem: '8. 一个 5 盘 RAID-4 阵列的某条带采用按位异或（XOR）计算偶校验（Disk 4 为校验盘）。某时刻 Disk 1 发生故障损坏，读取其余 4 块存活盘同一偏移处的 4-bit 二进制数据分别为：Disk 0 = 1011，Disk 2 = 0110，Disk 3 = 1100，Disk 4 (Parity) = 0010。请问损坏的 Disk 1 原始二进制数据是多少？',
+          options: [
+            'A. 0011',
+            'B. 1100',
+            'C. 0101',
+            'D. 1001'
+          ],
+          answer: 0,
+          explanation: '解析（Slide 48）：由 C0 ⊕ C1 ⊕ C2 ⊕ C3 = P 可得 C1 = C0 ⊕ C2 ⊕ C3 ⊕ P。逐位计算：1011 ⊕ 0110 = 1101；1101 ⊕ 1100 = 0001；0001 ⊕ 0010 = 0011（十进制 3）。故 Disk 1 的原始数据为 0011！'
+        },
+        {
+          id: 'q9',
+          type: 'single',
+          points: 10,
+          tag: '减法校验与写瓶颈 · Slides 49–50',
+          stem: '9. 在包含 N = 10 块磁盘的 RAID-4 阵列中，采用减法奇偶校验更新（Subtractive Parity: P_new = (C_old ⊕ C_new) ⊕ P_old）处理大量独立的随机小块写入请求时，阵列的稳态随机写吞吐量是多少？',
+          options: [
+            'A. 9 · R',
+            'B. (10 / 4) · R = 2.5 · R',
+            'C. R / 2',
+            'D. 5 · R'
+          ],
+          answer: 2,
+          explanation: '解析（Slide 50）：无论 RAID-4 有多少块磁盘（哪怕 N=10 或 100），所有随机小写都必须在唯一的那块专用奇偶校验盘上执行 1 次读（读 P_old）和 1 次写（写 P_new）共 2 次物理随机 I/O。单块校验盘的随机吞吐上限为 R，故全阵列随机写被死死限制在 R / 2！'
+        },
+        {
+          id: 'q10',
+          type: 'tf',
+          points: 10,
+          tag: 'RAID-5 延迟与吞吐 · Slides 52–55',
+          stem: '10. 【判断题】RAID-5 通过将奇偶校验块旋转分布到所有磁盘，不仅把稳态随机写吞吐量提升到了 (N/4)·R，同时也把单次随机小写操作的延迟从 RAID-4 的 2D 降低到了 D。',
+          options: ['正确 (True)', '错误 (False)'],
+          answer: 1,
+          explanation: '解析（Slides 52 & 55）：错误！在空载单次小写操作下，RAID-5 依然需要两轮串行步骤：第一轮并行读取旧数据块 C_old 与旧校验块 P_old（耗时 D），计算新校验值后，第二轮并行写入 C_new 与 P_new（耗时 D），因此单次写延迟依然是 2D！旋转校验解决的是多并发请求下的校验盘排队吞吐瓶颈，而非单次写延迟。'
+        },
+        {
+          id: 'q11',
+          type: 'short',
+          points: 10,
+          tag: '定量综合计算 · Slides 54–56',
+          stem: '11. 【定量计算题】假设你手头有 N = 8 块相同规格的商用磁盘，单盘参数为：容量 C = 4 TB，顺序吞吐量 S = 200 MB/s，随机吞吐量 R = 2 MB/s，单次小 I/O 延迟 D = 10 ms。请分别写出 RAID-0、RAID-1、RAID-4、RAID-5 的：(1) 有效容量(TB)；(2) 单次写延迟(ms)；(3) 稳态顺序写吞吐量(MB/s)；(4) 稳态随机写吞吐量(MB/s)。',
+          placeholder: '在此输入您的四组计算结果（例如：RAID-0: 容量=..., 写延迟=..., 顺序写=..., 随机写=...），完成后点击提交对照标准步骤解析并自评得分...',
+          reference:
+            '<strong>标准计算解析（代入 N=8, C=4TB, S=200MB/s, R=2MB/s, D=10ms）：</strong><br/>' +
+            '1. <strong>RAID-0</strong>：有效容量 = N·C = <strong>32 TB</strong> ｜ 单次写延迟 = D = <strong>10 ms</strong> ｜ 顺序写 = N·S = <strong>1600 MB/s</strong> ｜ 随机写 = N·R = <strong>16 MB/s</strong>。<br/>' +
+            '2. <strong>RAID-1</strong>：有效容量 = (N/2)·C = <strong>16 TB</strong> ｜ 单次写延迟 = D = <strong>10 ms</strong> ｜ 顺序写 = (N/2)·S = <strong>800 MB/s</strong> ｜ 随机写 = (N/2)·R = <strong>8 MB/s</strong>。<br/>' +
+            '3. <strong>RAID-4</strong>：有效容量 = (N−1)·C = <strong>28 TB</strong> ｜ 单次写延迟 = 2D = <strong>20 ms</strong> ｜ 顺序写 = (N−1)·S = <strong>1400 MB/s</strong> ｜ 随机写 = R/2 = <strong>1 MB/s</strong>（校验盘瓶颈！）。<br/>' +
+            '4. <strong>RAID-5</strong>：有效容量 = (N−1)·C = <strong>28 TB</strong> ｜ 单次写延迟 = 2D = <strong>20 ms</strong> ｜ 顺序写 = (N−1)·S = <strong>1400 MB/s</strong> ｜ 随机写 = (N/4)·R = <strong>4 MB/s</strong>。'
+        },
+        {
+          id: 'q12',
+          type: 'short',
+          points: 10,
+          tag: '架构师场景选型 · Slides 57–58',
+          stem: '12. 【场景分析与架构选型】某企业采购了两台 12 盘位（N = 12）服务器，分别承载以下两套核心生产系统（均要求至少坏 1 块盘不丢数据）：\n场景甲：银行核心 OLTP 交易数据库（海量并发 4KB 随机读写，随机写占比极高，对写延迟极其敏感）；\n场景乙：高清视频媒资归档与流媒体顺序分发库（以大文件连续顺序读写为主，预算有限，希望最大化可用存储空间）。\n请为场景甲、乙分别推荐最合适的 RAID 级别（从 RAID-0/1/4/5 中选），并从可靠性、有效容量、写延迟与对应吞吐量公式四个维度给出严密论证。',
+          placeholder: '请分别写出场景甲和场景乙的推荐 RAID 级别及四维量化对比论证...',
+          reference:
+            '<strong>参考架构师选型论证（Slides 57–58 核心结论应用）：</strong><br/>' +
+            '• <strong>排除项</strong>：两套系统均要求至少容忍 1 块盘故障，直接排除无容错的 RAID-0（Reliability=0）；又因 RAID-5 严格优于 RAID-4（Slide 56），淘汰 RAID-4。<br/>' +
+            '• <strong>场景甲（OLTP 高频随机写数据库）推荐：RAID-1（即 RAID-10）</strong>。<br/>' +
+            '  ↳ <em>论证</em>：① <strong>随机写吞吐量翻倍</strong>：N=12 时 RAID-1 随机写为 (N/2)·R = <strong>6R</strong>，是 RAID-5 ((N/4)·R = <strong>3R</strong>) 的整整 <strong>2 倍</strong>（“RAID-1 better than RAID-5 for random workloads”）；② <strong>单次写延迟减半</strong>：RAID-1 写延迟为 <strong>D</strong>，优于 RAID-5 的 <strong>2D</strong>；③ <strong>容错更强</strong>：保底容忍 1 块盘，最高可容忍 N/2=6 块不同镜像对磁盘损坏；牺牲一半容量（6C）换取极致随机事务性能完全值得。<br/>' +
+            '• <strong>场景乙（视频归档与流媒体顺序读写）推荐：RAID-5</strong>。<br/>' +
+            '  ↳ <em>论证</em>：① <strong>极高容量利用率</strong>：可用容量高达 (N−1)·C = <strong>11C</strong>（91.7% 利用率），远高于 RAID-1 的 6C（50%）；② <strong>更高顺序吞吐量</strong>：顺序读与全条带顺序写均高达 (N−1)·S = <strong>11S</strong>，显著高于 RAID-1 的 (N/2)·S = <strong>6S</strong>（“RAID-5 better than RAID-1 for sequential workloads”），同时满足坏 1 块盘不丢数据的可靠性要求。'
+        }
+      ];
+
+      // Persisted Quiz State: { answers: { q1: 1, ... }, shortSubmitted: { q11: { text: '...', score: 10 } } }
+      var quizState = safeGetStorage('quiz_v1', { answers: {}, shortScores: {}, shortTexts: {} });
+      var filterWrongOnlyEl = document.getElementById('filterWrongOnly');
+
+      function isQuestionWrong(q) {
+        if (q.type === 'short') {
+          if (quizState.shortScores[q.id] === undefined) return false;
+          return quizState.shortScores[q.id] < q.points;
+        }
+        var ans = quizState.answers[q.id];
+        if (ans === undefined) return false;
+        return ans !== q.answer;
+      }
+
+      function updateQuizScoreboard() {
+        var totalScore = 0;
+        var maxScore = 0;
+        var answered = 0;
+        var wrongObj = 0;
+
+        QUIZ_DATA.forEach(function (q) {
+          maxScore += q.points;
+          if (q.type === 'short') {
+            if (quizState.shortScores[q.id] !== undefined) {
+              answered++;
+              totalScore += Number(quizState.shortScores[q.id]) || 0;
+              if (quizState.shortScores[q.id] < q.points) wrongObj++;
+            }
+          } else {
+            if (quizState.answers[q.id] !== undefined) {
+              answered++;
+              if (quizState.answers[q.id] === q.answer) {
+                totalScore += q.points;
+              } else {
+                wrongObj++;
+              }
+            }
+          }
+        });
+
+        document.getElementById('quizScoreNum').textContent = String(totalScore);
+        document.getElementById('quizMaxNum').textContent = String(maxScore);
+        document.getElementById('quizAnsweredCount').textContent = answered + ' / ' + QUIZ_DATA.length;
+        document.getElementById('quizWrongCount').textContent = String(wrongObj);
+        document.getElementById('headerQuizBadge').textContent = totalScore + '/' + maxScore + '分';
+      }
+
+      function renderQuiz() {
+        var onlyWrong = filterWrongOnlyEl.checked;
+        var container = document.getElementById('quizContainer');
+        var visibleCount = 0;
+        var htmlParts = [];
+
+        QUIZ_DATA.forEach(function (q) {
+          var wrong = isQuestionWrong(q);
+          if (onlyWrong && !wrong) return;
+          visibleCount++;
+
+          var typeBadge = q.type === 'single' ? '单选题' : (q.type === 'tf' ? '判断题' : '场景分析 / 简答题');
+          var badgeColor = q.type === 'single'
+            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+            : (q.type === 'tf' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300');
+
+          if (q.type !== 'short') {
+            var userAns = quizState.answers[q.id];
+            var hasAns = (userAns !== undefined);
+            var isRight = (userAns === q.answer);
+
+            var optsHtml = q.options.map(function (optText, oIdx) {
+              var cls = 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/50 hover:border-indigo-400';
+              if (hasAns) {
+                if (oIdx === q.answer) {
+                  cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-semibold';
+                } else if (oIdx === userAns && !isRight) {
+                  cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200';
+                }
+              }
+              return (
+                '<button type="button" data-qid="' + q.id + '" data-oidx="' + oIdx + '" class="quiz-opt-btn w-full text-left px-4 py-2.5 rounded-xl border text-xs sm:text-sm transition ' + cls + '">' +
+                  optText +
+                '</button>'
+              );
+            }).join('');
+
+            var expHtml = hasAns
+              ? '<div class="mt-3 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ' +
+                  (isRight ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-200' : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-200') + '">' +
+                  '<div class="font-bold mb-1">' + (isRight ? '✅ 回答正确 (+' + q.points + ' 分)' : '❌ 回答错误 (0 分 · 正确答案为选项 ' + ['A','B','C','D'][q.answer] + ')') + '</div>' +
+                  '<div>' + q.explanation + '</div>' +
+                '</div>'
+              : '';
+
+            htmlParts.push(
+              '<article class="rounded-2xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold ' + badgeColor + '">' + typeBadge + ' · ' + q.points + '分</span>' +
+                    '<span class="text-xs text-slate-500 dark:text-slate-400">' + q.tag + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">' + q.stem + '</h3>' +
+                '<div class="space-y-2 pt-1">' + optsHtml + '</div>' +
+                expHtml +
+              '</article>'
+            );
+          } else {
+            // Short-Answer / Scenario Analysis Question
+            var savedText = quizState.shortTexts[q.id] || '';
+            var savedScore = quizState.shortScores[q.id];
+            var isSubmitted = (savedScore !== undefined) || (quizState.shortTexts[q.id + '_revealed'] === true);
+
+            htmlParts.push(
+              '<article class="rounded-2xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold ' + badgeColor + '">' + typeBadge + ' · ' + q.points + '分</span>' +
+                    '<span class="text-xs text-slate-500 dark:text-slate-400">' + q.tag + '</span>' +
+                  '</div>' +
+                  (savedScore !== undefined ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">已自评计入总分: ' + savedScore + ' / ' + q.points + ' 分</span>' : '') +
+                '</div>' +
+                '<h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">' + q.stem + '</h3>' +
+                '<textarea data-short-input="' + q.id + '" rows="4" placeholder="' + q.placeholder + '" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">' + savedText.replace(/</g, '&lt;') + '</textarea>' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<button type="button" data-short-submit="' + q.id + '" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">提交并对照参考解析</button>' +
+                '</div>' +
+                (isSubmitted
+                  ? '<div class="mt-3 p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800 space-y-3 text-xs sm:text-sm leading-relaxed">' +
+                      '<div>' + q.reference + '</div>' +
+                      '<div class="pt-2 border-t border-indigo-200/80 dark:border-indigo-800/80 flex flex-wrap items-center justify-between gap-2">' +
+                        '<span class="font-bold text-slate-800 dark:text-slate-200">请对照标准解析进行自我评分（实时计入上方总分）：</span>' +
+                        '<div class="flex items-center gap-1.5">' +
+                          '<button type="button" data-self-grade="' + q.id + '" data-score="0" class="px-3 py-1 rounded-md text-xs font-bold border ' + (savedScore === 0 ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600') + '">需重学 (0分)</button>' +
+                          '<button type="button" data-self-grade="' + q.id + '" data-score="5" class="px-3 py-1 rounded-md text-xs font-bold border ' + (savedScore === 5 ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600') + '">部分掌握 (+5分)</button>' +
+                          '<button type="button" data-self-grade="' + q.id + '" data-score="10" class="px-3 py-1 rounded-md text-xs font-bold border ' + (savedScore === 10 ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600') + '">完全正确 (+10分)</button>' +
+                        '</div>' +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+              '</article>'
+            );
+          }
+        });
+
+        container.innerHTML = htmlParts.join('');
+        document.getElementById('quizEmptyWrongMsg').classList.toggle('hidden', !(onlyWrong && visibleCount === 0));
+
+        // Bind objective choice buttons
+        container.querySelectorAll('.quiz-opt-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var qid = btn.getAttribute('data-qid');
+            var oidx = parseInt(btn.getAttribute('data-oidx'), 10);
+            quizState.answers[qid] = oidx;
+            safeSetStorage('quiz_v1', quizState);
+            updateQuizScoreboard();
+            renderQuiz();
+          });
+        });
+
+        // Bind short answer textarea & submit
+        container.querySelectorAll('[data-short-input]').forEach(function (ta) {
+          ta.addEventListener('input', function () {
+            var qid = ta.getAttribute('data-short-input');
+            quizState.shortTexts[qid] = ta.value;
+            safeSetStorage('quiz_v1', quizState);
+          });
+        });
+
+        container.querySelectorAll('[data-short-submit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var qid = btn.getAttribute('data-short-submit');
+            quizState.shortTexts[qid + '_revealed'] = true;
+            if (quizState.shortScores[qid] === undefined) {
+              quizState.shortScores[qid] = 10; // default full credit upon submission, adjustable by self-grade buttons
+            }
+            safeSetStorage('quiz_v1', quizState);
+            updateQuizScoreboard();
+            renderQuiz();
+          });
+        });
+
+        container.querySelectorAll('[data-self-grade]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var qid = btn.getAttribute('data-self-grade');
+            var sc = parseInt(btn.getAttribute('data-score'), 10) || 0;
+            quizState.shortScores[qid] = sc;
+            safeSetStorage('quiz_v1', quizState);
+            updateQuizScoreboard();
+            renderQuiz();
+          });
+        });
+
+        triggerKaTeX(container);
+      }
+
+      filterWrongOnlyEl.addEventListener('change', renderQuiz);
+
+      document.getElementById('resetQuizBtn').addEventListener('click', function () {
+        quizState = { answers: {}, shortScores: {}, shortTexts: {} };
+        filterWrongOnlyEl.checked = false;
+        safeSetStorage('quiz_v1', quizState);
+        updateQuizScoreboard();
+        renderQuiz();
+      });
+
+      updateQuizScoreboard();
+      renderQuiz();
+    })();
+  </script>
+</body>
+</html>

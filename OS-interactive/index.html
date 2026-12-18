@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>操作系统 (Operating Systems) — 交互式课程首页 | 复旦大学 · 张凯</title>
+
+  <!-- Tailwind CSS CDN (Loaded strictly BEFORE tailwind.config) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              fudan: {
+                50: '#eff6ff',
+                100: '#dbeafe',
+                200: '#bfdbfe',
+                300: '#93c5fd',
+                400: '#60a5fa',
+                500: '#3b82f6',
+                600: '#1d4ed8',
+                700: '#1e40af',
+                800: '#1e3a8a',
+                900: '#172554'
+              }
+            },
+            fontFamily: {
+              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', '"Fira Code"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <!-- Early Theme Initialization (Prevent FOUC) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('os_course_portal_theme') || localStorage.getItem('os_lecture21_ssd_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+
+    .lecture-card {
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .lecture-card:hover {
+      transform: translateY(-3px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- TOP INSTRUCTOR & INSTITUTIONAL BANNER                                 -->
+  <!-- ===================================================================== -->
+  <div class="bg-slate-900 dark:bg-slate-950 text-slate-200 border-b border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+          <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+          <span>复旦大学 · 操作系统课程</span>
+        </span>
+        <span class="text-slate-600 hidden sm:inline">|</span>
+        <span class="font-semibold text-slate-200">张凯</span>
+        <a href="mailto:zhangk@fudan.edu.cn" class="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200 underline-offset-2 hover:underline transition font-mono">
+          <span>✉ zhangk@fudan.edu.cn</span>
+        </a>
+        <a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline transition font-mono">
+          <span>🌐 kay21s.github.io ↗</span>
+        </a>
+      </div>
+      <div class="text-[11px] text-slate-400 hidden md:block">
+        Interactive Operating Systems Courseware · 单文件零依赖离线/在线双模学习系统
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY NAVIGATION HEADER                                              -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          OS
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base md:text-lg font-extrabold text-slate-900 dark:text-white truncate">
+            操作系统 <span class="font-normal text-slate-500 dark:text-slate-400">| Operating Systems 交互式学习平台</span>
+          </h1>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">
+            复旦大学 · 张凯 (<span class="font-mono">zhangk@fudan.edu.cn</span> · <span class="font-mono">kay21s.github.io</span>)
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+        <!-- Global Completion Progress -->
+        <div class="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">课程学习进度</span>
+          <div class="w-28 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="globalProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="globalProgressText" class="text-xs font-bold font-mono text-blue-600 dark:text-blue-400">0/23</span>
+        </div>
+
+        <a href="#course-intro" class="hidden sm:inline-flex text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition">
+          课程简介
+        </a>
+        <a href="#lecture-catalog" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          <span>📚 全部讲义 (23)</span>
+        </a>
+
+        <button id="themeToggleBtn" type="button" aria-label="切换亮色或暗色主题"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+
+    <!-- HERO & COURSE INTRODUCTION -->
+    <section id="course-intro" class="scroll-mt-24 relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6 sm:p-10 lg:p-12 shadow-xl border border-blue-800/40">
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-8 space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-200">复旦大学 · 操作系统 (Operating Systems)</span>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">23 讲深度交互讲义</span>
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200">OSTEP &amp; MIT xv6 体系脉络</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+            深入现代计算机系统的灵魂：<br class="hidden sm:inline" />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-sky-200 to-emerald-300">虚拟化 · 并发 · 持久性</span>
+          </h2>
+
+          <div class="space-y-3 text-slate-300 text-sm sm:text-base leading-relaxed">
+            <p>
+              <strong>课程简介</strong>：操作系统（Operating System）是连接底层物理硬件与上层应用软件的核心系统软件。它通过精巧的硬件协同机制与调度策略，将有限、裸露且易错的物理资源（CPU、DRAM、磁盘与闪存）转化为简洁、安全、高效且易于编程的虚拟抽象（进程、虚拟地址空间、线程同步原语与持久化文件系统）。
+            </p>
+            <p>
+              本交互式课程学习平台完整覆盖课堂全部 <strong>23 份核心讲义（累计逾 1,290 页幻灯片知识点）</strong>。每一讲均深度融合了<strong>逐页无遗漏的理论推导与公式渲染（KaTeX）</strong>、<strong>课件原始配图高清灯箱</strong>、<strong>原生 HTML5 Canvas / SVG 可交互动态算法沙盒</strong>，以及<strong>随堂即时小测与综合通关测验</strong>，帮助同学们在“动手调参、步进仿真与即时检验”中真正吃透操作系统设计哲学。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <a href="lecture1-intro.html"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-blue-500 hover:bg-blue-400 text-slate-950 shadow-lg shadow-blue-500/20 transition">
+              <span>🚀 从 Lecture 01 开始学习</span>
+            </a>
+            <a href="#lecture-catalog"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/20 transition">
+              <span>🧭 浏览全部 23 讲目录</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Instructor & Course Stats Card -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 space-y-4">
+            <div class="flex items-center gap-3.5 pb-3.5 border-b border-white/15">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 text-slate-950 font-extrabold text-lg flex items-center justify-center shrink-0">
+                张凯
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-blue-300 uppercase tracking-wider">课程教师 · Instructor</div>
+                <div class="text-lg font-extrabold text-white">张凯 · 复旦大学</div>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs sm:text-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-400">电子邮箱</span>
+                <a href="mailto:zhangk@fudan.edu.cn" class="font-mono text-blue-300 hover:text-blue-200 underline-offset-2 hover:underline">zhangk@fudan.edu.cn</a>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-400">个人主页</span>
+                <a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="font-mono text-emerald-300 hover:text-emerald-200 underline-offset-2 hover:underline">kay21s.github.io ↗</a>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/15 text-center">
+              <div class="p-2 rounded-xl bg-slate-950/40">
+                <div class="text-lg font-extrabold font-mono text-blue-300">23</div>
+                <div class="text-[11px] text-slate-400">交互讲义</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-950/40">
+                <div class="text-lg font-extrabold font-mono text-emerald-300">55+</div>
+                <div class="text-[11px] text-slate-400">动态仿真沙盒</div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-950/40">
+                <div class="text-lg font-extrabold font-mono text-amber-300">270+</div>
+                <div class="text-[11px] text-slate-400">自测与通关题</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUR PILLARS ARCHITECTURE OVERVIEW -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Course Architecture · 课程知识体系</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">四大模块递进脉络（点击模块可快速筛选对应讲义）</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" data-filter-trigger="cpu"
+          class="module-pillar text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-500 shadow-sm transition space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Module 01 · 3 讲</span>
+            <span class="text-xs font-mono text-slate-400">Lec 01–03</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">导论与 CPU 虚拟化</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            从操作系统定位与进程抽象出发，剖析 <code class="font-mono">fork/exec/wait</code>、受限直接执行（LDE）、上下文切换机制，以及从 FIFO/SJF/RR 到 MLFQ 与比例份额的 CPU 调度策略。
+          </p>
+        </button>
+
+        <button type="button" data-filter-trigger="vm"
+          class="module-pillar text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-sm transition space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Module 02 · 7 讲</span>
+            <span class="text-xs font-mono text-slate-400">Lec 04–08+2</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">内存虚拟化与堆分配</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            系统掌握地址空间、分段、分页、TLB 快表加速、多级紧凑页表、缺页置换策略（LRU/Clock），以及运行时堆 <code class="font-mono">malloc/free</code> 空闲链表架构与垃圾回收原理。
+          </p>
+        </button>
+
+        <button type="button" data-filter-trigger="concurrency"
+          class="module-pillar text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500 shadow-sm transition space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">Module 03 · 5 讲</span>
+            <span class="text-xs font-mono text-slate-400">Lec 09–13</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">并发编程与同步原语</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            直面多核共享内存的非确定性交错：深入线程与栈帧、硬件原子指令（CAS/LL-SC）与锁实现、条件变量、信号量经典同步模型，以及死锁与非死锁并发缺陷防治。
+          </p>
+        </button>
+
+        <button type="button" data-filter-trigger="persistence"
+          class="module-pillar text-left p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500 shadow-sm transition space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">Module 04 · 8 讲</span>
+            <span class="text-xs font-mono text-slate-400">Lec 14–21</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900 dark:text-white">持久性与现代存储栈</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            贯通底层存储硬件与文件系统演进：I/O 协议与 HDD 调度、RAID 容错阵列、文件系统 API 与 VSFS 实现、FFS 局部性、Journaling 崩溃一致性、LFS 日志文件系统与 NAND SSD FTL。
+          </p>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ALL 23 LECTURES INTERACTIVE CATALOG                                 -->
+    <!-- =================================================================== -->
+    <section id="lecture-catalog" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Lecture Directory · 交互式讲义全集</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+            全部课程讲义导航（共 23 讲）
+          </h3>
+        </div>
+
+        <!-- Search & Reset Progress -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:flex-initial sm:w-72">
+            <input id="lectureSearchInput" type="search" placeholder="搜索讲次、标题或关键词 (如 TLB, RAID, SSD)..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-blue-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8" />
+              <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+            </svg>
+          </div>
+          <button id="resetPortalProgressBtn" type="button"
+            class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:text-rose-600 transition">
+            重置完成标记
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div class="flex flex-wrap items-center gap-2" id="filterTabBar">
+        <button type="button" data-module-filter="all" class="filter-tab px-3.5 py-1.5 rounded-full text-xs font-bold bg-blue-600 text-white shadow-sm transition">
+          全部讲义 (23)
+        </button>
+        <button type="button" data-module-filter="cpu" class="filter-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-blue-400 transition">
+          导论与 CPU 虚拟化 (3)
+        </button>
+        <button type="button" data-module-filter="vm" class="filter-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 transition">
+          内存虚拟化与 Malloc (7)
+        </button>
+        <button type="button" data-module-filter="concurrency" class="filter-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-amber-400 transition">
+          并发与同步原语 (5)
+        </button>
+        <button type="button" data-module-filter="persistence" class="filter-tab px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 transition">
+          持久性与存储系统 (8)
+        </button>
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="emptySearchBox" class="hidden p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-2">
+        <div class="text-2xl">🔎</div>
+        <div class="font-bold text-slate-800 dark:text-slate-200">未找到匹配的课程讲义</div>
+        <p class="text-xs text-slate-500">请尝试清空搜索词或切换回“全部讲义”分类。</p>
+      </div>
+
+      <!-- Static + Progressively Enhanced Grid of All 23 Lectures -->
+      <div id="lectureGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+
+        <!-- 01 -->
+        <article data-module="cpu" data-lec-id="lec01" data-keywords="intro 导论 ostep xv6 虚拟化 并发 持久性 系统调用"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Lecture 01</span>
+              <span class="text-[11px] font-mono text-slate-400">24 Slides · 导论与虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              操作系统导论 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Introduction to Operating Systems</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              开启操作系统三大基石（虚拟化、并发、持久性）全景之旅，剖析冯·诺依曼执行循环、系统调用角色以及 OSTEP 与 MIT xv6 实践路线。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec01" class="lec-done-cb w-4 h-4 rounded text-blue-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture1-intro.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 02 -->
+        <article data-module="cpu" data-lec-id="lec02" data-keywords="cpu virtualization process 进程 fork exec wait lde 受限直接执行 上下文切换 context switch"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Lecture 02</span>
+              <span class="text-[11px] font-mono text-slate-400">71 Slides · CPU 虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              CPU 虚拟化与进程机制 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">CPU Virtualization &amp; Processes</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              深入进程状态机、PCB 控制块、Unix <code class="font-mono">fork/exec/wait</code> API，揭秘用户态/内核态陷阱表、时钟中断与受限直接执行（LDE）上下文切换。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec02" class="lec-done-cb w-4 h-4 rounded text-blue-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture2-CPU%20virtualization.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 03 -->
+        <article data-module="cpu" data-lec-id="lec03" data-keywords="cpu scheduling 进程调度 fifo sjf stcf rr 时间片轮转 mlfq 多级反馈队列 周转时间 响应时间"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Lecture 03</span>
+              <span class="text-[11px] font-mono text-slate-400">53 Slides · CPU 虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              CPU 调度策略与 MLFQ <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">CPU Scheduling Policies</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              权衡周转时间（Turnaround）与响应时间（Response）：从 FIFO、SJF、STCF、Round-Robin 一路演进至多级反馈队列（MLFQ）五条黄金规则。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec03" class="lec-done-cb w-4 h-4 rounded text-blue-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture3-CPU%20scheduling.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 04 -->
+        <article data-module="vm" data-lec-id="lec04" data-keywords="virtual memory segmentation 内存虚拟化 分段 基址界限寄存器 base bounds 外部碎片 空闲空间合并"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 04</span>
+              <span class="text-[11px] font-mono text-slate-400">75 Slides · 内存虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              内存虚拟化与分段机制 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Memory Virtualization &amp; Segmentation</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              剖析进程地址空间布局（Code/Heap/Stack）、动态重定位（Base &amp; Bounds）、细粒度分段地址转换、反向增长栈以及外部碎片问题。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec04" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture4-VM-segmentation.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 05 -->
+        <article data-module="vm" data-lec-id="lec05" data-keywords="paging 分页 页表 page table vpn pfn pte 虚拟页号 物理页帧 地址转换"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 05</span>
+              <span class="text-[11px] font-mono text-slate-400">18 Slides · 内存虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              分页机制与页表寻址 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Virtualizing Memory: Paging</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              用固定大小页（Page）与页帧（Frame）终结外部碎片，深入拆解 VPN/Offset 位划分、PTE 页表项控制位，以及访存指令引发的双倍内存访问追踪。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec05" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture5-VM-paging.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 06 -->
+        <article data-module="vm" data-lec-id="lec06" data-keywords="tlb 快表 地址转换旁路缓冲 局部性 asid 上下文切换 硬件管理 软件管理 mips"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 06</span>
+              <span class="text-[11px] font-mono text-slate-400">28 Slides · 内存虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              TLB 快表加速机制 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Faster Translations with TLBs</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              利用时间与空间局部性化解分页性能瓶颈：详解硬件/软件管理 TLB 流程、全相联缓存结构、上下文切换 ASID 标识及 CISC vs RISC 设计哲学。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec06" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture6-VM-TLB.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 07 -->
+        <article data-module="vm" data-lec-id="lec07" data-keywords="smaller page tables 多级页表 页目录 page directory 大页 huge pages 反向页表 分段加分页"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 07</span>
+              <span class="text-[11px] font-mono text-slate-400">22 Slides · 内存虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              更小的页表：多级页表架构 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Paging: Smaller Page Tables</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              攻克线性页表每进程 4MB 的内存黑洞：推演大页（Huge Pages）、段页式混合映射、多级页表（Page Directory + PT）与反向页表的时空权衡。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec07" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture7-VM-Smaller%20Page%20Tables.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 08 -->
+        <article data-module="vm" data-lec-id="lec08" data-keywords="vm policy 虚拟内存策略 swap 交换空间 page fault 缺页异常 opt fifo lru clock belady 颠簸 thrashing"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 08</span>
+              <span class="text-[11px] font-mono text-slate-400">42 Slides · 内存虚拟化</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              超越物理内存与页面置换策略 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Virtual Memory: Beyond Physical &amp; Policy</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              剖析 Swap 交换区、Present 位与缺页中断（Page Fault）控制流，定量对比 OPT、FIFO（Belady 异常）、Random、LRU、Clock 近似算法与颠簸防治。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec08" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture8-VM-policy.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 08+1 -->
+        <article data-module="vm" data-lec-id="lec08_1" data-keywords="malloc free 动态内存分配 堆 heap 隐式空闲链表 implicit free list first fit best fit coalescing 边界标记"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 08+1</span>
+              <span class="text-[11px] font-mono text-slate-400">44 Slides · 动态内存分配</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              动态内存分配基础与隐式链表 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Dynamic Memory Allocation: Basic</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              深入用户态堆分配器吞吐率与内存利用率权衡、内外碎片成因、隐式空闲链表头部/脚部边界标记（Knuth Boundary Tags）及四种立即合并场景。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec08_1" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture8%2B1Malloc-basic.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 08+2 -->
+        <article data-module="vm" data-lec-id="lec08_2" data-keywords="malloc advanced 显式空闲链表 分离空闲链表 segregated lists 伙伴系统 buddy system 垃圾回收 mark and sweep 保守式 gc"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">Lecture 08+2</span>
+              <span class="text-[11px] font-mono text-slate-400">61 Slides · 动态内存分配</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              动态内存分配进阶与垃圾回收 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Dynamic Memory Allocation: Advanced &amp; GC</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              剖析显式双向空闲链表（LIFO vs 地址序）、分离适配（Segregated Fits / Buddy System）、Mark-and-Sweep 垃圾回收器及 C 语言内存常见陷阱。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec08_2" class="lec-done-cb w-4 h-4 rounded text-indigo-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture8%2B2Malloc-advanced.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 09 -->
+        <article data-module="concurrency" data-lec-id="lec09" data-keywords="threads 线程 并发 concurrency pthreads 竞态条件 race condition 临界区 critical section 原子性"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lecture 09</span>
+              <span class="text-[11px] font-mono text-slate-400">81 Slides · 并发与同步</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              并发导论与多线程抽象 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Concurrency: Threads &amp; API</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              对比进程与多线程共享地址空间（多栈帧布局），通过汇编指令级交错揭示共享计数器竞态条件（Race Condition）、临界区与原子性本质诉求。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec09" class="lec-done-cb w-4 h-4 rounded text-amber-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture9-Threads.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 10 -->
+        <article data-module="concurrency" data-lec-id="lec10" data-keywords="locks 互斥锁 自旋锁 spinlock test-and-set cas compare-and-swap ll/sc ticket lock futex 两阶段锁"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lecture 10</span>
+              <span class="text-[11px] font-mono text-slate-400">67 Slides · 并发与同步</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              互斥锁原理与硬件原子原语 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Concurrency: Locks</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              从关中断与失效标志位教训出发，详解 Test-And-Set、Compare-And-Swap、LL/SC、Fetch-And-Add Ticket Lock，以及基于休眠队列与 Linux Futex 的混合锁。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec10" class="lec-done-cb w-4 h-4 rounded text-amber-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture10-Locks.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 11 -->
+        <article data-module="concurrency" data-lec-id="lec11" data-keywords="condition variables 条件变量 wait signal broadcast 生产者消费者 producer consumer mesa hoare while循环"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lecture 11</span>
+              <span class="text-[11px] font-mono text-slate-400">82 Slides · 并发与同步</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              条件变量与生产者—消费者模型 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Concurrency: Condition Variables</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              透彻解析 <code class="font-mono">wait/signal</code> 为何必须搭配互斥锁与状态变量，通过有界缓冲区错例推演双条件变量 + <code class="font-mono">while</code> 循环（Mesa 语义）铁律与覆盖条件。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec11" class="lec-done-cb w-4 h-4 rounded text-amber-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture11-Condition%20Variables.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 12 -->
+        <article data-module="concurrency" data-lec-id="lec12" data-keywords="semaphores 信号量 sem_wait sem_post 读写锁 reader writer 哲学家就餐 dining philosophers zemaphore"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lecture 12</span>
+              <span class="text-[11px] font-mono text-slate-400">50 Slides · 并发与同步</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              信号量与经典同步问题 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Concurrency: Semaphores</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              掌握 Dijkstra 信号量统一实现二值锁与条件等待的方法，破解生产者-消费者死锁顺序陷阱、读者-写者锁饥饿问题、哲学家就餐破环方案及 Zemaphore 实现。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec12" class="lec-done-cb w-4 h-4 rounded text-amber-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture12-Semapores.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 13 -->
+        <article data-module="concurrency" data-lec-id="lec13" data-keywords="concurrency bugs 并发缺陷 原子性违背 顺序违背 死锁 deadlock 四个必要条件 银行家算法 死锁预防"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">Lecture 13</span>
+              <span class="text-[11px] font-mono text-slate-400">66 Slides · 并发与同步</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              并发缺陷分类与死锁防治 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Common Concurrency Bugs &amp; Deadlocks</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              结合 MySQL / Mozilla 真实漏洞实例拆解原子性违背与顺序违背，系统梳理死锁四大必要条件（Coffman）以及预防、避免（银行家算法）与检测恢复体系。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec13" class="lec-done-cb w-4 h-4 rounded text-amber-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture13-Concurrency%20Bug.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 14 -->
+        <article data-module="persistence" data-lec-id="lec14" data-keywords="io devices hdd 输入输出 轮询 中断 pio dma 设备驱动 机械硬盘 寻道 旋转延迟 sstf scan sptf"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 14</span>
+              <span class="text-[11px] font-mono text-slate-400">109 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              I/O 设备架构与机械硬盘调度 <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">I/O Devices &amp; Hard Disk Drives</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              贯通分层总线、标准设备协议、轮询 vs 中断、PIO vs DMA 与 xv6 IDE 驱动源码；建立 HDD 三段式 I/O 延迟公式并对比 SSTF、SCAN/C-SCAN 与 SPTF 磁盘调度。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec14" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture14-IODevices.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 15 -->
+        <article data-module="persistence" data-lec-id="lec15" data-keywords="raid 磁盘阵列 条带化 striping 镜像 mirroring 奇偶校验 parity raid0 raid1 raid4 raid5 小写问题"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 15</span>
+              <span class="text-[11px] font-mono text-slate-400">58 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              独立磁盘冗余阵列 (RAID) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Redundant Arrays of Inexpensive Disks</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              从容量、可靠性与顺序/随机吞吐量三大维度定量推导 RAID-0 条带化、RAID-1 镜像、RAID-4 集中奇偶校验小写瓶颈，以及 RAID-5 旋转分布式校验。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec15" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture15-RAID.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 16 -->
+        <article data-module="persistence" data-lec-id="lec16" data-keywords="file system api 文件系统接口 inode fd 文件描述符 open read write lseek fsync rename 硬链接 软链接 mount"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 16</span>
+              <span class="text-[11px] font-mono text-slate-400">48 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              文件和目录：文件系统 API <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Persistence: Files &amp; Directories API</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              厘清路径名、Inode 号与文件描述符（FD）三重命名机制，深挖 <code class="font-mono">fork/dup</code> 共享打开文件表、硬链接引用计数 vs 符号链接、<code class="font-mono">fsync</code> 与 <code class="font-mono">rename</code> 原子更新。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec16" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture16-FileSystem.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 17 -->
+        <article data-module="persistence" data-lec-id="lec17" data-keywords="file system implementation vsfs 文件系统实现 superblock bitmap inode 多级索引 fat 目录解析 页缓存"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 17</span>
+              <span class="text-[11px] font-mono text-slate-400">50 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              文件系统底层实现 (VSFS) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">File System Implementation</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              解剖磁盘布局（Superblock、Inode/Data Bitmaps、Inode Table、Data Region）、多级间接指针与 Extents 对比，追踪 <code class="font-mono">open/read/write</code> 的每一次磁盘块 I/O。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec17" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture17-FSImp.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 18 -->
+        <article data-module="persistence" data-lec-id="lec18" data-keywords="ffs fast file system 快速文件系统 柱面组 cylinder group 块组 block group 大文件摊销 子块 局部性"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 18</span>
+              <span class="text-[11px] font-mono text-slate-400">63 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              局部性与快速文件系统 (FFS) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Locality &amp; The Fast File System</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              看 4.2BSD 如何扭转旧 UNIX 文件系统仅 2% 带宽的窘境：柱面组/块组（Cylinder/Block Groups）空间局部性放置策略、大文件跨组摊销与子块（Sub-blocks）优化。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec18" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture18-FFS.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 19 -->
+        <article data-module="persistence" data-lec-id="lec19" data-keywords="crash consistency fsck journaling 崩溃一致性 日志 预写式日志 wal data journaling ordered metadata ext3 ext4"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 19</span>
+              <span class="text-[11px] font-mono text-slate-400">87 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              崩溃一致性：FSCK 与日志 (Journaling) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Crash Consistency &amp; Journaling</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              穷举多块写入断电的不一致状态，对比离线扫描修复 <code class="font-mono">fsck</code> 的局限，深入推导预写式日志（WAL）的数据日志模式 vs 有序元数据日志（Ordered Journaling）协议。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec19" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture19-Journal.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 20 -->
+        <article data-module="persistence" data-lec-id="lec20" data-keywords="lfs log-structured file system 日志结构文件系统 写时复制 cow segment 段缓冲 imap 检查点区 checkpoint 垃圾回收"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 20</span>
+              <span class="text-[11px] font-mono text-slate-400">61 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              日志结构文件系统 (LFS) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Log-Structured File Systems</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              将整个磁盘化作纯顺序追加日志：定量推导段缓冲（Segment Buffering）带宽模型、Inode Map（Imap）间接寻址、双检查点区崩溃前滚恢复以及段清理垃圾回收。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec20" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="lecture20-LFS.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 21 -->
+        <article data-module="persistence" data-lec-id="lec21" data-keywords="ssd flash nand 固态硬盘 slc mlc tlc qlc ftl 闪存转换层 异地更新 垃圾回收 混合映射 merge 磨损均衡 wear leveling"
+          class="lecture-card rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Lecture 21</span>
+              <span class="text-[11px] font-mono text-slate-400">34 Slides · 持久性存储</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white leading-snug">
+              基于闪存的固态硬盘 (Flash SSD) <span class="block text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Flash-based SSDs &amp; FTL Architecture</span>
+            </h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              深入 NAND 阈值电压编码、先擦后写与寿命磨损约束，拆解 FTL 页级映射、垃圾回收写放大、DRAM 减容架构（块映射 / 混合映射三种 Merge / 缓存页映射）与磨损均衡。
+            </p>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" data-done-check="lec21" class="lec-done-cb w-4 h-4 rounded text-emerald-600 cursor-pointer" />
+              <span>已学完</span>
+            </label>
+            <a href="Lecture21-SSD.html" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+              <span>进入交互讲义</span><span>→</span>
+            </a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM INSTRUCTOR & INSTITUTIONAL FOOTER                              -->
+  <!-- ===================================================================== -->
+  <footer class="mt-12 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+      <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+        <div class="font-bold text-slate-900 dark:text-white">
+          张凯 · 复旦大学
+        </div>
+        <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+        <a href="mailto:zhangk@fudan.edu.cn" class="font-mono text-blue-600 dark:text-blue-400 hover:underline">
+          zhangk@fudan.edu.cn
+        </a>
+        <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+        <a href="https://kay21s.github.io" target="_blank" rel="noopener noreferrer" class="font-mono text-emerald-600 dark:text-emerald-400 hover:underline">
+          kay21s.github.io ↗
+        </a>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <span class="text-xs text-slate-400">Operating Systems Interactive Course Portal</span>
+        <a href="#" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          ↑ 回到顶部
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE PORTAL LOGIC (FILTER, SEARCH, PROGRESS, THEME)            -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      var DONE_KEY = 'os_course_portal_completed_lectures_v1';
+      var doneMap = {};
+      try {
+        var raw = localStorage.getItem(DONE_KEY);
+        if (raw) doneMap = JSON.parse(raw) || {};
+      } catch (e) {}
+
+      function saveDoneMap() {
+        try {
+          localStorage.setItem(DONE_KEY, JSON.stringify(doneMap));
+        } catch (e) {}
+      }
+
+      // Theme Toggle
+      var themeBtn = document.getElementById('themeToggleBtn');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var nextDark = !document.documentElement.classList.contains('dark');
+          document.documentElement.classList.toggle('dark', nextDark);
+          try {
+            localStorage.setItem('os_course_portal_theme', nextDark ? 'dark' : 'light');
+            localStorage.setItem('os_lecture21_ssd_theme', nextDark ? 'dark' : 'light');
+          } catch (e) {}
+        });
+      }
+
+      // Completion Progress Sync
+      var cards = document.querySelectorAll('#lectureGrid > article[data-lec-id]');
+      var totalLectures = cards.length;
+
+      function syncCompletionUI() {
+        var doneCount = 0;
+        for (var i = 0; i < cards.length; i++) {
+          var id = cards[i].getAttribute('data-lec-id');
+          var cb = cards[i].querySelector('.lec-done-cb');
+          var isDone = !!doneMap[id];
+          if (cb) cb.checked = isDone;
+          if (isDone) doneCount++;
+          cards[i].classList.toggle('ring-1', isDone);
+          cards[i].classList.toggle('ring-emerald-500/50', isDone);
+        }
+        var pct = totalLectures > 0 ? Math.round((doneCount / totalLectures) * 100) : 0;
+        var bar = document.getElementById('globalProgressBar');
+        var txt = document.getElementById('globalProgressText');
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = doneCount + '/' + totalLectures + ' (' + pct + '%)';
+      }
+
+      document.addEventListener('change', function (e) {
+        var t = e.target;
+        if (t && t.classList && t.classList.contains('lec-done-cb')) {
+          var key = t.getAttribute('data-done-check');
+          doneMap[key] = !!t.checked;
+          saveDoneMap();
+          syncCompletionUI();
+        }
+      });
+
+      var resetBtn = document.getElementById('resetPortalProgressBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          doneMap = {};
+          saveDoneMap();
+          syncCompletionUI();
+        });
+      }
+      syncCompletionUI();
+
+      // Module Filter & Keyword Search
+      var currentModule = 'all';
+      var currentQuery = '';
+      var tabBtns = document.querySelectorAll('.filter-tab[data-module-filter]');
+      var searchInput = document.getElementById('lectureSearchInput');
+      var emptyBox = document.getElementById('emptySearchBox');
+
+      function applyFilter() {
+        var visible = 0;
+        var q = currentQuery.trim().toLowerCase();
+        for (var i = 0; i < cards.length; i++) {
+          var mod = cards[i].getAttribute('data-module');
+          var kw = (cards[i].getAttribute('data-keywords') || '') + ' ' + cards[i].textContent;
+          var matchMod = currentModule === 'all' || mod === currentModule;
+          var matchQ = !q || kw.toLowerCase().indexOf(q) !== -1;
+          var show = matchMod && matchQ;
+          cards[i].classList.toggle('hidden', !show);
+          if (show) visible++;
+        }
+        if (emptyBox) emptyBox.classList.toggle('hidden', visible > 0);
+
+        for (var j = 0; j < tabBtns.length; j++) {
+          var active = tabBtns[j].getAttribute('data-module-filter') === currentModule;
+          tabBtns[j].className = 'filter-tab px-3.5 py-1.5 rounded-full text-xs transition ' +
+            (active
+              ? 'font-bold bg-blue-600 text-white shadow-sm'
+              : 'font-semibold bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-blue-400');
+        }
+      }
+
+      for (var t = 0; t < tabBtns.length; t++) {
+        tabBtns[t].addEventListener('click', function () {
+          currentModule = this.getAttribute('data-module-filter');
+          applyFilter();
+        });
+      }
+
+      var pillarBtns = document.querySelectorAll('.module-pillar[data-filter-trigger]');
+      for (var p = 0; p < pillarBtns.length; p++) {
+        pillarBtns[p].addEventListener('click', function () {
+          currentModule = this.getAttribute('data-filter-trigger');
+          applyFilter();
+          var cat = document.getElementById('lecture-catalog');
+          if (cat && cat.scrollIntoView) cat.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          currentQuery = this.value || '';
+          applyFilter();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
